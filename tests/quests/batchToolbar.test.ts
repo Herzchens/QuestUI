@@ -36,7 +36,7 @@ const src=readFileSync(new URL("../../src/quests/actions/ClaimAllControl.tsx",im
 const code=ts.transpileModule(src,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
 const mod={exports:{} as any};
 new Function("require","module","exports",code)((name:string)=>{assert.ok(Object.hasOwn(modules,name),name);return modules[name];},mod,mod.exports);
-const render=(quests:any[])=>mod.exports.ClaimAllControl({quests}).props;
+const render=(quests:any[],requestedMode?:logic.BatchActionMode,unavailable=false)=>mod.exports.ClaimAllControl({quests,requestedMode,unavailable}).props;
 const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 async function main(){
     let button=render([a,c]);assert.equal(button["aria-label"],"Claim All, 1 Quests");
@@ -56,6 +56,12 @@ async function main(){
     ready=false;assert.equal(render([d]).disabled,true);await render([d]).onClick();assert.equal(calls.length,2);ready=true;
     await render([d]).onClick();assert.deepEqual(calls,["claim:c","enroll:a","enroll:d"]);
     assert.equal(toasts.length,0);assert.equal(notices.length,3);
+    const e=quest("e","available"), f=quest("f","claimable");
+    const accept=render([e,f],"enroll"), claim=render([e,f],"claim");
+    assert.equal(accept["aria-label"],"Accept All, 1 Quests");assert.equal(claim["aria-label"],"Claim All, 1 Quests");
+    assert.equal(render([e,f],"enroll",true).disabled,true);await render([e,f],"enroll",true).onClick();assert.equal(calls.length,3);
+    pause=true;const action=accept.onClick();await flush();assert.equal(render([e,f],"claim").disabled,true);await claim.onClick();assert.equal(calls.length,4);
+    release();await action;pause=false;await claim.onClick();assert.deepEqual(calls.slice(-2),["enroll:e","claim:f"]);
     console.log("Production batch toolbar: priority, filtered inputs, Ignore, empty state, lock, mode stability and stale account PASS");
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});

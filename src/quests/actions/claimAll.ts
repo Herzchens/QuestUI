@@ -212,6 +212,9 @@ export async function runClaimAllBatch<T extends ClaimAllQuestLike>(
         }
 
         claimed++;
+        // Cancellation prevents future actions, not reporting an already
+        // confirmed outcome for the initiating account.
+        runtime.onConfirmed?.(quest);
 
         if (runtime.shouldContinue?.() === false) {
             throw new ClaimAllBatchStoppedError(
@@ -229,15 +232,15 @@ export async function runClaimAllBatch<T extends ClaimAllQuestLike>(
                 quest
             );
         }
-        runtime.onConfirmed?.(quest);
         needsPacing = true;
     }
 
     return { total, claimed, skipped };
 }
 
-export function selectBatchAction<T extends ClaimAllQuestLike>(quests: readonly T[], ignored: ReadonlySet<string>): { mode: BatchActionMode; candidates: T[]; } {
+export function selectBatchAction<T extends ClaimAllQuestLike>(quests: readonly T[], ignored: ReadonlySet<string>, requestedMode?: BatchActionMode): { mode: BatchActionMode; candidates: T[]; } {
     const eligible = quests.filter(q => !ignored.has(q.id));
+    if (requestedMode) return { mode: requestedMode, candidates: buildClaimAllSnapshot(eligible, requestedMode) };
     const claim = buildClaimAllSnapshot(eligible);
     return claim.length ? { mode: "claim", candidates: claim } : { mode: "enroll", candidates: buildClaimAllSnapshot(eligible, "enroll") };
 }

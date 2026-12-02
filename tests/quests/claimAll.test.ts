@@ -251,7 +251,29 @@ async function main() {
             },
             onConfirmed: item => confirmed.push(item.id)
         }), error => error instanceof ClaimAllBatchStoppedError && /account changed/i.test(error.message));
-        assert.deepEqual(confirmed, []);
+        assert.deepEqual(confirmed, ["a"]);
+    }
+    for (const mode of ["claim", "enroll"] as const) {
+        for (const change of ["account", "generation"] as const) {
+            let account = "user-a", active = true;
+            const actions: string[] = [], confirmed: string[] = [];
+            await assert.rejects(runClaimAllBatch([quest("a"), quest("b")], "user-a", {
+                mode,
+                currentAccountId: () => account,
+                currentState: () => "claimable",
+                shouldContinue: () => active,
+                claim: async item => {
+                    actions.push(item.id);
+                    if (change === "account") account = "user-b";
+                    else active = false;
+                    return { storeConfirmed: true };
+                },
+                onConfirmed: item => confirmed.push(item.id)
+            }), error => error instanceof ClaimAllBatchStoppedError
+                && error.result.claimed === 1 && error.position === 1);
+            assert.deepEqual(actions, ["a"]);
+            assert.deepEqual(confirmed, ["a"]);
+        }
     }
 
     assert.equal(claimAllDelayMs(() => 0), 1000);

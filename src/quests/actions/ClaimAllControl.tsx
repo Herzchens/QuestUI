@@ -21,7 +21,7 @@ import {
 import { recordQuestUIEvent } from "../../eventLog/runtime";
 import { pushDashboardNotice } from "../../dashboard/notifications";
 import { ignoredQuestIds, isIgnoredQuestStateReady, useIgnoredQuests } from "../ignored/runtime";
-import { isQuestVerificationError } from "./responses";
+import { isQuestVerificationError, questActionDiagnostics } from "./responses";
 import { claimQuestReward, enrollQuest, hasPendingQuestAction, usePendingQuestAction, QuestActionError } from "./native";
 import type { NormalizedQuest } from "../data";
 import { captureQuestEventRef } from "../presentation";
@@ -76,19 +76,19 @@ export function useClaimAllBatchActive(): boolean {
     return React.useSyncExternalStore(subscribeClaimAllRuntimeState, read, read);
 }
 
-export function ClaimAllControl({ quests }: { quests: readonly NormalizedQuest[]; }) {
+export function ClaimAllControl({ quests, requestedMode, unavailable = false }: { quests: readonly NormalizedQuest[]; requestedMode?: BatchActionMode; unavailable?: boolean; }) {
     const accountId = useStateFromStores([UserStore], currentUserId);
     const session = captureAccountSession();
     const runtimeState = useClaimAllRuntimeState();
     const { ids: ignoredIds, ready } = useIgnoredQuests();
     const blocked = usePendingQuestAction(accountId);
-    const { mode, candidates } = selectBatchAction(quests, ignoredIds);
+    const { mode, candidates } = selectBatchAction(quests, ignoredIds, requestedMode);
     const label = mode === "claim" ? "Claim All" : "Accept All";
     const activeLabel = runtimeState.mode === "claim" ? "Claiming" : "Accepting";
 
     const run = async () => {
-        if (!ready || !isIgnoredQuestStateReady() || !accountId || session?.accountId !== accountId || !isCurrentAccountSession(session)) return;
-        const { mode: batchMode, candidates: snapshot } = selectBatchAction(quests, ignoredQuestIds(accountId));
+        if (unavailable || !ready || !isIgnoredQuestStateReady() || !accountId || session?.accountId !== accountId || !isCurrentAccountSession(session)) return;
+        const { mode: batchMode, candidates: snapshot } = selectBatchAction(quests, ignoredQuestIds(accountId), requestedMode);
         if (batchMode !== mode || !snapshot.length || hasPendingQuestAction(accountId)) return;
         const isClaim = batchMode === "claim";
         const batchLabel = isClaim ? "Claim all" : "Accept all";
@@ -171,7 +171,7 @@ export function ClaimAllControl({ quests }: { quests: readonly NormalizedQuest[]
                     message: reason,
                     actionCode: actionError?.code ?? stopped?.code ?? (isVerification ? "NATIVE_VERIFICATION_REQUIRED" : "BATCH_STOPPED"),
                     retryAfterMs: actionError?.resubmitAfterMs ?? null,
-                    httpStatus: actionError?.code === "HTTP_RATE_LIMITED" ? 429 : null,
+                    ...(actionError?.diagnostics ?? questActionDiagnostics(stopped?.cause ?? error)),
                     total,
                     position: at,
                     confirmed: stopped?.result.claimed ?? 0,
@@ -187,24 +187,28 @@ export function ClaimAllControl({ quests }: { quests: readonly NormalizedQuest[]
         }
     };
 
+    const showActive = runtimeState.active && (!requestedMode || runtimeState.mode === requestedMode);
     return (
         <button
             type="button"
             className="quest-ui-toolbar-button quest-ui-claim-all-button"
-            disabled={runtimeState.active || !ready || accountId == null || blocked || candidates.length === 0}
-            aria-busy={runtimeState.active}
+            disabled={unavailable || runtimeState.active || !ready || accountId == null || blocked || candidates.length === 0}
+            aria-busy={showActive}
             onClick={run}
-            title={blocked ? "Waiting for Discord to finish a previous Quest action."
+            title={unavailable ? "Quest Home scope is not ready." : blocked ? "Waiting for Discord to finish a previous Quest action."
                 : candidates.length === 0 ? "No available Quests match the current filters."
                 : `${label} matching the current filters, one at a time.`}
-            aria-label={runtimeState.active
+            aria-label={showActive
                 ? `${activeLabel} ${Math.max(1, runtimeState.position)} of ${Math.max(1, runtimeState.total)}`
                 : `${label}, ${candidates.length} Quests`}
         >
-            {runtimeState.active ? (
+            {showActive ? (
                 `${activeLabel} ${Math.max(1, runtimeState.position)}/${Math.max(1, runtimeState.total)}…`
             ) : (
                 <>
+                    {requestedMode && <svg className="quest-ui-home-batch-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={requestedMode === "enroll" ? "m5 12 4 4L19 6" : "M3 9h18v5H3z M5 14v8h14v-8 M12 9v13 M12 9C3 9 5 1 9 4l3 5c9 0 7-8 3-5z"} />
+                    </svg>}
                     <span className="quest-ui-claim-all-label">{label}</span>
                     <span className="quest-ui-claim-all-count" aria-hidden="true">{candidates.length}</span>
                 </>
