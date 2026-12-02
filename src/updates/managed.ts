@@ -3,6 +3,7 @@ import { showToast } from "@webpack/common";
 
 import { recordQuestUIEvent } from "../eventLog/runtime";
 import type { QuestUIUpdateResult } from "./questui/native";
+import type { OfficialPreflight, OfficialPreflightExpectation } from "./preflight";
 import { skipUpdate, snoozeUpdate, type PluginUpdateState, type UpdateProduct } from "./runtime";
 import { productLabel } from "./status";
 import { currentUpdateAccountId } from "./notificationEvents";
@@ -22,6 +23,7 @@ export interface ManagedReleaseUpdateResult {
     trace?: readonly string[];
     sourceIdentity?: string;
     officialMainCommit?: string;
+    preflight?: OfficialPreflight;
     decision?: {
         token: string;
         summary: string;
@@ -187,7 +189,9 @@ export async function runManagedReleaseUpdate(
     state: AvailableUpdateState,
     label: string,
     setPending: (value: UpdatePendingAction) => void,
-    setUpdateResult: (value: ManagedReleaseUpdateResult | null) => void
+    setUpdateResult: (value: ManagedReleaseUpdateResult | null) => void,
+    expected?: OfficialPreflightExpectation,
+    progressId?: string
 ): Promise<void> {
     const accountId = currentUpdateAccountId();
     setPending("update");
@@ -197,8 +201,8 @@ export async function runManagedReleaseUpdate(
     try {
         if (!managedNative) return;
         const result = product === "questui"
-            ? await managedNative.updateQuestUIRelease(state.installed, state.release.tagName) as QuestUIUpdateResult
-            : await managedNative.updateOrionRelease(state.installed, state.release.tagName);
+            ? await managedNative.updateQuestUIRelease(state.installed, state.release.tagName, expected, progressId) as QuestUIUpdateResult
+            : await managedNative.updateOrionRelease(state.installed, state.release.tagName, undefined, expected, progressId);
         applyManagedUpdateResult(product, state, result, setUpdateResult, accountId);
     } catch (error) {
         const result = managedUpdateInvocationFailure(
@@ -218,7 +222,8 @@ export async function runOrionUpdateDecision(
     state: AvailableUpdateState,
     currentResult: ManagedReleaseUpdateResult,
     setPending: (value: UpdatePendingAction) => void,
-    setUpdateResult: (value: ManagedReleaseUpdateResult | null) => void
+    setUpdateResult: (value: ManagedReleaseUpdateResult | null) => void,
+    progressId?: string
 ): Promise<void> {
     if (!managedNative || !currentResult.decision) return;
 
@@ -232,7 +237,7 @@ export async function runOrionUpdateDecision(
         const result = await managedNative.updateOrionRelease(
             state.installed,
             state.release.tagName,
-            { action, token: currentResult.decision.token }
+            { action, token: currentResult.decision.token }, undefined, progressId
         );
         applyManagedUpdateResult("orion", state, result, setUpdateResult, accountId);
     } catch (error) {
@@ -279,3 +284,21 @@ export async function saveSkippedUpdate(
     }
 }
 
+
+export function recordOfficialPreflight(product: UpdateProduct, result: ManagedReleaseUpdateResult, target: string, accountId: string | null): void {
+    const checks = result.preflight?.checks ?? [];
+    const warning = checks.some(check => check.status === "warning");
+    void recordQuestUIEvent({
+        severity: !result.ok ? "warning" : warning ? "warning" : "success",
+        category: "diagnostic",
+        eventCode: managedUpdateEventCode(product, "started").replace(/STARTED$/, "PREFLIGHT"),
+        summary: productLabel(product) + " preflight " + (!result.ok ? "blocked" : warning ? "has warnings" : "passed"),
+        accountId,
+        detail: {
+            product, toVersion: target, fromCommit: result.fromCommit ?? null,
+            toCommit: result.preflight?.targetCommit ?? null,
+            message: result.message,
+            updateTrace: checks.map(check => check.status.toUpperCase() + " " + check.label + ": " + check.detail).join("\n")
+        }
+    });
+}
