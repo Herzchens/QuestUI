@@ -1,3 +1,4 @@
+import { createSnapshotSource } from "../../src/quests/snapshotSource";
 import assert from "node:assert/strict";
 
 import { sameQuestShortcutSnapshot } from "../../src/quests/shortcut";
@@ -54,3 +55,90 @@ assert.equal(
 );
 
 console.log("Quest shortcut snapshot logic - PASS");
+
+{
+    const originalSetInterval = globalThis.setInterval, originalClearInterval = globalThis.clearInterval;
+    const timers = new Map<number, () => void>();
+    const callbacks = new Set<() => void>();
+    let serial = 0, reads = 0, deliveries = 0, restart = true, failRemove = false, failRead = false;
+    (globalThis as any).setInterval = (fn: () => void) => { timers.set(++serial, fn); return serial; };
+    (globalThis as any).clearInterval = (id: number) => timers.delete(id);
+    const store = {
+        addChangeListener(callback: () => void) {
+            if (restart) {
+                restart = false;
+                source.stop();
+                source.start();
+            }
+            callbacks.add(callback);
+        },
+        removeChangeListener(callback: () => void) {
+            if (failRemove) throw Error("remove failed");
+            callbacks.delete(callback);
+        }
+    };
+    const source = createSnapshotSource(() => { if (failRead) throw Error("read failed"); return ++reads; }, () => store, 100);
+    try {
+        source.subscribe(() => deliveries++);
+        source.start();
+        assert.equal(callbacks.size, 1, "old registration must not replace the restarted owner");
+        assert.equal(timers.size, 1);
+        const before = deliveries;
+        [...callbacks][0]();
+        assert.equal(deliveries, before + 1);
+        const stale = [...timers.values()][0];
+        source.setIntervalMs(200);
+        stale();
+        assert.equal(deliveries, before + 1, "superseded interval cannot force a stale snapshot");
+        [...timers.values()][0]();
+        assert.equal(deliveries, before + 2);
+        failRead = true;
+        assert.doesNotThrow(() => [...timers.values()][0]());
+        failRead = false;
+        const release = source.subscribe(() => { throw Error("view"); });
+        release();
+        failRemove = true;
+        assert.throws(() => source.stop(), /remove failed/);
+        assert.equal(timers.size, 0);
+        assert.equal(callbacks.size, 1);
+        [...callbacks][0]();
+        assert.equal(deliveries, before + 2);
+        failRemove = false;
+        source.start();
+        assert.equal(callbacks.size, 1, "restart must recover the retired listener");
+        source.stop();
+        assert.equal(callbacks.size, 0);
+        assert.equal(timers.size, 0);
+    } finally {
+        failRemove = false;
+        source.stop();
+        globalThis.setInterval = originalSetInterval;
+        globalThis.clearInterval = originalClearInterval;
+    }
+}
+console.log("Quest snapshot reentrant lifecycle regression - PASS");
+
+{
+    const originalSetInterval = globalThis.setInterval, originalClearInterval = globalThis.clearInterval;
+    let tick: (() => void) | undefined, fail = true, errors = 0, deliveries = 0;
+    (globalThis as any).setInterval = (fn: () => void) => { tick = fn; return 1; };
+    (globalThis as any).clearInterval = () => { tick = undefined; };
+    const source = createSnapshotSource(() => { if (fail) throw Error("snapshot"); return 1; }, () => null, 250, () => errors++);
+    const release = source.subscribe(() => deliveries++);
+    try {
+        source.start();
+        for (let i = 0; i < 100; i++) tick?.();
+        assert.equal(errors, 1);
+        assert.equal(deliveries, 0);
+        fail = false;
+        tick?.();
+        assert.equal(deliveries, 1);
+        fail = true;
+        tick?.();
+        assert.equal(errors, 2, "new failure streak after recovery must be visible");
+    } finally {
+        release(); source.stop();
+        globalThis.setInterval = originalSetInterval;
+        globalThis.clearInterval = originalClearInterval;
+    }
+}
