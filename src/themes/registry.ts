@@ -20,6 +20,7 @@ import glassUpdateCenter from "./liquid-glass/update-center.css?managed";
 import glassEventLog from "./liquid-glass/event-log.css?managed";
 import glassOrion from "./liquid-glass/orion.css?managed";
 import glassDashboard from "./liquid-glass/dashboard.css?managed";
+import liquidUltraMaterials from "./liquid-glass/ultra/materials.css?managed";
 
 import obsidianTokens from "./obsidian/tokens.css?managed";
 import obsidianDashboardComponents from "./obsidian/dashboard-components.css?managed";
@@ -88,6 +89,7 @@ import terminalGraphics from "./terminal/graphics.css?managed";
 import origamiGraphics from "./origami/graphics.css?managed";
 import type { DashboardTheme } from "./controller";
 import { renderDefaultUltra } from "./default/ultra/renderer";
+import { renderLiquidUltra } from "./liquid-glass/ultra/renderer";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
@@ -126,6 +128,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
     {
         id: "liquid-glass",
         label: "Liquid Glass",
+        ultraRender: renderLiquidUltra,
         styles: [
             glassTokens,
             glassDashboardComponents,
@@ -138,6 +141,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             glassOrion,
             glassDashboard,
             glassGraphics,
+            liquidUltraMaterials,
         ]
     },
     {

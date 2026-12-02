@@ -1,0 +1,139 @@
+/* Liquid Ultra: separate clear lenses over a regular translucent substrate.
+ * No broad Default cover reflection. Use one dashboard backdrop, existing
+ * detached portal backdrops and a single geometry-only decorative GL layer. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra:is(.quest-ui-dashboard-shell,.quest-ui-ultra-secondary) {
+    --quest-ui-glass-ultra-lens: radial-gradient(ellipse 76% 24% at 16% 0%, rgba(250,253,255,.12), transparent 90%),
+        radial-gradient(ellipse 70% 28% at 96% 100%, rgba(116,209,255,.075), transparent 93%),
+        linear-gradient(155deg, rgba(209,233,255,.035), transparent 35%, rgba(6,13,35,.18) 75%, rgba(175,151,255,.035));
+    --quest-ui-glass-ultra-rim: inset 0 1px 1px rgba(255,255,255,.16), inset 0 -1px 1px rgba(148,206,255,.09), 0 3px 10px rgba(3,8,24,.24);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell {
+    background-color: rgba(15,22,43,.64) !important;
+    background-image: radial-gradient(ellipse at 5% 0%, rgba(130,104,245,.10), transparent 57%),
+        radial-gradient(ellipse at 100% 90%, rgba(48,177,219,.08), transparent 60%), var(--quest-ui-glass-ultra-lens) !important;
+    backdrop-filter: blur(30px) saturate(1.12);
+    border-color: rgba(203,228,255,.25);
+    box-shadow: var(--quest-ui-glass-ultra-rim), 0 20px 68px rgba(2,7,25,.53);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-liquid-ultra-lens {
+    z-index: 40;
+    border-radius: inherit;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations,.quest-ui-default-status-product,.quest-ui-dashboard-notification-island,.quest-ui-dashboard-orb-balance,.quest-ui-dashboard-filter-control,.quest-ui-dashboard-palette-button) {
+    background-image: var(--quest-ui-glass-ultra-lens) !important;
+    box-shadow: var(--quest-ui-glass-ultra-rim) !important;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-card {
+    background-image: var(--quest-ui-glass-ultra-lens) !important;
+    border-color: color-mix(in srgb, var(--quest-ui-accent) 16%, rgba(212,235,255,.20));
+    box-shadow: var(--quest-ui-glass-ultra-rim);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-card-backdrop > img {
+    filter: blur(24px) saturate(1.10) brightness(.90);
+    opacity: .39;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-card-backdrop::after {
+    background: linear-gradient(90deg, rgba(12,20,42,.27), rgba(12,20,42,.48) 34%, rgba(12,20,42,.78) 72%, rgba(12,20,42,.89));
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-summary-chip {
+    box-shadow: var(--quest-ui-glass-ultra-rim);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-card:hover .quest-ui-card-backdrop > img {
+    opacity: .45;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell[data-questui-liquid-renderer="webgl2"] :is(.quest-ui-card,.quest-ui-card-backdrop,.quest-ui-dashboard-notification-island)::before {
+    display: none;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell :is(.quest-ui-card-action,.quest-ui-card-orion-control,.quest-ui-type-badge,.quest-ui-version-chip,.quest-ui-card-orion-state,.quest-ui-card-ignored-state,.quest-ui-toolbar-button,.quest-ui-status-settings-button) {
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.10), 0 1px 3px rgba(3,8,24,.16);
+}
+/* Portal glass: same optical renderer on the active detached surface.
+ * Keep the pre-existing portal positioning, stacking, and nested menus. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary {
+    background-color: rgba(24,32,56,.88) !important;
+    background-image: var(--quest-ui-glass-ultra-lens) !important;
+    border-color: rgba(214,235,255,.25) !important;
+    box-shadow: var(--quest-ui-glass-ultra-rim), 0 18px 48px rgba(3,8,24,.49) !important;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-update-product-entry,.quest-ui-notification-center-account,.quest-ui-update-flight-category,.quest-ui-update-flight-stage,.quest-ui-event-detail-meta-card) {
+    background-image: var(--quest-ui-glass-ultra-lens);
+    box-shadow: var(--quest-ui-glass-ultra-rim);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-event-action-island,.quest-ui-event-clean-island,.quest-ui-notification-center-action,.quest-ui-update-github-button,.quest-ui-graphics-thumb) {
+    box-shadow: var(--quest-ui-glass-ultra-rim);
+}
+/* Reduced transparency overrides the existing translucent base, not merely
+ * the blur. The static CSS shape remains readable on light backgrounds. */
+@media (prefers-reduced-transparency: reduce) {
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra:is(.quest-ui-dashboard-shell,.quest-ui-ultra-secondary) {
+        background-color: #182039 !important;
+        backdrop-filter: none !important;
+    }
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-liquid-ultra-lens {
+        display: none !important;
+    }
+}
+
+/* Shared shell markup retains Default-only fallback; never show it here. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-default-cover-fallback { display: none; }
+
+/* CSS sheen remains only for portals without an active optical renderer. */
+@media (prefers-reduced-motion: no-preference) {
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary:not([data-questui-liquid-renderer="webgl2"]):not(.quest-ui-reduced-motion) {
+        background-size: 120% 115%, 120% 115%, 100% 100%;
+        background-position: 0% 0%, 100% 100%, 50% 50%;
+        transition: background-position 650ms cubic-bezier(.16,.84,.22,1);
+    }
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary:not([data-questui-liquid-renderer="webgl2"]):not(.quest-ui-reduced-motion):hover {
+        background-position: 100% 0%, 0% 100%, 50% 50%;
+    }
+}
+
+/* Experimental compositor pass is clipped to the geometry-derived edge mask.
+ * No effect until explicitly requested, no capture of backdrop pixels. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell > div.quest-ui-liquid-ultra-backdrop-preview {
+    position: absolute;
+    inset: 0;
+    z-index: 39;
+    border-radius: inherit;
+    pointer-events: none;
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+}
+@media (prefers-reduced-transparency: reduce) {
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell > div.quest-ui-liquid-ultra-backdrop-preview { display: none; }
+}
+/* Preserve severity rails and selection fills: add sheen to control bodies,
+ * not to the entire event/notification row backgrounds. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-update-row-version,.quest-ui-update-row-target,.quest-ui-event-detail-category,.quest-ui-event-detail-source,.quest-ui-event-detail-hero-icon,.quest-ui-notification-center-row-artwork-fallback,.quest-ui-event-search-shell,.quest-ui-event-sort-trigger,.quest-ui-event-filter-list-box) {
+    box-shadow: var(--quest-ui-glass-ultra-rim);
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary:is(.quest-ui-dashboard-choice-list,.quest-ui-event-sort-menu,.quest-ui-event-filter-menu) button:focus-visible {
+    outline: 2px solid var(--quest-ui-theme-accent);
+    outline-offset: -2px;
+}
+
+
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary[data-questui-liquid-portal-host="relative"] {
+    position: relative;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary > .quest-ui-liquid-ultra-lens {
+    z-index: 40;
+    border-radius: inherit;
+    pointer-events: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+    .quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-ultra-secondary > .quest-ui-liquid-ultra-lens {
+        display: none !important;
+    }
+}
+
+/* The optical bevel supplies the specular contour when GL is active.
+ * Do not stack the fallback inset rim on top of that contour. */
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell[data-questui-liquid-renderer="webgl2"] :is(.quest-ui-card,.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations,.quest-ui-default-status-product,.quest-ui-dashboard-notification-island,.quest-ui-dashboard-orb-balance,.quest-ui-dashboard-filter-control,.quest-ui-dashboard-palette-button,.quest-ui-summary-chip) {
+    box-shadow: 0 3px 10px rgba(3,8,24,.24) !important;
+}
+.quest-ui-theme-liquid-glass.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-dashboard-action-divider {
+    background: linear-gradient(180deg, transparent, rgba(219,232,255,.27) 28%, rgba(219,232,255,.27) 72%, transparent);
+    opacity: .8;
+}
