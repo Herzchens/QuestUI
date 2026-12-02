@@ -19,6 +19,7 @@ import { startDashboardThemes, stopDashboardThemes, themeSDK } from "./src/theme
 import settings from "./src/plugin/settings";
 import { renderQuestHomeSlot, renderQuestHomeLayout } from "./src/questHome/Slot";
 import { questHomeTileProps } from "./src/questHome/tile";
+import { useHomePromotionProps, useHideHomeAccountPanel, useHomeProfileBadges } from "./src/questHome/promotions";
 import { updateCheckHoursFromStep } from "./src/updates/logic";
 import { startUpdateChecks, stopUpdateChecks } from "./src/updates/runtime";
 
@@ -77,6 +78,9 @@ export default definePlugin({
     renderQuestHomeSlot,
     renderQuestHomeLayout,
     questHomeTileProps,
+    useHomePromotionProps,
+    useHideHomeAccountPanel,
+    useHomeProfileBadges,
 
     patches: [
         {
@@ -94,6 +98,38 @@ export default definePlugin({
             ]
         },
         {
+            // Preserve all native activity props except the Quest decoration.
+            find: '("ActivityStatus"),',
+            replacement: {
+                match: /(let\{[^{};]{0,500}\bhasQuest:\i=!1[^{};]{0,500}\}=)(\i|arguments\[0\])(?=[,;])/,
+                replace: '$1$self.useHomePromotionProps($2,"membersListPromo")'
+            }
+        },
+        {
+            // The Active Now card receives a dedicated Quest prop.
+            find: "`application-stream-",
+            replacement: {
+                match: /(let\{party:\i,onUserContextMenu:\i,onChannelContextMenu:\i,quest:\i,hasStaffQuestActivityPanelOverride:\i\}=)(\i|arguments\[0\])(?=[,;])/,
+                replace: '$1$self.useHomePromotionProps($2,"friendsListPromo")'
+            }
+        },
+        {
+            // Filter the native computed badge list before overflow counting and chunking.
+            find: "location:\"UserProfileBadgeListRows\"",
+            replacement: {
+                match: /(\b(\i)=)(\i\.useMemo\(\(\)=>\{[\s\S]{0,3000}?\},\[[\w$,]+\]\))(?=;if\(0===\2\.length&&!\i\)return null;let \i=\i&&!\i,\i=\i\?Math\.max\(\2\.length-6,0\):0;)/,
+                replace: "$1$self.useHomeProfileBadges($3)"
+            }
+        },
+        {
+            // Account panel selects a typed native creative after its hooks.
+            find: "collapsed-with-rewards\":\"collapsed-without-rewards",
+            replacement: {
+                match: /((?:let|const) (\i)=\(0,\i\.\i\)\(\),\i=\(0,\i\.\i\)\([^;]{0,80}\);)(?=switch\(\2\.type\)\{case (\i\.\i\.QUEST):)/,
+                replace: "$1if($self.useHideHomeAccountPanel($2,$3))return null;"
+            }
+        },
+        {
             find: /selectedTab:[\w$]+,onSelectTab:[\w$]+,tabs:[\w$]+,endContent:[\s\S]{0,2400}matchingQuestIds:/,
             replacement: {
                 match: /(\{sections:[\w$]+,isFetchingCurrentQuests:[\w$]+,getSectionIdentifierForTargetedQuest:[\w$]+\}=([\w$]+)\((?:[\w$]+)?\)[\s\S]*?)\(0,[\w$]+\.jsxs\)\(([\w$]+),(\{backdrop:[\s\S]{0,250}?header:\(0,[\w$]+\.jsx\)\([\w$]+,\{selectedTab:[\s\S]{0,2400}?children:\[)(?=([\w$]+)&&null!=([\w$]+)&&\(0,[\w$]+\.jsx\)\(([\w$]+),\{matchingQuestIds:\6\}\),([\w$]+)===([\w$]+\.[\w$]+)\.CLAIMED\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):\8===\9\.PREVIEW_TOOL\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):([\w$]+)\?(?:(?=\(0,[\w$]+\.jsx\)\([^,]{1,100},\{waitForInitialFetch:([\w$]+),)|))/,
@@ -107,7 +143,6 @@ export default definePlugin({
                 replace: "...$self.questHomeTileProps($1,arguments[0].quest)"
             }
         },
-
         {
             find: "\"data-window-chrome\"",
             predicate: () => settings.store.showQuestsButtonTopBar,
