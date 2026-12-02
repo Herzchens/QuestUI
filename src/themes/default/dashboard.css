@@ -3624,3 +3624,118 @@
         transition: none;
     }
 }
+
+/* Default Ultra cover glass owns only its decorative overlay. The existing
+ * Dashboard geometry, content and hit testing remain untouched. */
+.quest-ui-theme-default.quest-ui-dashboard-shell > .quest-ui-default-cover-glass {
+    z-index: 40;
+    border-radius: inherit;
+}
+/* Visible during initialization and on unsupported WebGL. Static optical
+ * material is deliberately not presented as the live shader. */
+.quest-ui-theme-default.quest-ui-dashboard-shell > .quest-ui-default-cover-fallback {
+    display: none;
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra > .quest-ui-default-cover-fallback {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(123deg, transparent 20%, rgba(231,235,255,.025) 34%, rgba(231,235,255,.095) 44%, rgba(231,235,255,.035) 55%, transparent 68%),
+        radial-gradient(ellipse 75% 12% at 20% 0%, rgba(230,232,255,.17), transparent 88%);
+    box-shadow:
+        inset 0 1px 2px rgba(242,240,255,.52),
+        inset 2px 0 4px rgba(180,196,239,.19),
+        inset -2px -3px 5px rgba(6,5,12,.54),
+        inset 0 0 10px rgba(8,7,16,.42);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra[data-questui-ultra-renderer="webgl"] > .quest-ui-default-cover-fallback {
+    display: none;
+}
+
+/* Illuminated substrate, owned exclusively by Default Ultra. Existing
+ * artwork and semantic palette remain the sources of color; no new hitboxes,
+ * layout shifts, duplicated artwork requests or motion are introduced. */
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra {
+    border-color: rgba(181,172,207,.24);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card {
+    background-image: radial-gradient(ellipse at 8% 48%, color-mix(in srgb, var(--quest-ui-accent) 11%, transparent), transparent 42%) !important;
+    box-shadow: inset 0 1px 0 rgba(231,225,248,.18), inset 0 -3px 10px rgba(0,0,0,.32), 1px 2px 3px rgba(0,0,0,.50), 4px 7px 13px rgba(0,0,0,.30);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-backdrop > img {
+    filter: blur(26px) saturate(1.12) brightness(.96);
+    opacity: .34;
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card:hover .quest-ui-card-backdrop > img {
+    opacity: .42;
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-backdrop::after {
+    background:
+        radial-gradient(ellipse at 91% 52%, color-mix(in srgb, var(--quest-ui-accent) 5%, transparent), transparent 26%),
+        linear-gradient(90deg, rgba(26,26,32,.38), rgba(26,26,32,.56) 28%, rgba(26,26,32,.84) 64%, #1a1a20 94%);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-artwork {
+    box-shadow: 0 0 9px color-mix(in srgb, var(--quest-ui-accent) 20%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-status-dot {
+    box-shadow: 0 0 3px color-mix(in srgb, var(--quest-ui-accent) 40%, transparent);
+}
+/* The old double SVG drop-shadow was clipped to the square SVG viewport.
+ * Keep the incomplete arc's small halo, and use an unbounded round halo for
+ * a completed ring. A zero-progress or expired ring must not emit a full halo. */
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-progress-ring > svg:first-child {
+    overflow: visible;
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-progress-value {
+    filter: drop-shadow(0 0 2px var(--quest-ui-ring));
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-progress-claimed::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle closest-side, transparent 35%, color-mix(in srgb, var(--brand-500,#5865f2) 18%, transparent) 57%, color-mix(in srgb, var(--brand-500,#5865f2) 6%, transparent) 73%, transparent 100%);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-dashboard-summary > .quest-ui-summary-chip {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--quest-ui-summary-color) 32%, transparent), 0 0 5px color-mix(in srgb, var(--quest-ui-summary-color) 14%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-action:not(:disabled):not(.quest-ui-card-action-ignore) {
+    background-image: linear-gradient(180deg, rgba(255,255,255,.19), transparent 62%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.27), 0 0 6px color-mix(in srgb, var(--brand-500,#5865f2) 20%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-action-claim:not(:disabled) {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.27), 0 0 6px color-mix(in srgb, var(--status-positive,#23a55a) 20%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations,.quest-ui-default-status-product,.quest-ui-dashboard-filter-control,.quest-ui-dashboard-notification-island) {
+    background-image: linear-gradient(180deg, rgba(218,210,245,.12), transparent 65%) !important;
+    box-shadow: inset 0 1px 0 rgba(236,232,255,.24), inset 0 -2px 5px rgba(0,0,0,.32), 1px 2px 3px rgba(0,0,0,.48), 3px 6px 12px rgba(0,0,0,.28);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-dashboard-orb-balance {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.23), 0 0 8px color-mix(in srgb, var(--quest-ui-theme-accent) 16%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-dashboard-boost-source-tag {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 0 8px color-mix(in srgb, var(--quest-ui-theme-accent) 18%, transparent);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-product-update-chip {
+    box-shadow: 0 0 5px color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Graphite and coated controls have distinct roughness; the quiet microtexture
+ * is static and does not animate the content or create extra layers. */
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-dashboard-topbar {
+    background-image: linear-gradient(180deg, rgba(255,255,255,.055), transparent 90%);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations) {
+    background-image: linear-gradient(180deg, rgba(218,210,245,.13), transparent 65%), repeating-linear-gradient(0deg, rgba(255,255,255,.023) 0 1px, transparent 1px 3px) !important;
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra :is(.quest-ui-orion-icon-button,.quest-ui-dashboard-primary-action,.quest-ui-dashboard-filter-control):not(:disabled):not([aria-disabled="true"]) {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.25), 1px 2px 3px rgba(0,0,0,.42);
+}
+.quest-ui-theme-default.quest-ui-dashboard-shell.quest-ui-quality-ultra .quest-ui-card-action:not(:disabled):active {
+    box-shadow: inset 1px 2px 5px rgba(0,0,0,.40);
+}
