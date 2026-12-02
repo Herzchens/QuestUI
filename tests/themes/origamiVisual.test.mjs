@@ -19,7 +19,7 @@ import { origamiSceneSequence, ORIGAMI_ANIMALS } from "../../src/themes/origami/
 for(const [w,h,folds,end] of [[80,32,[[12,154],[6,55],[11,159],[5,48]],[16,22]],[30,30,[[11,154],[5,52],[9,159],[5,48]],[13,18]],[34,34,[[17,161],[0,0],[0,0],[0,0]],null]]){
     const sheet=foldedSheet(w,h,folds,end);
     assert.ok(Math.abs(sheet.faces.reduce((sum,t)=>sum+t.area,0)-w*h)<1e-7,"folds preserve sheet area");
-    for(const [i,f] of sheet.flaps.entries()){
+    for(const f of sheet.flaps){
         for(const a of f.hinge){
             const distance=(p,q)=>Math.hypot(...p.map((v,j)=>v-q[j]));
             assert.ok(Math.abs(distance(f.tip,a)-distance(f.folded,a))<1e-8,"rigid hinge preserves edge length");
@@ -40,7 +40,9 @@ for(const ids of [sceneIds,[...sceneIds].reverse(),sceneIds.filter((_,i)=>i%3===
     }
 }
 assert.deepEqual(origamiSceneSequence([]),[]);
-const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+// Git on Windows may check out text assets with CRLF. Normalize only line endings;
+// the decoded artwork byte counts and SHA-256 checks below remain exact.
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const registry = read("../../src/themes/registry.ts");
 const generated = read("../../src/themes/origami/paper-assets.css");
 const footer = decodeURIComponent(generated.match(/--origami-art-footer: url\("data:image\/svg\+xml,([^"]+)"\)/)[1]);

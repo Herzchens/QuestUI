@@ -49,6 +49,8 @@ import sakuraDashboard from "./sakura/dashboard.css?managed";
 import sakuraSceneAssets from "./sakura/scene-assets.css?managed";
 import sakuraOrnaments from "./sakura/ornaments.css?managed";
 import sakuraArtDirection from "./sakura/art-direction.css?managed";
+import sakuraUltraMaterials from "./sakura/ultra/materials.css?managed";
+import sakuraUltraComponentMaterials from "./sakura/ultra/component-materials.css?managed";
 
 import terminalTokens from "./terminal/tokens.css?managed";
 import terminalDashboardComponents from "./terminal/dashboard-components.css?managed";
@@ -60,6 +62,7 @@ import terminalUpdateCenter from "./terminal/update-center.css?managed";
 import terminalEventLog from "./terminal/event-log.css?managed";
 import terminalOrion from "./terminal/orion.css?managed";
 import terminalDashboard from "./terminal/dashboard.css?managed";
+import terminalUltraMaterials from "./terminal/ultra/materials.css?managed";
 
 import origamiTokens from "./origami/tokens.css?managed";
 import origamiDashboardComponents from "./origami/dashboard-components.css?managed";
@@ -86,21 +89,20 @@ import graphics from "./default/graphics.css?managed";
 import glassGraphics from "./liquid-glass/graphics.css?managed";
 import obsidianGraphics from "./obsidian/graphics.css?managed";
 import sakuraGraphics from "./sakura/graphics.css?managed";
-import sakuraUltraMaterials from "./sakura/ultra/materials.css?managed";
-import sakuraUltraComponentMaterials from "./sakura/ultra/component-materials.css?managed";
 import terminalGraphics from "./terminal/graphics.css?managed";
-import terminalUltraMaterials from "./terminal/ultra/materials.css?managed";
 import origamiGraphics from "./origami/graphics.css?managed";
+import origamiUltraMaterials from "./origami/ultra/materials.css?managed";
+import { renderOrigamiUltra } from "./origami/ultra/renderer";
 import type { DashboardTheme } from "./controller";
 import { renderDefaultUltra } from "./default/ultra/renderer";
 import { renderLiquidUltra } from "./liquid-glass/ultra/renderer";
 import { renderObsidianUltra } from "./obsidian/ultra/renderer";
 import { renderSakuraUltra } from "./sakura/ultra/renderer";
-import { renderTerminalUltra } from "./terminal/ultra/renderer";
-import terminalWorkerSource from "file://./terminal/ultra/diffusion.ts?minify";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
+import { renderTerminalUltra } from "./terminal/ultra/renderer";
+import terminalWorkerSource from "file://./terminal/ultra/diffusion.ts?minify";
 import type { ThemeRenderContext } from "./rendering";
 import { setTerminalPanoramaCacheActive, startTerminalPanoramas, stopTerminalPanoramas } from "./terminal/TerminalPanorama";
 
@@ -227,6 +229,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
     {
         id: "origami",
         label: "Origami",
+        ultraRender: renderOrigamiUltra,
         services: [{ start: startOrigamiArtwork, stop: stopOrigamiArtwork }],
         styles: [
             origamiTokens,
@@ -250,6 +253,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             origamiPaperArt,
             origamiCardArt,
             origamiGraphics,
+            origamiUltraMaterials,
         ]
     }
 ];

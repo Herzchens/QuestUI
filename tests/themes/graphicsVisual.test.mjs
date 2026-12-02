@@ -235,6 +235,12 @@ for (const fixture of document.querySelectorAll(".graphics-policy-fixture")) {
 // Independent portal roots do not inherit the dashboard shell. Exercise the
 // actual ordered styles on each portal separately, including Graphics itself.
 if (document.querySelector(".graphics-policy-fixture").dataset.theme === "liquid-glass") {
+    const statusRoot=document.createElement("div");statusRoot.className="quest-ui-theme quest-ui-theme-liquid-glass quest-ui-dashboard-shell quest-ui-quality-ultra";
+    statusRoot.innerHTML='<span class="quest-ui-orion-status is-compact"><span class="quest-ui-orion-runtime-chip"><span class="quest-ui-orion-status-dot"></span><span class="quest-ui-orion-status-copy">Running</span></span></span>';
+    document.body.append(statusRoot);
+    const runtimeStyle=getComputedStyle(statusRoot.querySelector(".quest-ui-orion-runtime-chip"));
+    check(runtimeStyle.boxShadow==="none"&&runtimeStyle.borderTopWidth==="0px","Liquid Ultra must not frame Orion runtime metadata");
+    statusRoot.remove();
     const surfaces = {
         "quest-ui-filter-list": 16, "quest-ui-dashboard-choice-list": 16,
         "quest-ui-event-log-panel": 18, "quest-ui-event-detail": 18,
@@ -252,6 +258,51 @@ if (document.querySelector(".graphics-policy-fixture").dataset.theme === "liquid
             const expected = {max,high:12,medium:6}[quality];
             check(quality === "low" ? style.backdropFilter === "none" : style.backdropFilter.includes("blur("+expected+"px)"),surface+" "+quality+" portal blur mismatch: "+style.backdropFilter);
             if (quality === "low") check(style.backgroundColor === "rgb(24, 32, 57)",surface+" opaque fallback missing");
+        }
+        portal.className = "quest-ui-theme quest-ui-theme-liquid-glass " + surface + " quest-ui-quality-ultra quest-ui-ultra-secondary";
+        const ultraStyle = getComputedStyle(portal);
+        check(ultraStyle.backgroundImage.includes("radial-gradient") && ultraStyle.boxShadow.includes("inset"), surface + " Liquid Ultra material missing");
+        check(ultraStyle.backgroundColor === "rgba(24, 32, 56, 0.88)", surface + " Liquid Ultra backing missing");
+        portal.remove();
+    }
+}
+// Default Ultra portals must never lose their opaque backing when a gradient
+// shorthand is replaced. Verify the actual ordered registry CSS, and do not
+// give the Event Log/Detail root a competing stacking context.
+if (document.querySelector(".graphics-policy-fixture").dataset.theme === "default") {
+    const surfaces = [
+        "quest-ui-filter-list quest-ui-dashboard-menu-surface",
+        "quest-ui-dashboard-choice-list quest-ui-dashboard-menu-surface",
+        "quest-ui-event-log-panel quest-ui-event-surface",
+        "quest-ui-event-detail quest-ui-event-surface",
+        "quest-ui-event-sort-menu quest-ui-event-menu-surface",
+        "quest-ui-event-filter-menu quest-ui-event-menu-surface",
+        "quest-ui-update-panel quest-ui-update-panel-v16 quest-ui-update-surface",
+        "quest-ui-notification-center-panel",
+        "quest-ui-graphics-menu quest-ui-dashboard-menu-surface"
+    ];
+    for (const surface of surfaces) {
+        const portal = document.createElement("div");
+        const base = "quest-ui-theme quest-ui-theme-default " + surface;
+        document.body.append(portal);
+        portal.className = base + " quest-ui-quality-max quest-ui-ultra-secondary";
+        const maxStyle = getComputedStyle(portal);
+        const baseline = [maxStyle.backgroundColor, maxStyle.backgroundImage, maxStyle.boxShadow];
+        portal.className = base + " quest-ui-quality-ultra";
+        const unmarked = getComputedStyle(portal);
+        check([unmarked.backgroundColor, unmarked.backgroundImage, unmarked.boxShadow].every((v,i) => v === baseline[i]), surface + " unmarked Ultra portal changed");
+        for (const reduced of [false,true]) {
+            portal.className = base + " quest-ui-quality-ultra quest-ui-ultra-secondary" + (reduced ? " quest-ui-reduced-motion" : "");
+            const style = getComputedStyle(portal);
+            check(style.backgroundColor === "rgb(22, 23, 30)", surface + " opaque Ultra substrate missing: " + style.backgroundColor);
+            check(style.backgroundImage.includes("radial-gradient") && style.backgroundImage.includes("linear-gradient"), surface + " optical reflection missing");
+            check(style.backdropFilter === "none" && style.opacity === "1", surface + " unexpected compositor/opacity effect");
+            if (surface.includes("quest-ui-event-log-panel") || surface.includes("quest-ui-event-detail")) {
+                check(style.isolation === "auto" && style.zIndex === "auto", surface + " nested Popout stacking changed");
+            }
+            if (reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                check(style.animationName === "none" || parseFloat(style.animationDuration) === 0, surface + " reduced-motion optical animation");
+            }
         }
         portal.remove();
     }
@@ -316,6 +367,86 @@ try {
         const css = order.map(n => read("../../src/themes/" + imports.get(n))).join("\n");
         assert.doesNotMatch(css, /quest-ui-graphics-particle/, theme + " stale particle CSS");
         writeFileSync(join(dir, "theme.css"), css);
+        if (theme === "default") {
+            const source = read("../../src/themes/default/ultra/coverGlass.ts").match(/DEFAULT_COVER_GLASS = `([\s\S]*?)`;/)?.[1];
+            const hdrSource = read("../../src/themes/default/ultra/hdrField.ts").match(/HDR_FIELD_FRAGMENT = `([\s\S]*?)`;/)?.[1];
+            const hdrVertex = read("../../src/themes/default/ultra/hdrField.ts").match(/HDR_FIELD_VERTEX = `([\s\S]*?)`;/)?.[1];
+            assert.ok(source && hdrSource && hdrVertex, "Production GLSL missing");
+            const shaderFixture = `
+const canvas = document.createElement("canvas");
+const gl = canvas.getContext("webgl");
+try {
+    if (!gl) throw Error("WebGL test context unavailable");
+    function link(vertex, fragment) {
+        const program = gl.createProgram();
+        for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+            const shader = gl.createShader(kind);
+            gl.shaderSource(shader, text); gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+            gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+        return program;
+    }
+    link("attribute vec2 a_position; void main(){gl_Position=vec4(a_position,0.0,1.0);}", ${JSON.stringify(source)});
+    const mix = link(${JSON.stringify(hdrVertex)}, ${JSON.stringify(hdrSource)});
+    // Capability-dependent readback: render 1.8 into RGBA16F, then verify
+    // through a normal RGBA8 probe that it did not silently clamp to 1.0.
+    const half = gl.getExtension("OES_texture_half_float");
+    if (half && gl.getExtension("OES_texture_half_float_linear") && gl.getExtension("EXT_color_buffer_half_float")) {
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
+        function bindQuad(program) {
+            gl.useProgram(program);
+            const location = gl.getAttribLocation(program, "a_position");
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+        }
+        function texture(unit, type, data) {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            const t = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, type, data);
+            return t;
+        }
+        texture(0, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+        texture(2, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+        const output = texture(3, half.HALF_FLOAT_OES, null);
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, output, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+            gl.viewport(0,0,1,1);
+            bindQuad(mix);
+            gl.uniform1i(gl.getUniformLocation(mix, "u_direct"), 0);
+            gl.uniform1i(gl.getUniformLocation(mix, "u_diffuse"), 2);
+            gl.drawArrays(gl.TRIANGLES,0,6);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            const probe = link(${JSON.stringify(hdrVertex)}, "precision highp float; varying vec2 v_uv; uniform sampler2D u_field; void main(){gl_FragColor=vec4(step(1.5,texture2D(u_field,v_uv).r),0.,0.,1.);}");
+            bindQuad(probe);
+            gl.uniform1i(gl.getUniformLocation(probe,"u_field"),3);
+            gl.drawArrays(gl.TRIANGLES,0,6);
+            const pixel = new Uint8Array(4);
+            gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+            if (gl.getError() !== gl.NO_ERROR || pixel[0] !== 255) throw Error("Half-float field clamped or failed");
+            document.body.dataset.hdr = "pass";
+        } else document.body.dataset.hdr = "unsupported-framebuffer";
+    } else document.body.dataset.hdr = "unsupported-extensions";
+    document.body.dataset.result = "pass";
+} catch(error) { document.body.textContent = String(error); document.body.dataset.result = "fail"; }
+`;
+            writeFileSync(join(dir, "shaders.html"), '<!doctype html><meta charset="utf-8"><body data-result="pending"><script>' + shaderFixture + '</script>');
+            const checked = spawnSync(chrome, ["--headless", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--virtual-time-budget=3000", "--dump-dom", pathToFileURL(join(dir, "shaders.html")).href], { encoding: "utf8", timeout: 45000, maxBuffer: 2 * 1024 * 1024 });
+            assert.equal(checked.status, 0, checked.error?.message || checked.stderr);
+            assert.ok(checked.stdout.includes('data-result="pass"'), "Default Ultra shader compilation: " + checked.stdout.slice(0, 2000));
+        }
+
         const cases = [...modes, "Ultra"].map((name,caseIndex) => {
             const n = caseIndex === 6 ? 4 : caseIndex;
             const reduced = n === 2 || n === 5 || caseIndex === 6;
@@ -365,7 +496,7 @@ try {
             if(count<12*d*d||w<12||w>25||h<10||h>25||Math.abs(cx-32)>1.6||Math.abs(cy-32)>1.6) errors.push(sample.theme+" DPR "+d+" icon "+k+" bounds "+JSON.stringify({cx,cy,w,h,count}));
             bounds.push({cx,cy,mx,my,lx,w,h});
         }
-        const [g,p]=bounds;
+        const [g]=bounds;
         const expectedRasterX = 32 + sample.phase + (["default","terminal","origami"].includes(sample.theme) ? .5 : 0);
         if(Math.abs(g.cx-expectedRasterX)>.65) errors.push(sample.theme+" DPR "+sample.dpr+" phase "+sample.phase+" gauge painted X bounds drift "+JSON.stringify(bounds));
         if(Math.abs(g.mx-expectedRasterX)>.6) errors.push(sample.theme+" DPR "+sample.dpr+" phase "+sample.phase+" gauge optical X center "+JSON.stringify(bounds));
