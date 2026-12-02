@@ -509,3 +509,158 @@ void (async () => {
     controller.stop();
     assert.equal(controller.getActiveThemeId(), null);
 }
+
+
+import { createAccountAppearance } from "../../src/plugin/appearanceLogic";
+{
+    let account = {accountId:"1",generation:1};
+    let raw = "{}", writes = 0, running = true, fail = false;
+    const appearance = createAccountAppearance({
+        capture:()=>running?account:null,
+        read:()=>raw,
+        write(value){if(fail)throw Error("write failed");raw=value;writes++;},
+        legacy:()=>({theme:"sakura",graphics:"2:reduced"})
+    });
+    appearance.start();
+    assert.equal(appearance.getSnapshot().theme,"sakura");
+    assert.equal(appearance.getSnapshot().graphics,"2:reduced");
+    const a = account;
+    assert.equal(appearance.update(a,{theme:"origami",graphics:"light"}),true);
+    assert.equal(writes,1);
+    account={accountId:"2",generation:2};appearance.refresh();
+    assert.equal(appearance.getSnapshot().theme,"sakura");
+    assert.equal(appearance.update(a,{theme:"terminal"}),false);
+    appearance.update(account,{theme:"terminal",graphics:"1"});
+    account={accountId:"1",generation:3};appearance.refresh();
+    assert.equal(appearance.getSnapshot().theme,"origami");
+    assert.equal(appearance.getSnapshot().graphics,"light");
+    assert.equal(appearance.update(a,{graphics:"0"}),false);
+    fail=true;assert.throws(()=>appearance.update(account,{theme:"default"}),/write failed/);
+    assert.equal(appearance.getSnapshot().theme,"origami");fail=false;
+    const stored=raw;appearance.stop();assert.equal(appearance.update(account,{theme:"default"}),false);
+    appearance.start();assert.equal(appearance.getSnapshot().theme,"origami");
+    raw="{invalid";appearance.refresh();assert.equal(appearance.getSnapshot().ready,false);
+    assert.throws(()=>appearance.update(account,{graphics:"0"}));assert.equal(raw,"{invalid");
+    raw=stored;appearance.refresh();assert.equal(appearance.getSnapshot().ready,true);
+    running=false;appearance.refresh();assert.equal(appearance.getSnapshot().ready,false);
+    appearance.stop();
+}
+
+{
+    let account = {accountId:"1",generation:1};
+    let raw = JSON.stringify({"1":{theme:"sakura",graphics:"light"},"2":{theme:"terminal",graphics:"1"}});
+    let switchDuringRead = false;
+    const appearance = createAccountAppearance({
+        capture:()=>account,
+        read(){
+            if(switchDuringRead){switchDuringRead=false;account={accountId:"2",generation:2};appearance.refresh();}
+            return raw;
+        },
+        write(value){raw=value;},
+        legacy:()=>({theme:"default",graphics:"3"})
+    });
+    appearance.start();
+    switchDuringRead=true;appearance.refresh();
+    assert.equal(appearance.getSnapshot().theme,"terminal");
+    assert.equal(appearance.getSnapshot().session,account);
+    account={accountId:"1",generation:3};appearance.refresh();
+    switchDuringRead=true;
+    assert.equal(appearance.update(account,{theme:"origami"}),false);
+    assert.equal(JSON.parse(raw)["1"].theme,"sakura");
+    assert.equal(appearance.getSnapshot().theme,"terminal");
+    appearance.stop();
+}
+
+import { readFileSync as readAppearanceFixture } from "node:fs";
+import * as appearanceTS from "typescript";
+{
+    // Execute the actual theme runtime with owned styles and a real appearance model.
+    let account = {accountId:"1",generation:1};
+    let raw = JSON.stringify({
+        "1":{theme:"sakura",graphics:"3"},
+        "2":{theme:"terminal",graphics:"light"},
+        "3":{theme:"custom-preview",graphics:"1"}
+    });
+    const appearance = createAccountAppearance({
+        capture:()=>account,read:()=>raw,write(value){raw=value;},
+        legacy:()=>({theme:"default",graphics:"3"})
+    });
+    const activeStyles = new Set<string>();
+    const customNodes = new Set<object>();
+    const root = {
+        appendChild(node: any) { node.parentNode=root;customNodes.add(node); }
+    };
+    const doc = {
+        createElement() {
+            return {parentNode:null,textContent:"",remove(){customNodes.delete(this);this.parentNode=null;}};
+        }
+    };
+    let switchOnEnable = false;
+    const modules: Record<string, any> = {
+        "@api/Styles":{
+            managedStyleRootNode:root,requireStyle:()=>({dom:null}),
+            enableStyle(style:string){
+                activeStyles.add(style);
+                if(switchOnEnable && style==="sakura") {
+                    switchOnEnable=false;
+                    account={accountId:"2",generation:account.generation+1};appearance.refresh();
+                }
+            },
+            disableStyle(style:string){activeStyles.delete(style);return true;}
+        },
+        "@webpack/common":{React:{useSyncExternalStore:(_:unknown,read:()=>unknown)=>read()}},
+        "./lifecycle":{createThemePluginLifecycle},
+        "./controller":{createDashboardThemeController},
+        "../graphics/runtime":{useGraphicsRootClasses:()=>[],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},
+        "./rendering":{createThemeRendering},"./sdk":{createThemeSDK},
+        "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css},
+        "../plugin/appearance":{
+            getAccountAppearance:appearance.getSnapshot,subscribeAccountAppearance:appearance.subscribe,
+            refreshAccountAppearance:appearance.refresh,updateAccountAppearance:appearance.update
+        },
+        "../plugin/accountSession":{isCurrentAccountSession:(session:unknown)=>session===account},
+        "./registry":{
+            DEFAULT_DASHBOARD_THEME_ID:"default",
+            DASHBOARD_THEMES:["default","sakura","terminal"].map(id=>({id,label:id,styles:[id]}))
+        }
+    };
+    // The real SDK resolves document in its own module scope; temporarily supply
+    // a minimal style-node host for this deterministic non-browser integration test.
+    const oldDocument=Object.getOwnPropertyDescriptor(globalThis,"document");
+    Object.defineProperty(globalThis,"document",{value:doc,configurable:true});
+    const js=appearanceTS.transpileModule(readAppearanceFixture(new URL("../../src/themes/runtime.ts",import.meta.url),"utf8"),{
+        compilerOptions:{module:appearanceTS.ModuleKind.CommonJS,target:appearanceTS.ScriptTarget.ES2022}
+    }).outputText;
+    const mod={exports:{} as any};
+    new Function("require","module","exports",js)((name:string)=>{assert.ok(Object.hasOwn(modules,name),name);return modules[name];},mod,mod.exports);
+    const runtime=mod.exports;
+    const move=(id:string)=>{account={accountId:id,generation:account.generation+1};appearance.refresh();};
+    try {
+        appearance.start();runtime.startDashboardThemes(appearance.getSnapshot().theme);
+        assert.deepEqual([...activeStyles],["sakura"]);
+        const stale=account;move("2");
+        assert.deepEqual([...activeStyles],["terminal"]);assert.equal(appearance.getSnapshot().graphics,"light");
+        assert.throws(()=>runtime.chooseAccountTheme(stale,"default"),/account changed/);
+        runtime.chooseAccountTheme(account,"default");
+        assert.deepEqual([...activeStyles],["default"]);
+        move("1");assert.deepEqual([...activeStyles],["sakura"]);
+        move("3");assert.deepEqual([...activeStyles],["default"]);
+        const remove=runtime.themeSDK.register({apiVersion:1,id:"custom-preview",label:"Preview",css:":scope { color: red; }"});
+        assert.equal(runtime.themeSDK.getActiveTheme(),"custom-preview");assert.equal(customNodes.size,1);
+        remove();assert.equal(runtime.themeSDK.getActiveTheme(),"default");assert.equal(customNodes.size,0);
+        assert.equal(JSON.parse(raw)["3"].theme,"custom-preview");
+        move("2");runtime.chooseAccountTheme(account,"terminal");move("3");
+        switchOnEnable=true;move("1"); // Style enable publishes a newer account.
+        assert.equal(account.accountId,"2");assert.deepEqual([...activeStyles],["terminal"]);
+        assert.equal(runtime.themeSDK.getActiveTheme(),"terminal");
+        runtime.stopDashboardThemes();assert.equal(activeStyles.size,0);assert.equal(customNodes.size,0);
+        move("1");assert.equal(activeStyles.size,0);
+        runtime.startDashboardThemes(appearance.getSnapshot().theme);
+        assert.deepEqual([...activeStyles],["sakura"]);
+    } finally {
+        runtime.stopDashboardThemes();appearance.stop();
+        if(oldDocument)Object.defineProperty(globalThis,"document",oldDocument);
+        else Reflect.deleteProperty(globalThis,"document");
+    }
+    console.log("Account theme runtime: migration, isolation, SDK restore, reentrant switch and teardown PASS");
+}

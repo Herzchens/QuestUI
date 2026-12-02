@@ -1,6 +1,8 @@
-import { Popout, React, useRef, useState } from "@webpack/common";
+import { Popout, React, showToast, useRef, useState } from "@webpack/common";
 
-import settings from "../plugin/settings";
+import { useAccountAppearance, getAccountAppearance, updateAccountAppearance } from "../plugin/appearance";
+import type { AccountSession } from "../plugin/accountSession";
+import type { AppearanceSnapshot } from "../plugin/appearanceLogic";
 import { commitGraphicsDetent } from "../graphics/controller";
 import { useSystemReducedMotion } from "../graphics/runtime";
 import { useDashboardThemeClassName } from "../themes/runtime";
@@ -13,9 +15,8 @@ import {
 function GraphicsIcon() {
     const gradientId = "quest-ui-gauge-" + React.useId();
     const paint = "url(#" + gradientId + ")";
-    // Lucide Gauge geometry on its native 24x24 grid. Keeping the authored
-    // geometry intact avoids per-theme optical scaling/translation hacks.
-    // The 10-unit needle reaches the arc endpoints exactly at +/-120deg.
+    // A filled, tapered needle has a rounded base and a pointed tip.
+    // Keep the original rotation pivot and clearance from the arc.
     return <svg className="quest-ui-graphics-gauge" viewBox="0 0 24 24" aria-hidden="true">
         <defs>
             <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="2" y1="12" x2="22" y2="12">
@@ -25,8 +26,7 @@ function GraphicsIcon() {
             </linearGradient>
         </defs>
         <path d="M3.34 19a10 10 0 1 1 17.32 0" stroke={paint} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <path className="quest-ui-graphics-needle" d="M12 14V4" stroke={paint} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <circle cx="12" cy="14" r="2" fill={paint} />
+        <path className="quest-ui-graphics-needle" d="M12 7L14.1 13.3Q14.8 16 12 16Q9.2 16 9.9 13.3Z" fill={paint} stroke="none" />
     </svg>;
 }
 
@@ -42,13 +42,16 @@ function MotionIcon() {
     return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7M2 10h5M3 15h4M11 4a8.5 8.5 0 1 1-4 13M12 9v6M16 9v6" /></svg>;
 }
 
-function save(value: GraphicsPreference): void {
-    const next = writeGraphicsPreference(value);
-    if (settings.store.dashboardGraphicsPreference !== next) settings.store.dashboardGraphicsPreference = next;
+function save(session: AccountSession | null, value: GraphicsPreference): void {
+    try {
+        if (!updateAccountAppearance(session, { graphics: writeGraphicsPreference(value) })) throw new Error("Discord account changed.");
+    } catch {
+        showToast({ text: "Could not save account graphics preference.", variant: "critical" });
+    }
 }
 
-function GraphicsMenu({ draft, setDraft }: { draft: number | null; setDraft: (value: number | null) => void; }) {
-    const { dashboardGraphicsPreference } = settings.use(["dashboardGraphicsPreference"]);
+function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setDraft: (value: number | null) => void; session: AccountSession | null; }) {
+    const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
     const value = readGraphicsPreference(dashboardGraphicsPreference);
     const [dragging, setDragging] = useState(false);
     const pointer = useRef<number | null>(null);
@@ -60,8 +63,8 @@ function GraphicsMenu({ draft, setDraft }: { draft: number | null; setDraft: (va
     const preset = GRAPHICS_PRESETS[idx];
     const light = value.light && draft === null;
     function apply(index: number | null) {
-        const current = readGraphicsPreference(settings.store.dashboardGraphicsPreference);
-        save(commitGraphicsDetent(current, index));
+        const current = readGraphicsPreference(getAccountAppearance().graphics);
+        save(session, commitGraphicsDetent(current, index));
         setDraft(index === 4 ? 4 : null);
     }
 
@@ -93,7 +96,7 @@ function GraphicsMenu({ draft, setDraft }: { draft: number | null; setDraft: (va
             role="group" aria-label="Graphics quality selector">
             <div className="quest-ui-graphics-heading">
                 <button type="button" className="quest-ui-graphics-icon-button is-bolt" aria-label="Light mode" aria-pressed={light}
-                    title="Light - Low + Reduce Motion" onClick={() => { cancel(); save(toggleGraphicsLight(readGraphicsPreference(settings.store.dashboardGraphicsPreference))); }}>
+                    title="Light - Low + Reduce Motion" onClick={() => { cancel(); save(session, toggleGraphicsLight(readGraphicsPreference(getAccountAppearance().graphics))); }}>
                     <LightningIcon />
                 </button>
                 <div className="quest-ui-graphics-label" aria-live="polite">
@@ -102,7 +105,7 @@ function GraphicsMenu({ draft, setDraft }: { draft: number | null; setDraft: (va
                     {(value.reduceMotion || systemReduced) && !light && !preview && <span>Reduced Motion</span>}
                 </div>
                 <button type="button" className="quest-ui-graphics-icon-button is-motion" aria-label="Reduce Motion" aria-pressed={value.reduceMotion}
-                    title={systemReduced ? "Reduce Motion (system preference is active)" : "Reduce Motion"} onClick={() => { if (pointer.current !== null) cancel(); save(toggleGraphicsMotion(readGraphicsPreference(settings.store.dashboardGraphicsPreference))); }}>
+                    title={systemReduced ? "Reduce Motion (system preference is active)" : "Reduce Motion"} onClick={() => { if (pointer.current !== null) cancel(); save(session, toggleGraphicsMotion(readGraphicsPreference(getAccountAppearance().graphics))); }}>
                     <MotionIcon />
                 </button>
             </div>
@@ -137,7 +140,11 @@ function GraphicsMenu({ draft, setDraft }: { draft: number | null; setDraft: (va
 }
 
 export function DashboardGraphicsControl() {
-    const { dashboardGraphicsPreference } = settings.use(["dashboardGraphicsPreference"]);
+    const appearance = useAccountAppearance();
+    return <GraphicsControl key={appearance.session?.generation ?? "signed-out"} appearance={appearance} />;
+}
+function GraphicsControl({ appearance }: { appearance: AppearanceSnapshot; }) {
+    const { graphics: dashboardGraphicsPreference } = appearance;
     const value = readGraphicsPreference(dashboardGraphicsPreference);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
@@ -151,10 +158,10 @@ export function DashboardGraphicsControl() {
     }
     return (
         <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={open}
-            onRequestClose={close} targetElementRef={buttonRef} renderPopout={() => <GraphicsMenu draft={draft} setDraft={setDraft} />}>
+            onRequestClose={close} targetElementRef={buttonRef} renderPopout={() => <GraphicsMenu draft={draft} setDraft={setDraft} session={appearance.session} />}>
             {(_, { isShown }) => <button ref={buttonRef} type="button" className={"quest-ui-dashboard-palette-button quest-ui-graphics-trigger" + (isShown ? " is-open" : "")}
                 data-graphics-index={displayIndex} data-graphics-reduced={value.reduceMotion || systemReduced}
-                title={title} aria-label={title} aria-expanded={isShown} onClick={() => { if (open) close(); else setOpen(true); }}>
+                disabled={!appearance.ready} title={title} aria-label={title} aria-expanded={isShown} onClick={() => { if (open) close(); else setOpen(true); }}>
                 <GraphicsIcon />
             </button>}
         </Popout>

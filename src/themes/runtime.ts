@@ -8,7 +8,8 @@ import { createThemeRendering, type ThemeSurface } from "./rendering";
 import { createThemeSDK } from "./sdk";
 import { prepareScopedThemeCSS } from "./scope";
 import type { ThemeStyleAdapter } from "./controller";
-import settings from "../plugin/settings";
+import { getAccountAppearance, refreshAccountAppearance, subscribeAccountAppearance, updateAccountAppearance } from "../plugin/appearance";
+import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
 import { DASHBOARD_THEMES, DEFAULT_DASHBOARD_THEME_ID } from "./registry";
 
 const styleAdapter: ThemeStyleAdapter = {
@@ -31,13 +32,68 @@ const lifecycle = createThemePluginLifecycle(controller, DASHBOARD_THEMES, DEFAU
 
 const rendering = createThemeRendering(error => console.warn("[QuestUI] Theme renderer failed.", error));
 
+let releaseAppearance: (() => void) | undefined;
 export function startDashboardThemes(preference: unknown): void {
     lifecycle.start(preference);
-    if (lifecycle.isRunning()) rendering.start();
+    if (!lifecycle.isRunning()) return;
+    rendering.start();
+    if (releaseAppearance) return;
+    let previous = getAccountAppearance();
+    let applying = false;
+    const apply = (force = false) => {
+        if (applying) return;
+        applying = true;
+        try {
+            // A host style callback can synchronously publish a new account.
+            // Reconcile the latest owner after each complete controller transaction.
+            for (let attempt = 0; attempt < 8 && lifecycle.isRunning(); attempt++) {
+                const next = getAccountAppearance();
+                const changedAccount = next.session !== previous.session;
+                const changedTheme = next.theme !== previous.theme;
+                previous = next;
+                if (!force && !changedAccount && !changedTheme) return;
+                force = false;
+                try { selectDashboardTheme(next.theme); }
+                catch (error) {
+                    console.warn("[QuestUI] Could not apply account theme.", error);
+                    try { selectDashboardTheme(DEFAULT_DASHBOARD_THEME_ID); }
+                    catch (fallbackError) { console.warn("[QuestUI] Default theme recovery failed.", fallbackError); }
+                } finally {
+                    if (changedAccount) rendering.clear();
+                }
+                const latest = getAccountAppearance();
+                if (latest.session === next.session && latest.theme === next.theme) return;
+            }
+            console.warn("[QuestUI] Account theme reconciliation exceeded its transition limit.");
+        } finally { applying = false; }
+    };
+    releaseAppearance = subscribeAccountAppearance(apply);
+    // Account events during host style startup may have preceded subscription.
+    apply(true);
+}
+
+export function chooseAccountTheme(session: AccountSession | null, id: string): void {
+    const previous = getAccountAppearance();
+    if (!previous.ready || previous.session !== session || !isCurrentAccountSession(session)) throw new Error("Discord account changed.");
+    if (!controller.getCatalogue().some(theme => theme.value === id)) throw new Error("Theme unavailable.");
+    try {
+        const applied = selectDashboardTheme(id);
+        if (!updateAccountAppearance(session, { theme: applied })) throw new Error("Discord account changed.");
+    } catch (error) {
+        // Restore the current account, never the old UI's captured preference.
+        refreshAccountAppearance();
+        if (lifecycle.isRunning()) {
+            try { selectDashboardTheme(getAccountAppearance().theme); }
+            catch (restoreError) { throw new AggregateError([error, restoreError], "Account theme recovery failed."); }
+        }
+        throw error;
+    }
 }
 
 export function stopDashboardThemes(): void {
     const errors: unknown[] = [];
+    releaseAppearance?.();
+    releaseAppearance = undefined;
     try { rendering.stop(); } catch (error) { errors.push(error); }
     try { lifecycle.stop(); } catch (error) { errors.push(error); }
     if (errors.length) throw new AggregateError(errors, "QuestUI theme shutdown failed.");
@@ -69,7 +125,7 @@ const custom = createThemeSDK({
     catalogue: () => controller.getCatalogue(),
     active: () => controller.getSnapshot(),
     restore(id) {
-        if (!rendering.isRunning() || settings.store.dashboardTheme !== id
+        if (!rendering.isRunning() || getAccountAppearance().theme !== id
             || controller.getSnapshot() !== DEFAULT_DASHBOARD_THEME_ID) return;
         try { selectDashboardTheme(id); }
         catch (error) { console.warn("[QuestUI] Could not restore registered theme.", error); }

@@ -14,6 +14,7 @@ import { resetClaimAllRuntime } from "./src/quests/actions/claimAllState";
 import { QUESTUI_VERSION } from "./src/plugin/version";
 import { invalidateAccountSession, startAccountSession, stopAccountSession } from "./src/plugin/accountSession";
 import { createServiceLifecycle } from "./src/plugin/lifecycle";
+import { startAccountAppearance, stopAccountAppearance, getAccountAppearance } from "./src/plugin/appearance";
 import { startDashboardThemes, stopDashboardThemes, themeSDK } from "./src/themes/runtime";
 import settings from "./src/plugin/settings";
 import { updateCheckHoursFromStep } from "./src/updates/logic";
@@ -21,9 +22,10 @@ import { startUpdateChecks, stopUpdateChecks } from "./src/updates/runtime";
 
 const lifecycle = createServiceLifecycle([
     { start: startAccountSession, stop: stopAccountSession },
+    { start: startAccountAppearance, stop: stopAccountAppearance },
     { start: startQuestSnapshotSources, stop: stopQuestSnapshotSources },
     { start: startOrionControlSubscriptions, stop: stopOrionControlSubscriptions },
-    { start: () => startDashboardThemes(settings.store.dashboardTheme), stop: stopDashboardThemes },
+    { start: () => startDashboardThemes(getAccountAppearance().theme), stop: stopDashboardThemes },
     { start: startDashboardNotices, stop: resetDashboardNotices },
     { start: startEventLogCapture, stop: stopEventLogCapture },
     { start: startIgnoredQuestLifecycle, stop: stopIgnoredQuestLifecycle },

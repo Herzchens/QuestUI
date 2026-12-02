@@ -34,6 +34,7 @@ const React = {
 };
 const Popout = { Animation: { NONE: 0 } };
 let preference = "3", systemReduced = false;
+let session = { accountId: "1", generation: 1 };
 const writes: string[] = [];
 const settings = {
     use: () => ({ dashboardGraphicsPreference: preference }),
@@ -43,8 +44,16 @@ const settings = {
     }
 };
 const modules: Record<string, any> = {
-    "@webpack/common": { React, Popout, useState, useRef },
-    "../plugin/settings": { __esModule: true, default: settings },
+    "@webpack/common": { React, Popout, useState, useRef, showToast: (_value: unknown) => {} },
+    "../plugin/appearance": {
+        useAccountAppearance: () => ({ graphics: preference, theme: "default", session, ready: true }),
+        getAccountAppearance: () => ({ graphics: preference, theme: "default", session, ready: true }),
+        updateAccountAppearance: (expected: unknown, patch: { graphics: string; }) => {
+            if (expected !== session) return false;
+            if (preference !== patch.graphics) settings.store.dashboardGraphicsPreference = patch.graphics;
+            return true;
+        }
+    },
     "../graphics/controller": controller,
     "../graphics/runtime": { useSystemReducedMotion: () => systemReduced },
     "../themes/runtime": { useDashboardThemeClassName: (...classes: string[]) => ["quest-ui-theme","quest-ui-theme-default",...graphicsRootClasses(preference, systemReduced),...classes].join(" ") },
@@ -72,7 +81,8 @@ function text(node: any): string {
     return typeof node === "string" ? node : node && typeof node === "object" && "children" in node ? text(node.children) : "";
 }
 function view() {
-    const popout: Node = renderWith(parentHooks, () => mod.exports.DashboardGraphicsControl());
+    const childControl: Node = mod.exports.DashboardGraphicsControl();
+    const popout: Node = renderWith(parentHooks, () => childControl.type(childControl.props));
     const trigger: Node = popout.children[0](null,{isShown:popout.props.shouldShow});
     if (!popout.props.shouldShow) {
         menuHooks.length = 0;
@@ -143,3 +153,8 @@ slider().onPointerDown(ev(14)); index(0);
 close(); index(3);
 assert.equal(writes.length,beforeClose,"Closing an active drag must discard it");
 console.log("Actual Graphics selector handlers: pointer preview, single commit, cancellation, Ultra, Light, keyboard and OS motion PASS");
+
+open(); const stale = slider(); stale.onPointerDown(ev(14));
+session = { accountId: "2", generation: 2 }; preference = "1";
+const count = writes.length; stale.onPointerUp(ev(14));
+assert.equal(writes.length, count); assert.equal(preference, "1");

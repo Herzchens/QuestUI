@@ -154,6 +154,11 @@ export default definePluginSettings({
         description: "Choose graphics quality and reduced motion from the Dashboard graphics selector.",
         default: "3"
     },
+    accountAppearancePreferences: {
+        type: OptionType.STRING,
+        description: "Account-specific appearance preferences.",
+        default: "{}"
+    },
     dashboardSortMode: {
         type: OptionType.SELECT,
         displayName: "Dashboard • Sort",
@@ -349,6 +354,7 @@ export default definePluginSettings({
 
     dashboardTheme: { hidden: true },
     dashboardGraphicsPreference: { hidden: true },
+    accountAppearancePreferences: { hidden: true },
     dashboardSortMode: { hidden: true },
     dashboardShowAvailable: { hidden: true },
     dashboardShowInProgress: { hidden: true },
