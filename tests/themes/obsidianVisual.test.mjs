@@ -409,6 +409,31 @@ function inspect(){
     check(Boolean(claimedProgress.querySelector(".quest-ui-progress-state-ring")),"claimed full-state perimeter is missing");
     for(const image of document.querySelectorAll(".quest-ui-artwork-fallback"))check(inside(image.getBoundingClientRect(),image.parentElement.getBoundingClientRect()),"artwork escapes frame");
     if(innerWidth>=820){const chips=[...document.querySelectorAll(".quest-ui-summary-chip")];check(new Set(chips.map(chip=>Math.round(chip.getBoundingClientRect().top))).size===1,"desktop summary wraps")}
+    // Ultra is a material extension, not another layout or interaction theme.
+    // Exercise actual registry order, real portal markup and every responsive case.
+    const ultraRoot=document.querySelector(".quest-ui-dashboard-shell");
+    const controlSamples=[...ultraRoot.querySelectorAll(".quest-ui-dashboard-orb-balance,.quest-ui-summary-chip,.quest-ui-orion-icon-button,.quest-ui-card-action")];
+    const snapshot=(node,pseudo)=>{const s=getComputedStyle(node,pseudo),r=node.getBoundingClientRect();return {clip:s.clipPath,image:s.backgroundImage,box:s.boxShadow,w:r.width,h:r.height,z:s.zIndex,isolation:s.isolation};};
+    const controlsBefore=controlSamples.map(node=>snapshot(node,"::after"));
+    ultraRoot.classList.add("quest-ui-quality-ultra");
+    for(let i=0;i<controlSamples.length;i++){
+        const before=controlsBefore[i],after=snapshot(controlSamples[i],"::after");
+        check(after.clip===before.clip&&after.w===before.w&&after.h===before.h,"Ultra control changed geometry");
+        if(after.w>0&&after.h>0)check(after.image.includes("data:image/jpeg"),"Ultra control missing stone material "+controlSamples[i].className);
+    }
+    ultraRoot.classList.remove("quest-ui-quality-ultra");
+    for(let i=0;i<controlSamples.length;i++)check(snapshot(controlSamples[i],"::after").image===controlsBefore[i].image,"Ultra control material leaked into Max");
+    const portalSamples=[...document.querySelectorAll(".quest-ui-notification-center-panel,.quest-ui-dashboard-menu-surface,.quest-ui-event-menu-surface,.quest-ui-event-log-panel,.quest-ui-event-detail,.quest-ui-update-panel")];
+    for(const node of portalSamples){
+        const pseudo=node.matches(".quest-ui-notification-center-panel,.quest-ui-dashboard-menu-surface,.quest-ui-event-menu-surface")?"::after":null;
+        const before=snapshot(node,pseudo);
+        node.classList.add("quest-ui-quality-ultra","quest-ui-ultra-secondary");
+        const after=snapshot(node,pseudo);
+        check(after.image.includes("data:image/jpeg"),"Ultra secondary material missing "+node.className);
+        check(after.w===before.w&&after.h===before.h&&after.clip===before.clip&&after.z===before.z&&after.isolation===before.isolation,"Ultra portal changed geometry/stacking "+node.className);
+        node.classList.remove("quest-ui-quality-ultra","quest-ui-ultra-secondary");
+        check(snapshot(node,pseudo).image===before.image,"Ultra secondary paint leaked into Max");
+    }
     parent.postMessage({width:innerWidth,errors},"*");
 }
 

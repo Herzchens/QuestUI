@@ -1,0 +1,93 @@
+/* The batched material pass is decorative. Underlying authored paint remains
+ * available on every backend, including context failure and missing materials. */
+.quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-obsidian-ultra-layer {
+    z-index: 40;
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+.quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-default-cover-fallback {
+    display: none;
+}
+@media (forced-colors: active) {
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-obsidian-ultra-layer {
+        display: none;
+    }
+}
+
+/* Finish small carved plates without changing their silhouettes, state
+ * colors, stacking contexts or hit targets. Large portals reuse the actual
+ * volcanic-glass shell artwork and an opaque, readable face. */
+@media (forced-colors: none) {
+    /* Preserve the original Max surface, crop and fissure masks exactly.
+     * CSS changes only the emitted light's finish. The GPU pass adds bounded
+     * moving energy and facet-guided reflections to this same artwork. */
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-dashboard-shell::before {
+        background: radial-gradient(ellipse 40% 115% at 76% 52%,
+            #fff4ff 0%, #eac9ff 11%, #c183ff 43%, #bb6bff 100%);
+        mix-blend-mode: screen;
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra .quest-ui-card[data-obsidian-fracture]::after {
+        background: radial-gradient(ellipse 40% 115% at var(--quest-ui-obsidian-core-position),
+            color-mix(in srgb, rgb(var(--obsidian-artwork-rgb)) 28%, white) 0%,
+            color-mix(in srgb, rgb(var(--obsidian-artwork-rgb)) 58%, white) 11%,
+            color-mix(in srgb, rgb(var(--obsidian-artwork-rgb)) 90%, white) 46%,
+            rgb(var(--obsidian-artwork-rgb)) 100%);
+        mix-blend-mode: screen;
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra :is(
+        .quest-ui-toolbar-button, .quest-ui-dashboard-filter-control,
+        .quest-ui-dashboard-palette-button, .quest-ui-orion-icon-button,
+        .quest-ui-status-settings-button, .quest-ui-dashboard-boost-source-tag,
+        .quest-ui-dashboard-orb-balance, .quest-ui-summary-chip,
+        .quest-ui-card-action, .quest-ui-card-orion-control,
+        .quest-ui-reload-icon-button, .quest-ui-update-center-button,
+        .quest-ui-event-log-button, .quest-ui-dashboard-notification-island,
+        .quest-ui-notification-center-action
+    )::after {
+        background:
+            linear-gradient(168deg,
+                color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 55%, transparent) 0%,
+                color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 16%, var(--quest-ui-obsidian-face-base)) 12%,
+                transparent 18%, var(--quest-ui-obsidian-face-base) 37%,
+                var(--quest-ui-obsidian-face-base) 73%,
+                color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 32%, transparent) 91%,
+                color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 56%, transparent) 100%),
+            var(--quest-ui-obsidian-shell-facets) right center / 180px 100% no-repeat,
+            var(--quest-ui-obsidian-face-base);
+        box-shadow: inset 0 1px 1px rgba(244,240,255,.25), inset 0 -2px 3px rgba(0,0,0,.76);
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra :is(
+        .quest-ui-toolbar-button, .quest-ui-dashboard-filter-control,
+        .quest-ui-orion-icon-button, .quest-ui-dashboard-orb-balance,
+        .quest-ui-summary-chip, .quest-ui-card-action, .quest-ui-card-orion-control,
+        .quest-ui-reload-icon-button, .quest-ui-update-center-button, .quest-ui-event-log-button
+    ):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true])::before {
+        filter: brightness(1.2) contrast(1.08);
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-ultra-secondary:is(
+        .quest-ui-notification-center-panel, .quest-ui-dashboard-menu-surface, .quest-ui-event-menu-surface
+    )::after {
+        background:
+            linear-gradient(180deg, rgba(8,9,15,.70) 0, rgba(8,9,15,.90) 100px, #08090e 190px),
+            var(--quest-ui-obsidian-shell-facets) center top / 100% 180px no-repeat,
+            #08090e;
+        box-shadow: inset 0 1px 2px rgba(228,219,250,.18), inset 0 -2px 8px rgba(0,0,0,.7);
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-ultra-secondary:is(
+        .quest-ui-event-log-panel, .quest-ui-event-detail, .quest-ui-update-panel
+    ) {
+        background:
+            linear-gradient(180deg, rgba(8,9,15,.67) 0, rgba(8,9,15,.91) 120px, #08090e 210px),
+            var(--quest-ui-obsidian-shell-facets) center top / 100% 180px no-repeat,
+            #08090e !important;
+        box-shadow: 0 20px 48px rgba(0,0,0,.66), inset 0 1px 1px rgba(228,219,250,.22), inset 0 -2px 7px rgba(0,0,0,.60) !important;
+    }
+}
+
+/* Keep the expanded parent an Obsidian plane in Ultra, not a glass overlay.
+ * The base bevel geometry is preserved; only its static stone lighting changes. */
+.quest-ui-theme-obsidian.quest-ui-quality-ultra.quest-ui-ultra-secondary.quest-ui-update-surface .quest-ui-update-product-entry.is-available::after {
+    background: linear-gradient(150deg,rgba(8,9,15,.68),rgba(8,9,15,.96) 55%,#160f1b),
+        var(--quest-ui-obsidian-shell-facets) center top / 100% 180px no-repeat,#08090e;
+    box-shadow: inset 0 1px 2px rgba(228,219,250,.18),inset 0 -2px 8px rgba(0,0,0,.7);
+}

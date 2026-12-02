@@ -32,6 +32,7 @@ import obsidianUpdateCenter from "./obsidian/update-center.css?managed";
 import obsidianEventLog from "./obsidian/event-log.css?managed";
 import obsidianOrion from "./obsidian/orion.css?managed";
 import obsidianDashboard from "./obsidian/dashboard.css?managed";
+import obsidianUltraMaterials from "./obsidian/ultra/materials.css?managed";
 import obsidianFractures from "./obsidian/fractures.css?managed";
 import obsidianFractureAssets from "./obsidian/fracture-assets.css?managed";
 
@@ -90,6 +91,7 @@ import origamiGraphics from "./origami/graphics.css?managed";
 import type { DashboardTheme } from "./controller";
 import { renderDefaultUltra } from "./default/ultra/renderer";
 import { renderLiquidUltra } from "./liquid-glass/ultra/renderer";
+import { renderObsidianUltra } from "./obsidian/ultra/renderer";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
@@ -147,6 +149,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
     {
         id: "obsidian",
         label: "Obsidian",
+        ultraRender: renderObsidianUltra,
         services: [{ start: startObsidianArtwork, stop: stopObsidianArtwork }],
         styles: [
             obsidianTokens,
@@ -162,6 +165,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             obsidianFractureAssets,
             obsidianFractures,
             obsidianGraphics,
+            obsidianUltraMaterials,
         ]
     },
     {
