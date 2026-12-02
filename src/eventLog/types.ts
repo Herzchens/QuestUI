@@ -4,6 +4,7 @@ export type EventLogSeverity = "info" | "success" | "warning" | "error";
 export type EventLogCategory = "quest" | "runtime" | "network" | "diagnostic";
 export type EventLogCaptureSource = "questui" | "console-preview" | "orion-api";
 export type EventLogSort = "newest" | "oldest" | "severity";
+export type EventLogNotificationFilter = "center" | "problem";
 
 export interface EventLogQuestRef {
     id?: string | null;
@@ -51,6 +52,8 @@ export interface EventLogQuery {
     category?: "all" | EventLogCategory | EventLogCategory[];
     sort?: EventLogSort;
     limit?: number;
+    /** Apply notification eligibility before the result limit, not after IPC. */
+    notificationFilter?: EventLogNotificationFilter;
     /** Multi-select account relationship filter used by the Event Log viewer. */
     accountScope?: "all" | EventLogAccountScope | EventLogAccountScope[];
     /** Current Discord account used to evaluate current/other relationship filters. */

@@ -28,7 +28,8 @@ function sessionSignature(options: EventLogPageQuery): string {
         options.accountScope ?? "all",
         options.currentAccountId ?? "",
         options.accountId ?? "",
-        options.includeLegacy !== false
+        options.includeLegacy !== false,
+        options.notificationFilter ?? null
     ]);
 }
 
@@ -60,7 +61,8 @@ async function memoryPage(options: EventLogPageQuery): Promise<EventLogPageResul
             accountScope: options.accountScope,
             currentAccountId: options.currentAccountId,
             accountId: options.accountId,
-            includeLegacy: options.includeLegacy
+            includeLegacy: options.includeLegacy,
+            notificationFilter: options.notificationFilter
         });
         if (generation !== getMemoryPageGeneration()) {
             return { events: [], total: 0, hasMore: false, nextCursor: null, sessionId: null, stale: true };

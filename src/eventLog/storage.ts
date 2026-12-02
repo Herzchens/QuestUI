@@ -49,7 +49,7 @@ export async function readLogText(path: string, read?: typeof readFile): Promise
         if (!file) return "";
         try {
             const { size } = await file.stat();
-            if (size > MAX_LOG_READ_BYTES) throw new Error("Event Log exceeds read capacity; append to compact it.");
+            if (size > MAX_LOG_READ_BYTES) throw new Error("Event Log read capacity exceeded; append to compact it.");
             return (await readRange(file, 0, size)).toString("utf8");
         } finally { await file.close(); }
     } catch (error) {

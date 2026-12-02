@@ -5,13 +5,14 @@ import { join } from "path";
 
 import { collectEventAccountUsernames, eventBelongsToAccount, eventMatchesAccountScopes, eventVisibleForAccount } from "./account";
 import { eventSearchText, inferEventCategory } from "./logic";
+import { matchesNotificationFilter, normalizeNotificationFilter } from "./notificationFilter";
 import {
     pageSortedEventLogEvents,
     sortEventLogEvents,
     type EventLogPageQuery,
     type EventLogPageResult
 } from "./pagination";
-import type { EventLogAccountScope, EventLogCategory, EventLogEvent, EventLogSeverity, EventLogSort } from "./types";
+import type { EventLogAccountScope, EventLogCategory, EventLogEvent, EventLogNotificationFilter, EventLogSeverity, EventLogSort } from "./types";
 import { normalizePersistedEvent } from "./validation";
 import { assertRegularLogPath, readLogCompactionTail, readLogText, replaceLogFile } from "./storage";
 import { createPageSessionStore } from "./sessionStore";
@@ -68,6 +69,7 @@ interface NormalizedQueryOptions {
     currentAccountId: string | null;
     accountId: string | null;
     includeLegacy: boolean;
+    notificationFilter: EventLogNotificationFilter | null;
 }
 
 interface PageSession {
@@ -181,7 +183,8 @@ function normalizeQueryOptions(options: any = {}): NormalizedQueryOptions {
         accountScope: normalizeSelection<EventLogAccountScope>(options.accountScope, ["current", "other"]),
         currentAccountId: typeof options.currentAccountId === "string" && options.currentAccountId.length > 0 && options.currentAccountId.length <= 128 ? options.currentAccountId : null,
         accountId: typeof options.accountId === "string" && options.accountId.length > 0 && options.accountId.length <= 128 ? options.accountId : null,
-        includeLegacy: options.includeLegacy !== false
+        includeLegacy: options.includeLegacy !== false,
+        notificationFilter: normalizeNotificationFilter(options.notificationFilter)
     };
 }
 
@@ -195,7 +198,8 @@ function querySignature(options: NormalizedQueryOptions): string {
         options.accountScope,
         options.currentAccountId,
         options.accountId,
-        options.includeLegacy
+        options.includeLegacy,
+        options.notificationFilter
     ]);
 }
 
@@ -238,6 +242,8 @@ function filterAndSortEvents(snapshot: PreparedSnapshot, options: NormalizedQuer
     if (options.source !== "all") filtered = filtered.filter(event => event.source === options.source);
     if (options.severity !== "all") filtered = filtered.filter(event => options.severity.includes(event.severity));
     if (options.category !== "all") filtered = filtered.filter(event => options.category.includes(event.category as EventLogCategory));
+    const notificationFilter = options.notificationFilter;
+    if (notificationFilter) filtered = filtered.filter(event => matchesNotificationFilter(event, notificationFilter));
     if (options.query) filtered = filtered.filter(event => {
         let text = snapshot.search.get(event);
         if (text === undefined) { text = eventSearchText(event); snapshot.search.set(event, text); }

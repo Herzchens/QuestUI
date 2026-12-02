@@ -81,6 +81,36 @@ try {
     assert.equal((await native.queryEvents(null, { query: "synthetic burst-", limit: 1000 })).total, 512);
     assert.ok((await native.getLogInfo(null)).rejectedAppends >= 91);
 
+
+    // Ineligible rows must not consume the Notification Center / problem budget.
+    // Use different timestamps so the eligible history is genuinely outside the
+    // unfiltered result window. Concurrent reads must not share a wrong filter.
+    const noticeRow = (id, accountId, eventCode, severity, timestamp, detail = {}) =>
+        JSON.stringify({ ...JSON.parse(row(id, accountId, detail)), eventCode, severity, timestamp });
+    await writeFile(file, [
+        noticeRow("center-old", "A", "QUEST_NEW_AVAILABLE", "info", now - 1000),
+        noticeRow("problem-old", "A", "QUEST_CLAIM_FAILED", "error", now - 900),
+        noticeRow("other-notice", "B", "QUEST_NEW_AVAILABLE", "info", now - 800),
+        noticeRow("unconfirmed", "A", "QUEST_ACCEPT_SUCCEEDED", "success", now - 700, { storeConfirmed: false }),
+        ...Array.from({ length: 600 }, (_, i) => noticeRow("noise-" + i, "A", "TEST", "info", now + i))
+    ].join("\n") + "\n");
+    const [unfiltered, center, problem] = await Promise.all([
+        native.queryEvents(null, { accountId: "A", includeLegacy: false, limit: 100 }),
+        native.queryEvents(null, { accountId: "A", includeLegacy: false, limit: 100, notificationFilter: "center" }),
+        native.queryEvents(null, { accountId: "A", includeLegacy: false, limit: 100, notificationFilter: "problem" })
+    ]);
+    assert.equal(unfiltered.total, 603);
+    assert.ok(unfiltered.events.every(event => event.id.startsWith("noise-")));
+    assert.deepEqual(center.events.map(event => event.id), ["problem-old", "center-old"]);
+    assert.equal(center.total, 2);
+    assert.deepEqual(problem.events.map(event => event.id), ["problem-old"]);
+    assert.equal(problem.total, 1);
+    const filteredPage = await native.queryEventPage(null, { accountId: "A", notificationFilter: "center", pageSize: 1 });
+    assert.equal(filteredPage.total, 2);
+    const wrongFilter = await native.queryEventPage(null, { accountId: "A", notificationFilter: "problem", sessionId: filteredPage.sessionId, cursor: filteredPage.nextCursor });
+    assert.equal(wrongFilter.stale, true);
+    await native.releaseEventPageSession(null, filteredPage.sessionId);
+
     // Reuse a prepared snapshot across 16 distinct concurrent queries.
     const records = [];
     let bytes = 0;
@@ -101,7 +131,9 @@ try {
     // Externally enlarged logs must not trigger an unbounded read/allocation.
     await truncate(file, 32 * 1024 * 1024);
     await appendFile(file, "\n" + row("survivor") + "\n");
-    await assert.rejects(native.queryEvents(null), /read capacity/);
+    // Renderer uses this shared error prefix to avoid treating a partial memory
+    // fallback as the complete history when a native read exceeds its budget.
+    await assert.rejects(native.queryEvents(null), /Event Log read capacity exceeded/);
     await native.appendEvent(null, row("after-compaction"));
     assert.ok((await stat(file)).size <= 5 * 1024 * 1024);
     const compacted = await native.queryEvents(null);

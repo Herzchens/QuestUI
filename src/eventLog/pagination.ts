@@ -1,4 +1,4 @@
-import type { EventLogAccountScope, EventLogEvent, EventLogSeverity, EventLogSort } from "./types";
+import type { EventLogAccountScope, EventLogEvent, EventLogNotificationFilter, EventLogSeverity, EventLogSort } from "./types";
 
 export interface EventLogCursor {
     version: 1;
@@ -23,6 +23,7 @@ export interface EventLogPageQuery {
     currentAccountId?: string | null;
     accountId?: string;
     includeLegacy?: boolean;
+    notificationFilter?: EventLogNotificationFilter;
 }
 
 export interface EventLogPageResult {
