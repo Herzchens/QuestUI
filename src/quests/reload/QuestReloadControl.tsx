@@ -26,7 +26,7 @@ function ReloadSuccessIcon() {
     );
 }
 
-export function QuestReloadControl() {
+export function QuestReloadControl({ homeReveal = false }: { homeReveal?: boolean; } = {}) {
     const reduced = useEffectiveReducedMotion();
     const reducedRef = useRef(reduced);
     reducedRef.current = reduced;
@@ -161,7 +161,10 @@ export function QuestReloadControl() {
             title={succeeded ? "Quest list refreshed" : "Refresh Quest list"}
             onClick={() => void run()}
         >
-            {succeeded ? <ReloadSuccessIcon /> : <ReloadIcon onIteration={onIteration} />}
+            {homeReveal ? <>
+                {succeeded ? <ReloadSuccessIcon /> : <ReloadIcon onIteration={onIteration} />}
+                <span className="quest-ui-home-header-reveal" aria-hidden="true"><span><span>Refresh</span></span></span>
+            </> : succeeded ? <ReloadSuccessIcon /> : <ReloadIcon onIteration={onIteration} />}
         </button>
     );
 }

@@ -139,11 +139,11 @@ function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setD
     );
 }
 
-export function DashboardGraphicsControl() {
+export function DashboardGraphicsControl({ labelled = false }: { labelled?: boolean; } = {}) {
     const appearance = useAccountAppearance();
-    return <GraphicsControl key={appearance.session?.generation ?? "signed-out"} appearance={appearance} />;
+    return <GraphicsControl key={appearance.session?.generation ?? "signed-out"} appearance={appearance} labelled={labelled} />;
 }
-function GraphicsControl({ appearance }: { appearance: AppearanceSnapshot; }) {
+function GraphicsControl({ appearance, labelled }: { appearance: AppearanceSnapshot; labelled?: boolean; }) {
     const { graphics: dashboardGraphicsPreference } = appearance;
     const value = readGraphicsPreference(dashboardGraphicsPreference);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -162,7 +162,11 @@ function GraphicsControl({ appearance }: { appearance: AppearanceSnapshot; }) {
             {(_, { isShown }) => <button ref={buttonRef} type="button" className={"quest-ui-dashboard-palette-button quest-ui-graphics-trigger" + (isShown ? " is-open" : "")}
                 data-graphics-index={displayIndex} data-graphics-reduced={value.reduceMotion || systemReduced}
                 disabled={!appearance.ready} title={title} aria-label={title} aria-expanded={isShown} onClick={() => { if (open) close(); else setOpen(true); }}>
-                <GraphicsIcon />
+                {labelled ? <>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+                    <span>Graphics</span>
+                    <span className="quest-ui-home-graphics-value">{displayIndex === "light" ? "Light" : GRAPHICS_PRESETS[displayIndex].name}{displayIndex === 4 ? " (locked)" : ""}<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></span>
+                </> : <GraphicsIcon />}
             </button>}
         </Popout>
     );

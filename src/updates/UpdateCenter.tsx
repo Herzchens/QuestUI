@@ -517,7 +517,7 @@ function UpdateCenterPanel({ snapshot }: { snapshot: UpdateSnapshot; }) {
     );
 }
 
-export function UpdateCenterIndicator() {
+export function UpdateCenterIndicator({ homeReveal = false }: { homeReveal?: boolean; } = {}) {
     const snapshot = useUpdateSnapshot();
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
@@ -566,13 +566,14 @@ export function UpdateCenterIndicator() {
                 >
                     <UpdateCenterIcon />
                     {count > 0 && <span className="quest-ui-update-count" aria-hidden="true">{count > 9 ? "9+" : count}</span>}
+                    {homeReveal && <span className="quest-ui-home-header-reveal" aria-hidden="true"><span><span>Update Center</span></span></span>}
                 </button>
             )}
         </Popout>
     );
 }
 
-export function DashboardProductUpdateNotice({ product }: { product: UpdateProduct; }) {
+export function DashboardProductUpdateNotice({ product, compact = false }: { product: UpdateProduct; compact?: boolean; }) {
     const snapshot = useUpdateSnapshot();
     const state = product === "questui" ? snapshot.questUI : snapshot.orion;
     const health = healthForProduct(snapshot, product);
@@ -613,7 +614,7 @@ export function DashboardProductUpdateNotice({ product }: { product: UpdateProdu
     return (
         <span className={`quest-ui-product-update-chip is-${tone}`} title={copy}>
             <span className="quest-ui-product-update-mark" aria-hidden="true">{mark}</span>
-            <span>{copy}</span>
+            <span>{compact && tone === "current" ? "Up to date" : copy}</span>
         </span>
     );
 }

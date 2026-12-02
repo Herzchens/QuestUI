@@ -11,7 +11,7 @@ import {
 
 type NoticePhase = "hidden" | "mounted" | "visible" | "exiting";
 
-export function DashboardNoticeLane() {
+export function DashboardNoticeLane({ compact = false, homeReveal = false }: { compact?: boolean; homeReveal?: boolean; } = {}) {
     const reduced = useEffectiveReducedMotion();
     const reducedRef = useRef(reduced);
     reducedRef.current = reduced;
@@ -108,7 +108,20 @@ export function DashboardNoticeLane() {
         >
             {(_, { isShown }) => (
                 <>
-                    <button
+                    {compact ? <button
+                        ref={buttonRef}
+                        type="button"
+                        className={"quest-ui-home-notification-button" + (shown ? " quest-ui-home-notification-" + phase + " quest-ui-home-notification-tone-" + notice.tone : "")}
+                        onClick={() => setOpen(value => !value)}
+                        aria-label={accessibilityLabel}
+                        title={accessibilityLabel}
+                        aria-expanded={isShown}
+                        aria-haspopup="dialog"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                        {showUnread && <span className="quest-ui-home-notification-dot" aria-hidden="true">!</span>}
+                        {homeReveal && <span className="quest-ui-home-header-reveal" aria-hidden={!shown}><span><span>{shown ? displayText : "Notification Center"}</span></span></span>}
+                    </button> : <button
                         ref={buttonRef}
                         type="button"
                         className={`quest-ui-dashboard-notification-island${shown ? ` is-${phase} is-${notice.tone}` : " is-idle"}${isShown ? " is-open" : ""}`}
@@ -135,7 +148,7 @@ export function DashboardNoticeLane() {
                             {showUnread && <span className="quest-ui-dashboard-notification-unread-chip">{feed.unreadCount} unread</span>}
                         </span>
                         {showUnread && <span className="quest-ui-dashboard-notification-unread-dot" aria-hidden="true" />}
-                    </button>
+                    </button>}
                 </>
             )}
         </Popout>

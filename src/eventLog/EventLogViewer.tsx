@@ -633,14 +633,19 @@ function EventLogPanel() {
     );
 }
 
-export function EventLogButton() {
+export function EventLogButton({ labelled = false, homeReveal = false }: { labelled?: boolean; homeReveal?: boolean; } = {}) {
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
     return (
         <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={open} onRequestClose={() => setOpen(false)} targetElementRef={buttonRef} renderPopout={() => <EventLogPanel />}>
             {(_, { isShown }) => (
                 <button ref={buttonRef} type="button" className={`quest-ui-toolbar-button quest-ui-event-log-button${isShown ? " is-open" : ""}`} onClick={() => setOpen(value => !value)} aria-label="Open QuestUI Event Log" aria-expanded={isShown} title="Event Log">
-                    <BugLogIcon />
+                    {labelled ? <>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6M9 16h6" /></svg>
+                        <span>Event Log</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 4h7v7M20 4l-8 8M10 5H5v14h14v-5" /></svg>
+                    </> : <BugLogIcon />}
+                    {homeReveal && <span className="quest-ui-home-header-reveal" aria-hidden="true"><span><span>Event Log</span></span></span>}
                 </button>
             )}
         </Popout>
