@@ -46,13 +46,13 @@
     color: var(--status-positive, #23f57b);
 }
 
-.quest-ui-reload-icon-button:not(.is-success) svg {
+.quest-ui-theme-terminal .quest-ui-reload-icon-button:not(.is-success) svg {
     mask: var(--terminal-glyph-refresh) center / contain no-repeat;
     background-color: currentColor;
 }
-.quest-ui-reload-icon-button:not(.is-success) svg > * { opacity: 0; }
-.quest-ui-reload-icon-button.is-success svg {
+.quest-ui-theme-terminal .quest-ui-reload-icon-button:not(.is-success) svg > * { opacity: 0; }
+.quest-ui-theme-terminal .quest-ui-reload-icon-button.is-success svg {
     mask: var(--terminal-glyph-check) center / contain no-repeat;
     background-color: currentColor;
 }
-.quest-ui-reload-icon-button.is-success svg > * { opacity: 0; }
+.quest-ui-theme-terminal .quest-ui-reload-icon-button.is-success svg > * { opacity: 0; }
