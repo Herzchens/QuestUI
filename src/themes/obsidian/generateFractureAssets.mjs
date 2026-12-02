@@ -74,7 +74,7 @@ const generated = buildMaterialFiles(maps, name => readBitmap(name, assets));
 for (const [name, content] of Object.entries(generated)) {
     const destination = new URL("./" + name, import.meta.url);
     if (process.argv.includes("--check")) {
-        if (readFileSync(destination, "utf8") !== content) throw new Error("Obsidian generated material is out of date: " + name);
+        if (readFileSync(destination, "utf8").replace(/\r\n/g, "\n") !== content) throw new Error("Obsidian generated material is out of date: " + name);
     } else {
         writeFileSync(destination, content);
     }
