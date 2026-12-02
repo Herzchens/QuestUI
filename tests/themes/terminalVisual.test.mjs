@@ -22,6 +22,16 @@ const chrome = process.env.CHROME_BIN || ["google-chrome", "chromium", "chromium
 assert.ok(chrome, "Chrome/Chromium not found");
 
 const markup = `
+<div class="quest-ui-home-header-island" id="native-home-icons" style="position:fixed;left:-2000px;top:0">
+  <div class="quest-ui-home-header-item"><button class="quest-ui-reload-icon-button"><svg viewBox="0 0 24 24"><path d="M19.4 7.35A8.5 8.5 0 1 0 20.5 14h-2.05A6.5 6.5 0 1 1 17.9 8.8L15 11.7h6.5V5.2z"/></svg></button></div>
+  <div class="quest-ui-home-header-item"><button class="quest-ui-reload-icon-button is-success"><svg viewBox="0 0 24 24"><path d="m9.2 16.4-4.4-4.4 1.5-1.5 2.9 2.9 8.5-8.5 1.5 1.5z"/></svg></button></div>
+  <div class="quest-ui-home-header-item"><button class="quest-ui-event-log-button"><svg class="quest-ui-event-log-icon" viewBox="0 0 24 24"><path d="M8 8h8v8H8z"/></svg></button></div>
+</div>
+<div class="quest-ui-theme quest-ui-theme-terminal" id="terminal-icon-scope" style="position:fixed;left:-2000px;top:0">
+  <button class="quest-ui-reload-icon-button"><svg viewBox="0 0 24 24"><path d="M0 0H12V12H0z"/></svg></button>
+  <button class="quest-ui-reload-icon-button is-success"><svg viewBox="0 0 24 24"><path d="M0 0H12V12H0z"/></svg></button>
+  <button class="quest-ui-event-log-button"><svg class="quest-ui-event-log-icon" viewBox="0 0 24 24"><path d="M0 0H12V12H0z"/></svg></button>
+</div>
 <div class="quest-ui-icon-wrap"><span class="quest-ui-detailed-count quest-ui-detail-claimable">3</span></div>
 <div class="quest-ui-theme quest-ui-theme-terminal quest-ui-dashboard-shell">
   <div class="quest-ui-dashboard-topbar">
@@ -167,7 +177,7 @@ for (const selector of [".quest-ui-filter-list-box", ".quest-ui-filter-list-row:
     check(!control.boxShadow.includes("inset") && control.borderTopWidth === "1px" && control.borderRadius === "0px", selector + " must retain a single flush frame without a dark moat");
 }
 check(decodeURIComponent(style(".quest-ui-event-broom-icon").maskImage).includes('viewBox="0 0 48 48"'), "native broom silhouette must use fine raster");
-check(decodeURIComponent(style(".quest-ui-reload-icon-button svg").maskImage).includes("A8.5 8.5"), "refresh must use the recognizable clockwise arrow");
+check(decodeURIComponent(style("#terminal-icon-scope .quest-ui-reload-icon-button svg").maskImage).includes("A8.5 8.5"), "refresh must use the recognizable clockwise arrow");
 check(decodeURIComponent(style(".quest-ui-plugin-settings-glyph").maskImage).includes("<circle"), "settings gear must have a defined central aperture");
 check(style(".quest-ui-sort-icon").maskImage !== "none", "pixel glyph must be active");
 check(decodeURIComponent(style(".quest-ui-sort-icon").maskImage).includes('viewBox="0 0 24 24"'), "glyph must use the fine 24-unit grid");
@@ -255,13 +265,34 @@ for (const pixel of errorPixels) {
     else gapCount++;
 }
 check(innerCount > 0 && ringCount > 0 && gapCount === 0, "error X must have an empty annulus separating it from its ring");
+for (const svg of document.querySelectorAll("#native-home-icons svg")) {
+    const actual = getComputedStyle(svg);
+    check(actual.maskImage === "none" && actual.backgroundColor === "rgba(0, 0, 0, 0)", "Terminal mask leaked into native Quest Home");
+    check(getComputedStyle(svg.firstElementChild).opacity === "1", "native icon SVG path hidden");
+}
+for (const svg of document.querySelectorAll("#terminal-icon-scope svg")) {
+    check(getComputedStyle(svg).maskImage !== "none" && getComputedStyle(svg.firstElementChild).opacity === "0", "Terminal pixel glyph not retained");
+}
+const analogRoot=q(".quest-ui-dashboard-shell");
+const analogCard=analogRoot.querySelector(".quest-ui-card");
+const analogPano=analogCard.querySelector(".quest-ui-terminal-panorama");
+const beforeAnalog=style(".quest-ui-terminal-panorama > img").maskImage;
+analogRoot.classList.add("quest-ui-quality-ultra");
+analogPano.classList.add("is-analog");
+check(getComputedStyle(analogPano.querySelector("img")).maskImage!==beforeAnalog,"Ultra raster must have its own optical mask");
+check(getComputedStyle(analogPano,"::after").animationName==="quest-ui-terminal-ultra-track","Ultra tracking scan missing");
+analogRoot.classList.add("quest-ui-reduced-motion");
+check(getComputedStyle(analogPano,"::after").animationName==="none","reduced motion must disable tracking scan");
+analogRoot.classList.remove("quest-ui-quality-ultra","quest-ui-reduced-motion");
+analogPano.classList.remove("is-analog");
+check(getComputedStyle(analogPano.querySelector("img")).maskImage===beforeAnalog,"Max mask changed after Ultra switch");
 document.body.dataset.result = errors.length ? "fail" : "pass";
 q("#result").textContent = JSON.stringify(errors);
 `;
 
 const dir = mkdtempSync(join(tmpdir(), "questui-terminal-"));
 try {
-    writeFileSync(join(dir, "theme.css"), order.map(n => read("../../src/themes/" + imports.get(n))).join("\n"));
+    writeFileSync(join(dir, "theme.css"), order.map(n => read("../../src/themes/" + imports.get(n))).join("\n") + "\n" + read("../../src/questHome/home.css"));
     writeFileSync(join(dir, "fixture.html"), '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="theme.css"><body data-result="pending">' + markup + '<pre id="result"></pre><script>' + script + '</script>');
     const proc = spawnSync(chrome, ["--headless", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-background-networking", "--allow-file-access-from-files", "--force-device-scale-factor=1", "--virtual-time-budget=5000", "--window-size=1024,900", "--dump-dom", pathToFileURL(join(dir, "fixture.html")).href], { encoding: "utf8", timeout: 45000, maxBuffer: 2 * 1024 * 1024 });
     assert.equal(proc.status, 0, proc.error?.message || proc.stderr);

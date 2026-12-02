@@ -1,0 +1,133 @@
+/* Ultra is a smoked CRT face over the original stepped Terminal geometry.
+ * No global filter or transform, no portal stacking context, no changed hit
+ * testing. Static optics remain readable on context loss/unsupported GPUs. */
+.quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-default-cover-fallback {
+    display: none;
+}
+.quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-terminal-crt {
+    z-index: 40;
+    border-radius: inherit;
+}
+@media (forced-colors: none) {
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell {
+        background-image: radial-gradient(ellipse 100% 92% at 50% 45%, #06140c 0%, #020805 74%, #010302 100%) !important;
+        border-color: #7bc796;
+        box-shadow: 0 0 0 2px #14281d, 0 0 0 5px #050c08, inset 0 0 18px #010503, 0 18px 48px #000b;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not([data-questui-terminal-renderer="webgl2"])::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 40;
+        background-image: linear-gradient(151deg, #c8ffdc13, transparent 28%, transparent 75%, #0003),
+            repeating-linear-gradient(0deg, transparent 0 2px, #0002 2px 3px);
+        box-shadow: inset 0 0 24px #0008, inset 0 1px 3px #a2f4c34d;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra:is(.quest-ui-dashboard-shell,.quest-ui-ultra-secondary) :is(.quest-ui-card-title,.quest-ui-card-status,.quest-ui-card-progress-current,.quest-ui-summary-chip-count,.quest-ui-default-status-name,.quest-ui-version-chip,.quest-ui-card-expiry) {
+        text-shadow: 0 0 2px color-mix(in srgb, currentColor 44%, transparent);
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra:is(.quest-ui-dashboard-shell,.quest-ui-ultra-secondary) .quest-ui-summary-chip-dot {
+        box-shadow: 0 0 5px currentColor, 0 0 12px color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-panorama > img {
+        filter: none;
+    }
+    /* The raster already contains RGB slots and intensity-dependent beam
+     * geometry. Do not blur the image or paint a second uniform green wash. */
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-panorama.is-analog {
+        opacity: 1;
+        background: #010604;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-panorama.is-analog > img {
+        mask-image: linear-gradient(90deg, #0000 0%, #0002 26%, #0009 43%, #000 58%, #000 73%, #0004 100%);
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-panorama.is-analog:has(> img)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(0deg, #0000 0 5px, #0005 5px 6px);
+        mask-image: linear-gradient(90deg, transparent 20%, black 48%, black 75%, transparent);
+    }
+    /* A single clipped copy of the locally processed panorama. The original
+     * remains beneath it and text/buttons remain above both in native DOM. */
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-signal-band {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background: #020805;
+        mask-image: linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,.23) 28%, #000 63%, rgba(0,0,0,.25));
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-signal-band > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-ultra-secondary {
+        background-color: #07140d !important;
+        background-image: repeating-linear-gradient(0deg,#7affb408 0 1px,transparent 1px 3px),
+            radial-gradient(ellipse 100% 70% at 40% 0%, #1b3b28 0%, #07140d 75%) !important;
+        box-shadow: inset 0 1px 2px #a4f3ba55, inset 0 0 16px #0007, 0 0 0 2px #10271a, 0 12px 35px #0009 !important;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-notification-center-account,.quest-ui-update-product-entry,.quest-ui-update-flight-category,.quest-ui-update-flight-stage,.quest-ui-event-detail-meta-card,.quest-ui-event-search-shell) {
+        box-shadow: inset 0 1px 2px #9bdfae26, inset 0 -2px 8px #0006;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-update-row-version,.quest-ui-update-row-target,.quest-ui-update-channel,.quest-ui-event-severity-icon,.quest-ui-notification-center-unread) {
+        text-shadow: 0 0 5px color-mix(in srgb,currentColor 48%,transparent);
+    }
+}
+/* Static fallback/portals retain a modest local phosphor response; no
+ * extra timer, pseudo-element interference or full-panel animation. */
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+    .quest-ui-theme-terminal.quest-ui-quality-ultra:not(.quest-ui-reduced-motion):is(.quest-ui-ultra-secondary,.quest-ui-dashboard-shell:not([data-questui-terminal-renderer="webgl2"])) :is(button:not(:disabled):not([aria-disabled="true"]),.quest-ui-card-title):hover {
+        text-shadow: 0 0 3px currentColor, 0 0 9px color-mix(in srgb,currentColor 50%,transparent);
+    }
+}
+@media (forced-colors: active) {
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-terminal-crt,
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell .quest-ui-terminal-signal-band { display: none !important; }
+}
+
+/* Signal acquisition uses the real raster, not an emissive copy. Native
+ * card text, action geometry, and button hitboxes remain untouched. */
+@keyframes quest-ui-terminal-ultra-acquire {
+    0% { transform: translateX(-10px); clip-path: inset(22% 0 0 0); }
+    24% { transform: translateX(6px); clip-path: inset(0 0 20% 0); }
+    52% { transform: translateX(-3px); clip-path: inset(0 0 0 0); }
+    100% { transform: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes quest-ui-terminal-ultra-track {
+    0% { background-position: 160% 0; }
+    100% { background-position: -60% 0; }
+}
+@keyframes quest-ui-terminal-ultra-control {
+    0% { background-position: 150% 0; }
+    100% { background-position: -50% 0; }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not(.quest-ui-reduced-motion) .quest-ui-terminal-panorama.is-analog:has(> img)::after {
+        background-image: linear-gradient(105deg, transparent 43%, #b8ffcd0c 47%, #b8ffcd55 49.7%, #021307bb 50%, #b8ffcd1a 50.8%, transparent 55%), repeating-linear-gradient(0deg, #0000 0 5px, #0005 5px 6px);
+        background-size: 250% 100%, 100% 100%;
+        background-repeat: no-repeat, repeat;
+        animation: quest-ui-terminal-ultra-track 7s linear infinite;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not(.quest-ui-reduced-motion) .quest-ui-card:nth-child(3n+1) .quest-ui-terminal-panorama.is-analog::after { animation-delay: -2.3s; }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not(.quest-ui-reduced-motion) .quest-ui-card:nth-child(3n+2) .quest-ui-terminal-panorama.is-analog::after { animation-delay: -4.6s; }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not(.quest-ui-reduced-motion) .quest-ui-card:hover .quest-ui-terminal-panorama.is-analog > img {
+        animation: quest-ui-terminal-ultra-acquire .58s cubic-bezier(.24,.7,.3,1) both;
+    }
+    .quest-ui-theme-terminal.quest-ui-quality-ultra.quest-ui-dashboard-shell:not(.quest-ui-reduced-motion) :is(.quest-ui-filter-button,.quest-ui-toolbar-button,.quest-ui-card-action-enroll,.quest-ui-card-action-claim,.quest-ui-card-action-view-code):hover:not(:disabled):not([aria-disabled="true"]) {
+        background-image: linear-gradient(110deg, transparent 38%, #a1ffc824 46%, #ddffed70 50%, #a1ffc818 54%, transparent 62%) !important;
+        background-size: 260% 100%;
+        background-repeat: no-repeat;
+        animation: quest-ui-terminal-ultra-control .45s ease-out both;
+    }
+}

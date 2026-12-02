@@ -89,12 +89,15 @@ import sakuraGraphics from "./sakura/graphics.css?managed";
 import sakuraUltraMaterials from "./sakura/ultra/materials.css?managed";
 import sakuraUltraComponentMaterials from "./sakura/ultra/component-materials.css?managed";
 import terminalGraphics from "./terminal/graphics.css?managed";
+import terminalUltraMaterials from "./terminal/ultra/materials.css?managed";
 import origamiGraphics from "./origami/graphics.css?managed";
 import type { DashboardTheme } from "./controller";
 import { renderDefaultUltra } from "./default/ultra/renderer";
 import { renderLiquidUltra } from "./liquid-glass/ultra/renderer";
 import { renderObsidianUltra } from "./obsidian/ultra/renderer";
 import { renderSakuraUltra } from "./sakura/ultra/renderer";
+import { renderTerminalUltra } from "./terminal/ultra/renderer";
+import terminalWorkerSource from "file://./terminal/ultra/diffusion.ts?minify";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
@@ -198,6 +201,10 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
         id: "terminal",
         label: "Terminal",
         render: renderTerminalPanorama,
+        ultraRender(context) {
+            renderTerminalPanorama(context);
+            renderTerminalUltra(context, terminalWorkerSource);
+        },
         services: [
             { start: startTerminalArtwork, stop: stopTerminalArtwork },
             { start: startTerminalPanoramas, stop: stopTerminalPanoramas }
@@ -214,6 +221,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             terminalOrion,
             terminalDashboard,
             terminalGraphics,
+            terminalUltraMaterials,
         ]
     },
     {

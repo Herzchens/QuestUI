@@ -2010,11 +2010,11 @@
 .quest-ui-event-detail-hero-icon.is-success .quest-ui-event-severity-icon > * { opacity: 0; }
 
 
-.quest-ui-event-log-icon {
+.quest-ui-theme-terminal .quest-ui-event-log-icon {
     mask: var(--terminal-glyph-bug) center / contain no-repeat;
     background-color: currentColor;
 }
-.quest-ui-event-log-icon > * { opacity: 0; }
+.quest-ui-theme-terminal .quest-ui-event-log-icon > * { opacity: 0; }
 
 /* Preserve native metadata icon silhouettes with fine-grid Terminal glyphs. */
 .quest-ui-event-detail-meta-icon-wrap[data-kind="code"] .quest-ui-event-detail-meta-icon {
