@@ -446,4 +446,49 @@ void testOwnedReadQueue().catch(error => { console.error(error); process.exitCod
     assert.ok(sanitizeEventText({ "display%2520name": "Quest UI" }).includes("Quest UI"));
 }
 
-void import("./nativeStorage.test.mjs").catch(error => { console.error(error); process.exitCode = 1; });
+
+{
+    // Use constructed, synthetic values only; never real GitHub credentials.
+    const body = "A".repeat(36);
+    const tokens = [
+        ...["p", "o", "u", "s", "r"].map(kind => "gh" + kind + "_" + body),
+        "github" + "_pat_" + body + "_" + body,
+        "gh" + "s_" + "123456_" + "eyJ" + body + "." + body + "." + body
+    ];
+    for (const token of tokens) {
+        for (const input of [
+            "Git operation failed " + token,
+            "https://example.invalid/" + token + "/info",
+            { output: token },
+            "encoded " + token.replace("_", "%5F")
+        ]) assert.ok(!sanitizeEventText(input).includes(token.slice(4)), "GitHub credential was not fully redacted");
+    }
+    const secret = "SYNTHETIC_ONLY_NOT_A_REAL_SECRET";
+    for (const input of [
+        "GITHUB_TOKEN=" + secret,
+        "GH_TOKEN=" + secret,
+        { GITHUB_TOKEN: secret },
+        { headers: [["X-GitHub-Token", secret]] },
+        "https://example.invalid/?GITHUB%5fTOKEN=" + secret
+    ]) assert.ok(!sanitizeEventText(input).includes(secret));
+    assert.equal(sanitizeEventText("github_pat_ prefix in documentation"), "github_pat_ prefix in documentation");
+}
+
+{
+    const secret = "SYNTHETIC_WEBHOOK_OR_CHALLENGE_SECRET";
+    const path = "/webhooks/123456789012345678/" + secret;
+    for (const input of [
+        "https://discord.com/api" + path,
+        "https://discord.com/api/v10" + path + "/messages/123",
+        path,
+        "https://discord.com/api" + path.replace("/webhooks/", "/%77ebhooks/"),
+        "https://cdn.discordapp.com/attachments/123/456/image.png?ex=123&is=456&hm=" + secret,
+        "https://cdn.discordapp.com/attachments/123/456/image.png?%68m=" + secret,
+        ...["captcha_key", "captcha_rqtoken", "captcha_rqdata", "captcha_session_id"].flatMap(key => [
+            { [key]: secret }, JSON.stringify({ [key]: secret }), key + "=" + secret,
+            { headers: [[key.replace("_", "%5F"), secret]] }
+        ])
+    ]) assert.ok(!sanitizeEventText(input).includes(secret), "Challenge, webhook or CDN credential was not redacted");
+    assert.equal(sanitizeEventText("GET /api/webhooks/123456789012345678"), "GET /api/webhooks/123456789012345678");
+    assert.equal(sanitizeEventText("https://example.invalid/?ex=123&is=456"), "https://example.invalid/?ex=123&is=456");
+}

@@ -113,7 +113,7 @@
 }
 .quest-ui-event-time {
     color: var(--text-muted);
-    font: 10px/1.2 var(--font-code);
+    font: 10px/1.2 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
 }
 .quest-ui-event-severity {
     display: grid;
@@ -159,7 +159,7 @@
 .quest-ui-event-source {
     padding: 1px 4px;
     border-radius: 4px;
-    font: 700 9px/1.4 var(--font-code);
+    font: 700 9px/1.4 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
 }
 .quest-ui-event-source.is-orion {
     background: color-mix(in srgb, var(--status-positive) 10%, transparent);
@@ -195,7 +195,7 @@
 }
 .quest-ui-event-detail code {
     overflow-wrap: anywhere;
-    font-family: var(--font-code);
+    font-family: var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
 }
 .quest-ui-event-detail section {
     margin-top: 12px;
@@ -215,7 +215,7 @@
     color: var(--text-muted);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font: 10px/1.45 var(--font-code);
+    font: 10px/1.45 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
 }
 
 /* diagnostic report actions */
@@ -323,7 +323,7 @@
     height: 34px;
     place-items: center;
     color: var(--text-muted);
-    font: 650 10px/1.35 var(--font-code);
+    font: 650 10px/1.35 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
 }
 .quest-ui-event-new-events {
     padding: 2px 7px;
@@ -331,7 +331,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--brand-500, #5865f2) 11%, transparent);
     color: var(--brand-360, #949cf7);
-    font: 700 9px/1.35 var(--font-code);
+    font: 700 9px/1.35 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     cursor: pointer;
 }
 .quest-ui-event-new-events:hover {
@@ -601,7 +601,7 @@
     border-radius: 999px;
     color: var(--quest-ui-event-text-muted);
     display: inline-flex;
-    font: 750 9px/1 var(--font-code);
+    font: 750 9px/1 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     font-variant-numeric: tabular-nums;
     height: 16px;
     justify-content: center;
@@ -952,7 +952,7 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--text-muted) 8%, transparent);
     color: var(--text-muted);
-    font: 700 8.5px/1.4 var(--font-code);
+    font: 700 8.5px/1.4 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     letter-spacing: .02em;
     white-space: nowrap;
 }
@@ -980,7 +980,7 @@
     background: color-mix(in srgb, var(--background-base-lowest, #111214) 42%, var(--quest-ui-event-storage-surface-base) 58%);
     color: var(--quest-ui-event-text-muted-soft);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--quest-ui-theme-text-strong) 4%, transparent);
-    font: 700 10px/1.25 var(--font-code);
+    font: 700 10px/1.25 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     white-space: nowrap;
 }
 .quest-ui-event-storage-icon {
@@ -1059,7 +1059,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--quest-ui-match-color) 8%, var(--input-background, var(--background-secondary)));
     color: var(--quest-ui-match-color);
-    font: 700 9px/1.35 var(--font-code);
+    font: 700 9px/1.35 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     pointer-events: none;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1142,7 +1142,7 @@
 .quest-ui-event-account-name {
     max-width: 74px;
     color: color-mix(in srgb, var(--quest-ui-event-account-change) 82%, var(--quest-ui-event-text-strong));
-    font: 650 9px/1.18 var(--font-code);
+    font: 650 9px/1.18 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     overflow-wrap: anywhere;
     white-space: normal;
     word-break: break-word;
@@ -1231,7 +1231,7 @@
     padding: 1px 4px;
     border: 1px solid transparent;
     border-radius: 4px;
-    font: 700 8.5px/1.4 var(--font-code);
+    font: 700 8.5px/1.4 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     letter-spacing: .015em;
     white-space: nowrap;
 }
@@ -1529,7 +1529,7 @@
     border-radius: 999px;
     color: var(--quest-ui-event-detail-action-text);
     display: inline-flex;
-    font: 700 11px/1 var(--font-code);
+    font: 700 11px/1 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     gap: 6px;
     min-height: 32px;
     padding: 0 10px;
@@ -1568,7 +1568,7 @@
     align-items: center;
     display: inline-flex;
     gap: 5px;
-    font: 800 10px/1 var(--font-code);
+    font: 800 10px/1 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     letter-spacing: .03em;
     text-transform: uppercase;
     background: var(--quest-ui-glass-control);
@@ -1652,7 +1652,7 @@
     border-radius: 999px;
     color: var(--quest-ui-event-detail-category-text);
     flex: 0 0 auto;
-    font: 700 10px/1 var(--font-code);
+    font: 700 10px/1 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     padding: 5px 9px;
     box-shadow: var(--quest-ui-glass-control-rim);
 }
@@ -1718,7 +1718,7 @@
 }
 .quest-ui-event-detail-meta-label {
     color: var(--quest-ui-event-detail-label);
-    font: 800 9px/1.2 var(--font-code);
+    font: 800 9px/1.2 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     letter-spacing: .035em;
     text-transform: uppercase;
 }
@@ -1766,7 +1766,7 @@
 }
 .quest-ui-event-detail-callout > p {
     color: var(--quest-ui-event-detail-text) !important;
-    font: 11.5px/1.55 var(--font-code);
+    font: 11.5px/1.55 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     margin: 0 !important;
     overflow-wrap: anywhere;
 }
@@ -1801,7 +1801,7 @@
 .quest-ui-event-detail-diagnostic .quest-ui-event-detail-label {
     color: var(--quest-ui-event-detail-diagnostic-label);
     display: block;
-    font: 800 9px/1.2 var(--font-code);
+    font: 800 9px/1.2 var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
     letter-spacing: .04em;
     margin-bottom: 6px;
     text-transform: uppercase;

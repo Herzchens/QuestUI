@@ -25,19 +25,6 @@ export interface OrionCompanionEventFailure {
     reason: string | null;
 }
 
-export interface OrionCompanionEvent {
-    timestamp: number;
-    code: string;
-    category: OrionCompanionEventCategory;
-    level: OrionCompanionEventLevel;
-    message: string;
-    questId?: string;
-    questName?: string;
-    taskType?: string;
-    reason?: string;
-    failure?: OrionCompanionEventFailure;
-}
-
 export interface NormalizedOrionEvent {
     timestamp: number;
     eventCode: string;

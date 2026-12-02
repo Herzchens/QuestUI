@@ -30,6 +30,7 @@ import {
 } from "../orion/events";
 import { getOrionIntegrationHealth } from "../orion/integration";
 import { notificationCenterPresentation } from "../notifications/centerLogic";
+import { matchesNotificationFilter, normalizeNotificationFilter } from "./notificationFilter";
 import { readQuestByIdentity } from "../quests/data";
 import { captureQuestEventRef } from "../quests/presentation";
 import { normalizeQuestPresentationMetadata } from "../quests/presentationLogic";
@@ -207,6 +208,8 @@ function memoryQuery(options: EventLogQuery): EventLogQueryResult {
         const selectedCategories = Array.isArray(category) ? category : [category];
         events = events.filter(event => selectedCategories.includes(inferEventCategory(event)));
     }
+    const notificationFilter = normalizeNotificationFilter(options.notificationFilter);
+    if (notificationFilter) events = events.filter(event => matchesNotificationFilter(event, notificationFilter));
     if (query) events = events.filter(event => eventSearchText(event).includes(query));
     if (sort === "oldest") events.sort((a, b) => a.timestamp - b.timestamp);
     else if (sort === "severity") events.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.timestamp - a.timestamp);

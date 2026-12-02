@@ -7,18 +7,24 @@ const MAX_INPUT = 128 * 1024;
 const MAX_OUTPUT = 32 * 1024;
 const MAX_NODES = 256;
 const MAX_DEPTH = 6;
-const KEY = String.raw`(?:x[-_ ]?)?(?:proxy[-_ ]?authorization|authorization(?:[-_ ]?header)?|set[-_ ]?cookie|cookies?|(?:access|auth|refresh|session|discord|bot|bearer|oauth|id)[-_ ]?token|token|proxy[-_ ]?ticket|api[-_ ]?key|client[-_ ]?secret|secret[-_ ]?key|personal[-_ ]?access[-_ ]?token|password|passwd|passphrase|credentials?|secret|private[-_ ]?key|(?:oauth|auth|gift|reward)[-_ ]?code)`;
+const KEY = String.raw`(?:x[-_ ]?)?(?:proxy[-_ ]?authorization|authorization(?:[-_ ]?header)?|set[-_ ]?cookie|cookies?|(?:access|auth|refresh|session|discord|github|gh|bot|bearer|oauth|id)[-_ ]?token|token|captcha[-_ ]?(?:key|rqtoken|rqdata|session[-_ ]?id)|proxy[-_ ]?ticket|api[-_ ]?key|client[-_ ]?secret|secret[-_ ]?key|personal[-_ ]?access[-_ ]?token|password|passwd|passphrase|credentials?|secret|private[-_ ]?key|(?:oauth|auth|gift|reward)[-_ ]?code)`;
 const jsonValue = new RegExp(String.raw`(["']${KEY}["']\s*:\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}\]]+)`, "gi");
 const header = /(^|[\s,;])((?:proxy[-_ ]?authorization|authorization|set[-_ ]?cookie|cookie)\s*[:=]\s*)[^\r\n]*(?:\r?\n[\t ]+[^\r\n]*)*/gi;
 const assignment = new RegExp(String.raw`(^|[\s,;?&])(${KEY}\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&]+)`, "gi");
-const query = /([?&](?:code|token|access_token|refresh_token|ticket|api_key|client_secret|password)=)[^&#\s"']+/gi;
+const query = /([?&](?:code|token|access_token|refresh_token|ticket|api_key|client_secret|password|hm)=)[^&#\s"']+/gi;
 
 const ambiguousContainer = new RegExp(String.raw`(?:["\']${KEY}["\']|\b${KEY})\s*[:=]\s*[\[{]`, "i");
 const escapedKey = new RegExp(String.raw`\\["\']${KEY}\\["\']`, "i");
 // Every recognized free-text credential format needs at least one of these
 // markers. Plain IDs, summaries and diagnostic messages need no regex chain.
+// GitHub's installation credentials may use a stateless, JWT-bearing format.
+// Avoid a fixed-length matcher that would leave the suffix of a newer token.
+const GITHUB_CREDENTIAL = /\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_.-]{20,}/g;
+const WEBHOOK_CREDENTIAL = /(\/(?:api\/(?:v\d+\/)?)?webhooks\/\d{17,20}\/)[A-Za-z0-9_-]{20,}/gi;
+const WEBHOOK_PREFIX = /\/webhooks\//i;
+const GITHUB_PREFIX = /\b(?:gh[pousr]_|github_pat_)/;
 function mayContainCredential(text: string): boolean {
-    return /[:=.%\\]|-----BEGIN |\b(?:Bearer|Basic)\s/i.test(text);
+    return GITHUB_PREFIX.test(text) || WEBHOOK_PREFIX.test(text) || /[:=.%\\]|-----BEGIN |\b(?:Bearer|Basic)\s/i.test(text);
 }
 
 const PERCENT_ESCAPE = /%[0-9a-f]{2}/i;
@@ -49,6 +55,8 @@ function redactKnownText(text: string): string {
         .replace(header, "$1$2" + REDACTED)
         .replace(assignment, "$1$2" + REDACTED)
         .replace(query, "$1" + REDACTED)
+        .replace(WEBHOOK_CREDENTIAL, "$1" + REDACTED)
+        .replace(GITHUB_CREDENTIAL, REDACTED)
         .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/_=.-]{12,}/gi, REDACTED)
         .replace(/\b(?:mfa\.[A-Za-z0-9_-]{40,}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{25,})\b/g, REDACTED)
         .replace(/(https?:\/\/)[^/\s@]+:[^/\s@]+@/gi, "$1" + REDACTED + "@");
@@ -68,7 +76,7 @@ function textOnly(text: string): string {
 
 function sensitiveCanonicalKey(decoded: string): boolean {
     const canonical = decoded.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const sensitive = /^(?:proxyauthorization|authorization(?:header)?|setcookie|cookies?|(?:access|auth|refresh|session|discord|bot|bearer|oauth|id)?token|proxyticket|apikey|clientsecret|secretkey|personalaccesstoken|password|passwd|passphrase|credentials?|secret|privatekey|(?:oauth|auth|gift|reward)code)$/;
+    const sensitive = /^(?:proxyauthorization|authorization(?:header)?|setcookie|cookies?|(?:access|auth|refresh|session|discord|github|gh|bot|bearer|oauth|id)?token|captcha(?:key|rqtoken|rqdata|sessionid)|proxyticket|apikey|clientsecret|secretkey|personalaccesstoken|password|passwd|passphrase|credentials?|secret|privatekey|(?:oauth|auth|gift|reward)code)$/;
     return sensitive.test(canonical) || (canonical.startsWith("x") && sensitive.test(canonical.slice(1)));
 }
 

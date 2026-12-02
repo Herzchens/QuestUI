@@ -1,6 +1,5 @@
 import { showToast } from "@webpack/common";
 
-import { isLegacyUnscopedEvent } from "./account";
 import { inferEventCategory } from "./logic";
 import { buildDiagnosticReport } from "./report";
 import { useDashboardThemeClassName } from "../themes/runtime";
@@ -307,11 +306,11 @@ function DetailMetaRow({ kind, label, children }: { kind: "code" | "category" | 
     );
 }
 
-export function EventDetail({ event, availableEvents, accountLabel, onBack }: { event: EventLogEvent; availableEvents: EventLogEvent[]; accountLabel: string; onBack: () => void; }) {
+export function EventDetail({ event, availableEvents, accountLabel, onBack, dashboardSurface = false }: { event: EventLogEvent; availableEvents: EventLogEvent[]; accountLabel: string; onBack: () => void; dashboardSurface?: boolean; }) {
     const category = inferEventCategory(event);
     const displaySeverity = visualSeverity(event);
     return (
-        <div className={useDashboardThemeClassName("quest-ui-event-detail", "quest-ui-event-surface", `is-${displaySeverity}`)}>
+        <div className={useDashboardThemeClassName("quest-ui-event-detail", "quest-ui-event-surface", `is-${displaySeverity}`, dashboardSurface && "quest-ui-ultra-secondary")}>
             <div className="quest-ui-event-detail-header">
                 <button type="button" className="quest-ui-event-detail-back" onClick={onBack}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>

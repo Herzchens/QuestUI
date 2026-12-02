@@ -72,9 +72,9 @@ function toggleOrderedSelection<T extends string>(current: readonly T[], value: 
 const firstPageReads = createOwnedTaskQueue<object>();
 const storageInfoReads = createOwnedTaskQueue<object>();
 
-function EventLogPanel() {
+function EventLogPanel({ dashboardSurface = false }: { dashboardSurface?: boolean; }) {
     // Keep the theme subscription unconditional when switching list/detail views.
-    const themeClassName = useDashboardThemeClassName("quest-ui-event-log-panel", "quest-ui-event-surface");
+    const themeClassName = useDashboardThemeClassName("quest-ui-event-log-panel", "quest-ui-event-surface", dashboardSurface && "quest-ui-ultra-secondary");
     const currentUserId = useStateFromStores([UserStore], () => UserStore?.getCurrentUser?.()?.id ?? null);
     const currentUsername = useStateFromStores([UserStore], () => UserStore?.getCurrentUser?.()?.username ?? null);
     const [events, setEvents] = useState<EventLogEvent[]>([]);
@@ -377,6 +377,7 @@ function EventLogPanel() {
             : null;
         return (
             <EventDetail
+                dashboardSurface={dashboardSurface}
                 event={selected}
                 availableEvents={events}
                 accountLabel={isLegacyUnscopedEvent(selected)
@@ -477,7 +478,7 @@ function EventLogPanel() {
 
             <div className="quest-ui-event-log-actions">
                 <div className="quest-ui-event-controls-main">
-                    <Popout position="bottom" align="left" animation={Popout.Animation.NONE} shouldShow={sortOpen} onRequestClose={() => setSortOpen(false)} targetElementRef={sortButtonRef} renderPopout={() => <EventLogSortMenu mode={sort} onChange={selectSort} />}>
+                    <Popout position="bottom" align="left" animation={Popout.Animation.NONE} shouldShow={sortOpen} onRequestClose={() => setSortOpen(false)} targetElementRef={sortButtonRef} renderPopout={() => <EventLogSortMenu dashboardSurface={dashboardSurface} mode={sort} onChange={selectSort} />}>
                         {(_, { isShown }) => (
                             <button
                                 ref={sortButtonRef}
@@ -503,6 +504,7 @@ function EventLogPanel() {
                         targetElementRef={filterButtonRef}
                         renderPopout={() => (
                             <EventLogCombinedFilterMenu
+                                dashboardSurface={dashboardSurface}
                                 source={source}
                                 accountScopes={accountScopes}
                                 severities={severities}
@@ -637,7 +639,7 @@ export function EventLogButton({ labelled = false, homeReveal = false }: { label
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
     return (
-        <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={open} onRequestClose={() => setOpen(false)} targetElementRef={buttonRef} renderPopout={() => <EventLogPanel />}>
+        <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={open} onRequestClose={() => setOpen(false)} targetElementRef={buttonRef} renderPopout={() => <EventLogPanel dashboardSurface={!homeReveal && !labelled} />}>
             {(_, { isShown }) => (
                 <button ref={buttonRef} type="button" className={`quest-ui-toolbar-button quest-ui-event-log-button${isShown ? " is-open" : ""}`} onClick={() => setOpen(value => !value)} aria-label="Open QuestUI Event Log" aria-expanded={isShown} title="Event Log">
                     {labelled ? <>
