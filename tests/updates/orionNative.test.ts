@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { createOrionUpdateEngine } from "../../src/updates/orion/engine";
@@ -207,7 +207,13 @@ async function main(): Promise<void> {
             assert.equal(inspected.fromCommit, fixture.v4112);
             assert.equal(inspected.fromVersion, "v4.11.2");
 
-            const result = await updater.updateRelease("v4.11.2", "v4.11.4");
+            const report=await updater.inspectCheckout("v4.11.4","v4.11.2");
+            assert.equal(report.ok,true);assert.equal(report.preflight?.targetCommit,fixture.v4114);
+            assert.equal(report.preflight?.checks.find(check=>check.id==="signature")?.status,"na");
+            assert.equal((await updater.updateRelease("v4.11.2","v4.11.4",undefined,{head:fixture.v4112,branch:"main",targetCommit:fixture.v4112})).status,"decision-stale");
+            assert.equal(await git(checkout,"rev-parse","HEAD"),fixture.v4112);
+            await assertNoTemporaryRefs(checkout);
+            const result = await updater.updateRelease("v4.11.2", "v4.11.4",undefined,{head:fixture.v4112,branch:"main",targetCommit:fixture.v4114});
 
             assert.equal(result.status, "updated");
             assert.equal(result.ok, true);
@@ -532,6 +538,24 @@ async function main(): Promise<void> {
             assert.equal(result.status, "build-failed");
             assert.equal(await git(checkout, "rev-parse", "HEAD"), fixture.v4112);
             await assertRuntimeDist(vencord, original);
+        }
+
+        {
+            const { vencord, userplugins, checkout } = await fixture.cloneInstalled("post-build-local-edit");
+            const original = await writeKnownGoodDist(vencord);
+            const updater = fixture.engine(vencord,userplugins,async()=>{
+                await writeKnownGoodDist(vencord,"new-runtime");
+                await appendFile(join(checkout,"index.tsx"),"// concurrent local edit\n");
+            });
+            const result = await updater.updateRelease("v4.11.2","v4.11.4");
+            assert.equal(result.status,"rollback-failed");
+            assert.equal(result.restartRequired,undefined);
+            assert.match(await readFile(join(checkout,"index.tsx"),"utf8"),/concurrent local edit/);
+            const snapshot = result.diagnostic?.match(/Recovery snapshot retained in system temp: (.+)/)?.[1];
+            assert.ok(snapshot);
+            try {
+                for(const [name,content] of original) assert.equal(await readFile(join(snapshot,name),"utf8"),content);
+            } finally { await rm(join(snapshot,".."),{recursive:true,force:true}); }
         }
 
         await testRewriteRecovery();

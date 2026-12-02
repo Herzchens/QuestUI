@@ -199,7 +199,14 @@ async function main() {
             assert.equal(inspected.sourceIdentity, "official-main-history");
             assert.equal(inspected.officialMainCommit, fixture.v142);
 
-            const result = await updater.updateRelease("v1.4.0", "v1.4.1");
+            const report=await updater.inspectCheckout("v1.4.1","v1.4.0");
+            assert.equal(report.ok,true);assert.equal(report.preflight?.targetCommit,fixture.v141);
+            assert.equal(report.preflight?.branch,"installed");
+            assert.equal(report.preflight?.checks.find(check=>check.id==="signature")?.status,"pass");
+            assert.equal((await updater.updateRelease("v1.4.0","v1.4.1",{head:fixture.v140,branch:"installed",targetCommit:fixture.v142})).status,"stale-checkout");
+            assert.equal(await git(checkout,"rev-parse","HEAD"),fixture.v140);
+            await assertNoTemporaryRefs(checkout);
+            const result = await updater.updateRelease("v1.4.0", "v1.4.1",{head:fixture.v140,branch:"installed",targetCommit:fixture.v141});
             assert.equal(result.ok, true);
             assert.equal(result.status, "updated");
             assert.equal(result.fromCommit, fixture.v140);
@@ -237,6 +244,16 @@ async function main() {
             const result = await updater.updateRelease("v1.4.0", "v1.4.1");
             assert.equal(result.status, "wrong-origin");
             assert.equal(await git(checkout, "rev-parse", "HEAD"), fixture.v140);
+        }
+
+        {
+            const checkout = await fixture.cloneInstalled("hidden-index");
+            await git(checkout,"update-index","--assume-unchanged","version.ts");
+            const updater=fixture.engine(checkout,async()=>{throw Error("Unexpected build");});
+            const inspected=await updater.inspectCheckout("v1.4.1","v1.4.0");
+            assert.equal(inspected.ok,false);
+            assert.equal((await updater.updateRelease("v1.4.0","v1.4.1")).status,"dirty");
+            assert.equal(await git(checkout,"rev-parse","HEAD"),fixture.v140);
         }
 
         {
@@ -502,6 +519,27 @@ async function main() {
             assert.equal(result.status, "build-failed");
             assert.equal(await git(checkout, "rev-parse", "HEAD"), fixture.v140);
             await assertRuntimeDist(fixture.vencord, original);
+        }
+
+        {
+            const checkout = await fixture.cloneInstalled("rollback-original-branch-moved");
+            await git(checkout,"switch","-C","audit-original",fixture.v140);
+            const original = await writeKnownGoodDist(fixture.vencord);
+            const updater = fixture.engine(checkout,async()=>{
+                await git(checkout,"branch","-f","audit-original","HEAD");
+                throw Error("build failed after original branch moved");
+            });
+            const result = await updater.updateRelease("v1.4.0","v1.4.1");
+            assert.equal(result.status,"rollback-failed");
+            assert.equal(result.restartRequired,undefined);
+            assert.match(result.diagnostic??"",/Original branch moved during the update/);
+            assert.equal(await git(checkout,"branch","--show-current"),"");
+            assert.equal(await git(checkout,"rev-parse","HEAD"),await git(checkout,"rev-parse","refs/heads/audit-original"));
+            const snapshot = result.diagnostic?.match(/Recovery snapshot retained in system temp: (.+)/)?.[1];
+            assert.ok(snapshot);
+            try {
+                for(const [name,content] of original) assert.equal(await readFile(join(snapshot,name),"utf8"),content);
+            } finally { await rm(join(snapshot,".."),{recursive:true,force:true}); }
         }
 
         console.log("QuestUI managed updater integration tests - PASS");
