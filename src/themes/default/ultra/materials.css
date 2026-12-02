@@ -1,0 +1,101 @@
+/* Dashboard-origin Ultra portals share one optical surface. A solid substrate
+ * is mandatory: Event Log and Detail previously relied on an opaque gradient,
+ * which an image-only override erased. Do not introduce a stacking context
+ * (backdrop-filter, isolation, opacity or z-index) on these portal roots:
+ * Discord owns their ordering, including nested Event Log Sort/Filter popouts.
+ * The reflections are decorative CSS, not a live distorted backdrop. */
+/* One material contract for dashboard and detached portal surfaces.
+ * The primary cover reads the physical parameters as bounded uniforms.
+ * The CSS-only portal approximation uses its roughness for reflected intensity. */
+.quest-ui-theme-default.quest-ui-quality-ultra:is(.quest-ui-dashboard-shell,.quest-ui-ultra-secondary) {
+    --quest-ui-optical-ior: 1.5;
+    --quest-ui-optical-thickness: 5;
+    --quest-ui-optical-roughness: .22;
+    --quest-ui-optical-absorption: .25;
+    --quest-ui-optical-highlight: .105;
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary {
+    --quest-ui-optical-roughness: .34;
+    background-color: #16171e !important;
+    background-image:
+        radial-gradient(ellipse 95% 34% at 4% 0%, rgba(196,207,242,var(--quest-ui-optical-highlight)), transparent 85%),
+        radial-gradient(ellipse 74% 38% at 100% 100%, rgba(116,101,190,.12), transparent 83%),
+        linear-gradient(124deg, transparent 14%, rgba(225,233,255,.025) 31%, rgba(236,240,255,calc(var(--quest-ui-optical-highlight) * (1 - var(--quest-ui-optical-roughness)))) 43%, rgba(193,204,238,.025) 55%, transparent 72%),
+        linear-gradient(155deg, rgba(101,109,141,.13), transparent 44%, rgba(0,0,0,.25)) !important;
+    background-clip: padding-box !important;
+    border-color: rgba(177,190,224,calc(.40 * var(--quest-ui-optical-ior) / 1.5)) !important;
+    box-shadow: inset 0 1px 1px rgba(240,246,255,.43),
+        inset 1px 0 2px rgba(185,207,245,.17),
+        inset -1px -1px 2px rgba(115,102,190,.22),
+        inset 0 -4px calc(var(--quest-ui-optical-thickness) * 1.8px) rgba(0,0,0,calc(var(--quest-ui-optical-absorption) * 1.32)),
+        0 1px 2px rgba(0,0,0,.50), 0 6px 15px rgba(0,0,0,.36),
+        0 22px 48px rgba(0,0,0,.49) !important;
+}
+/* Let the cover reflection remain visible between controls. The account and
+ * product cards keep their original colors and acquire a shallow optical bevel. */
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-update-product-entry,.quest-ui-update-banner,.quest-ui-update-flight-category,.quest-ui-update-flight-stage,.quest-ui-event-detail-meta-card,.quest-ui-notification-center-account) {
+    background-image: linear-gradient(160deg, rgba(224,230,251,.12), transparent 55%, rgba(0,0,0,.15));
+    box-shadow: inset 0 1px 0 rgba(238,239,255,.20), inset 0 -1px 0 rgba(0,0,0,.26), 0 2px 4px rgba(0,0,0,.27);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-update-product-entry.is-available {
+    box-shadow: inset 0 1px 0 rgba(238,239,255,.13), 0 0 14px color-mix(in srgb, var(--quest-ui-theme-accent) 22%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-update-row-version,.quest-ui-update-row-target,.quest-ui-update-channel,.quest-ui-notification-center-unread,.quest-ui-event-severity-icon) {
+    box-shadow: 0 0 9px color-mix(in srgb, currentColor 25%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-notification-center-row.is-unread {
+    background-image: linear-gradient(100deg, color-mix(in srgb, var(--quest-ui-theme-accent) 12%, transparent), transparent 72%);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--quest-ui-theme-accent) 68%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-notification-center-row.is-unread .quest-ui-notification-center-row-artwork {
+    box-shadow: 0 0 15px color-mix(in srgb, var(--quest-ui-theme-accent) 28%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-event-action-island,.quest-ui-event-clean-island,.quest-ui-event-search-shell,.quest-ui-notification-center-action,.quest-ui-update-check-button,.quest-ui-update-github-button) {
+    background-image: linear-gradient(180deg, rgba(236,235,255,.10), transparent 65%), repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+    box-shadow: inset 0 1px 0 rgba(239,239,255,.20), inset 0 -2px 4px rgba(0,0,0,.25), 1px 2px 4px rgba(0,0,0,.32);
+}
+/* Preserve the existing severity/category background and inset status rail,
+ * including hover. A paint-only highlight keeps virtual row geometry intact. */
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-event-row {
+    background-image: linear-gradient(155deg, rgba(220,229,255,.065), transparent 56%, rgba(0,0,0,.12));
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-event-row:hover {
+    background-image: linear-gradient(155deg, rgba(220,229,255,.10), transparent 56%, rgba(0,0,0,.10));
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary :is(.quest-ui-dashboard-choice-list-radio,.quest-ui-event-sort-radio) {
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.40);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .is-selected .quest-ui-dashboard-choice-list-radio {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--quest-ui-theme-accent) 38%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-graphics-track {
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.45);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-graphics-fill {
+    box-shadow: 0 0 14px color-mix(in srgb, var(--graphics-accent) 45%, transparent), inset 0 1px 1px rgba(255,255,255,.28);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary .quest-ui-graphics-thumb {
+    background-image: linear-gradient(145deg, rgba(255,255,255,.9), rgba(200,205,226,.46) 55%, rgba(75,82,117,.24));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.72), 0 2px 5px rgba(0,0,0,.48), 0 0 9px color-mix(in srgb, var(--graphics-accent) 42%, transparent);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-dashboard-shell :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations,.quest-ui-default-status-product) {
+    border-color: rgba(184,185,216,.34);
+}
+.quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-dashboard-shell :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations) > button:not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(165deg, rgba(255,255,255,.12), transparent 44%, rgba(0,0,0,.14));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 2px 3px rgba(0,0,0,.32);
+}
+@keyframes questui-default-ultra-surface-light {
+    from { background-position: 0 -12px, 0 8px, 0 0, 0 0; }
+    to { background-position: 0 0, 0 0, 0 0, 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .quest-ui-theme-default.quest-ui-quality-ultra.quest-ui-ultra-secondary:not(.quest-ui-reduced-motion) {
+        animation: questui-default-ultra-surface-light 260ms ease-out both;
+    }
+}
+
+.quest-ui-theme-default.quest-ui-quality-ultra .quest-ui-default-refraction-edge {
+    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    mask-composite: exclude;
+}

@@ -8,6 +8,7 @@ import updateCenter from "./default/update-center.css?managed";
 import eventLog from "./default/event-log.css?managed";
 import orion from "./default/orion.css?managed";
 import dashboard from "./default/dashboard.css?managed";
+import defaultUltraMaterials from "./default/ultra/materials.css?managed";
 
 import glassTokens from "./liquid-glass/tokens.css?managed";
 import glassDashboardComponents from "./liquid-glass/dashboard-components.css?managed";
@@ -86,6 +87,7 @@ import sakuraGraphics from "./sakura/graphics.css?managed";
 import terminalGraphics from "./terminal/graphics.css?managed";
 import origamiGraphics from "./origami/graphics.css?managed";
 import type { DashboardTheme } from "./controller";
+import { renderDefaultUltra } from "./default/ultra/renderer";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
@@ -105,6 +107,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
     {
         id: DEFAULT_DASHBOARD_THEME_ID,
         label: "Default",
+        ultraRender: renderDefaultUltra,
         styles: [
             tokens,
             dashboardComponents,
@@ -117,6 +120,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             orion,
             dashboard,
             graphics,
+            defaultUltraMaterials,
         ]
     },
     {
