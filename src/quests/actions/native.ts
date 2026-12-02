@@ -45,24 +45,29 @@ const nativeEnrollQuest = findByCodeLazy(
 ) as NativeEnrollQuest;
 
 function isNativeClaimQuestRewardExport(candidate: unknown): boolean {
-    if (typeof candidate !== "function" || candidate.length !== 3) return false;
+    if (typeof candidate !== "function" || (candidate.length !== 3 && candidate.length !== 4)) return false;
 
     const source = Function.prototype.toString.call(candidate);
 
-    // Discord <= late October 2026 exported the claim implementation directly.
+    // Direct native action, including Canary's four-argument version. Its
+    // fourth parameter selects an alternate path only when non-null; the
+    // existing three-argument call deliberately leaves it undefined.
     if (
         source.includes("QUESTS_CLAIM_REWARD_BEGIN")
         && source.includes("QUESTS_CLAIM_REWARD_SUCCESS")
         && source.includes("QUESTS_CLAIM_REWARD_FAILURE")
         && source.includes("traffic_metadata_sealed")
     ) {
-        return true;
+        if (candidate.length === 3) return true;
+        // Require the observed null-guard on the fourth formal parameter.
+        // Do not match arbitrary four-argument exports by Flux markers alone.
+        return /^async function(?:\s+[\w$]+)?\s*\(\s*[\w$]+\s*,\s*[\w$]+\s*,\s*[\w$]+\s*,\s*([\w$]+)\s*\)\s*\{\s*if\s*\(\s*null\s*==\s*\1\s*\)/.test(source);
     }
 
     // Newer Discord builds export a small per-quest de-duplication wrapper instead.
     // The implementation containing the Flux markers is now private inside the same
     // webpack module, so find the module by those markers and select its public wrapper.
-    return source.includes(".get(")
+    return candidate.length === 3 && source.includes(".get(")
         && source.includes(".set(")
         && source.includes("null!=");
 }
