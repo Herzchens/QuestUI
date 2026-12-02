@@ -1,0 +1,1089 @@
+/* Default: solid surfaces, paired mode palettes, no glass or decorative artwork.
+ * All styling stays within the Home slot, independent of the floating dashboard. */
+.quest-ui-home-slot {
+    color-scheme: dark;
+    --home-panel: #1e1b2a;
+    --home-text: #f2f3f5;
+    --home-muted: #b9bdc8;
+    --home-button: #332b43;
+    --home-border: #554765;
+    --home-accent: #c0a7fa;
+    --home-disabled-bg: #262831;
+    --home-disabled-text: #aeb3c2;
+    --home-success: #9ee6b8;
+    --home-danger: #ffb5bb;
+    --home-warning: #f6d38b;
+    --home-action: #624ba3;
+    --home-action-text: #ffffff;
+    color: var(--home-text);
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+    margin-block: 0 12px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.theme-light .quest-ui-home-slot {
+    color-scheme: light;
+    --home-panel: #f7f8fa;
+    --home-text: #20222b;
+    --home-muted: #4e5260;
+    --home-button: #e2e5ed;
+    --home-border: #777c8a;
+    --home-accent: #4144a8;
+    --home-disabled-bg: #eceef3;
+    --home-disabled-text: #575c6b;
+    --home-success: #186339;
+    --home-danger: #9a2532;
+    --home-warning: #795000;
+    --home-action: #4c40a3;
+    --home-action-text: #ffffff;
+}
+.quest-ui-home-slot .quest-ui-home-panel {
+    background: var(--home-panel);
+    color: var(--home-text);
+    border: 1px solid var(--home-border);
+    border-radius: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-panel span,
+.quest-ui-home-slot .quest-ui-home-panel strong,
+.quest-ui-home-slot .quest-ui-home-panel label {
+    color: inherit;
+}
+.quest-ui-home-slot .quest-ui-home-control-band {
+    background: var(--home-island-surface);
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 22%, transparent);
+    border-radius: 999px;
+    box-shadow: var(--home-island-shadow);
+    color: var(--home-dock-ink);
+    width: fit-content;
+    max-width: 100%;
+    justify-self: start;
+    padding: 6px;
+    text-shadow: 0 1px 2px var(--home-dock-shadow);
+}
+.quest-ui-home-slot .quest-ui-home-products {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-overview,
+.quest-ui-home-slot .quest-ui-home-action-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-action-group {
+    margin-inline-start: 0;
+}
+.quest-ui-home-slot .quest-ui-home-identity,
+.quest-ui-home-slot .quest-ui-home-overall,
+.quest-ui-home-slot .quest-ui-orion-controls {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.quest-ui-home-slot .quest-ui-home-identity {
+    font-size: 16px;
+    font-weight: 700;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+.quest-ui-home-slot .quest-ui-home-engine-status,
+.quest-ui-home-slot .quest-ui-home-engine-running {
+    padding: 5px 10px;
+    background: var(--home-island-child);
+    border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.quest-ui-home-slot .quest-ui-home-panel .quest-ui-home-engine-status {
+    color: inherit;
+}
+.quest-ui-home-slot .quest-ui-home-panel .quest-ui-home-engine-running {
+    color: var(--home-dock-positive);
+}
+.quest-ui-home-slot .quest-ui-home-overall {
+    flex-wrap: nowrap;
+    flex: none;
+    gap: 8px;
+    padding-inline-start: 0;
+}
+.quest-ui-home-slot .quest-ui-home-ring-track {
+    stroke: color-mix(in srgb, currentColor 22%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-ring-fill {
+    stroke: var(--home-dock-warning);
+}
+.quest-ui-home-slot .quest-ui-home-ring-complete {
+    stroke: var(--home-dock-positive);
+}
+.quest-ui-home-slot .quest-ui-home-overall-copy {
+    display: grid;
+    line-height: 1.25;
+    font-size: 12px;
+}
+.quest-ui-home-slot .quest-ui-home-overall-copy span {
+    color: inherit;
+}
+.quest-ui-home-slot .quest-ui-home-overall-copy strong {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.quest-ui-home-slot .quest-ui-home-actions-divided {
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+@container (max-width: 1050px) {
+    .quest-ui-home-slot .quest-ui-home-control-band { border-radius: 24px; }
+    .quest-ui-home-slot .quest-ui-home-actions-divided { border-inline-start: 0; padding-inline-start: 0; }
+}
+.quest-ui-home-slot .quest-ui-home-orion-field {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.quest-ui-home-slot button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 14px;
+    color: var(--home-text);
+    background: var(--home-button);
+    border: 1px solid var(--home-border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    font-family: inherit;
+}
+.quest-ui-home-slot .quest-ui-orion-icon-button,
+.quest-ui-home-slot .quest-ui-claim-all-button {
+    width: auto;
+    min-width: 84px;
+    height: auto;
+    padding: 8px 12px;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-claim-all-button,
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-orion-icon-button {
+    color: var(--home-dock-ink);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    border-radius: 999px;
+    padding: 6px 15px;
+    min-height: 48px;
+    height: 48px;
+    font-size: 14px;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-start,
+.quest-ui-home-slot .quest-ui-home-control-band .is-resume {
+    color: var(--home-dock-positive);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-pause {
+    color: var(--home-dock-warning);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-stop {
+    color: var(--home-dock-danger);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-batch-icon {
+    flex: none;
+    display: block;
+}
+.quest-ui-home-slot .quest-ui-orion-icon-button svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: currentColor;
+    display: block;
+}
+.quest-ui-home-slot .quest-ui-orion-control-label {
+    display: inline;
+    font-size: inherit;
+}
+.quest-ui-home-slot .quest-ui-claim-all-count {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+.quest-ui-home-slot button:hover {
+    border-color: var(--home-accent);
+}
+.quest-ui-home-slot button:disabled,
+.quest-ui-home-slot .quest-ui-home-panel button:disabled {
+    opacity: 1;
+    color: var(--home-disabled-text);
+    background: var(--home-disabled-bg);
+    border-color: var(--home-border);
+    cursor: not-allowed;
+}
+.quest-ui-home-slot .quest-ui-home-control-band button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-claim-all-button:disabled {
+    color: var(--home-dock-ink);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border-color: color-mix(in srgb, currentColor 32%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-start:disabled,
+.quest-ui-home-slot .quest-ui-home-control-band .is-resume:disabled {
+    color: var(--home-dock-positive);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-pause:disabled {
+    color: var(--home-dock-warning);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-control-band .is-stop:disabled {
+    color: var(--home-dock-danger);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.quest-ui-home-slot .quest-ui-home-panel button:disabled span {
+    color: inherit;
+}
+.quest-ui-home-slot .quest-ui-home-panel input {
+    accent-color: var(--home-accent);
+}
+.quest-ui-home-slot .quest-ui-home-panel .is-current {
+    color: var(--home-success);
+}
+.quest-ui-home-slot .quest-ui-home-panel .is-error {
+    color: var(--home-danger);
+}
+.quest-ui-home-slot .quest-ui-home-panel .is-warning,
+.quest-ui-home-slot .quest-ui-home-panel .is-available {
+    color: var(--home-warning);
+}
+.quest-ui-home-slot .quest-ui-home-panel .is-muted {
+    color: var(--home-muted);
+}
+.quest-ui-home-slot button:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 2px;
+}
+.quest-ui-home-slot .quest-ui-home-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+/* The host wraps only Discord's verified Quest Home layout. The drawer is a
+ * sibling, not a global Discord overlay. On smaller widths it overlays. */
+.quest-ui-home-host {
+    position: relative;
+    display: flex;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+.quest-ui-home-host .quest-ui-home-native-layout {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    width: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+}
+.quest-ui-home-host .quest-ui-home-native-layout > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.quest-ui-home-host .quest-ui-home-drawer-host {
+    flex: 0 0 0;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    transition: flex-basis 240ms cubic-bezier(.2,.75,.25,1);
+}
+.quest-ui-home-host .quest-ui-home-drawer-open {
+    flex-basis: min(410px, 45%);
+    padding: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .quest-ui-home-host .quest-ui-home-drawer-host { transition: none; }
+}
+.quest-ui-home-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    align-items: center;
+    gap: 0;
+    min-height: 152px;
+    box-sizing: border-box;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #151531, #181949);
+    color: #f8f7ff;
+    border: 1px solid var(--home-border);
+}
+.quest-ui-home-slot .quest-ui-home-hero-copy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 22px 28px;
+}
+.quest-ui-home-slot .quest-ui-home-hero-copy strong {
+    font-size: clamp(22px, 2.4vw, 32px);
+    line-height: 1.15;
+    font-weight: 700;
+    color: #f8f7ff;
+}
+.quest-ui-home-slot .quest-ui-home-hero-copy span {
+    color: #d5d4ee;
+    overflow-wrap: anywhere;
+}
+.quest-ui-home-slot .quest-ui-home-hero-artwork {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 188px;
+    min-width: 0;
+    object-fit: contain;
+    object-position: right center;
+    pointer-events: none;
+    user-select: none;
+}
+.quest-ui-home-drawer-host .quest-ui-home-settings {
+    --home-text: var(--text-default, var(--text-normal, #f2f3f5));
+    --home-muted: var(--text-muted, var(--text-secondary, #b9bdc8));
+    --home-panel: var(--background-base-low, var(--background-secondary, #292b30));
+    --home-button: color-mix(in srgb, var(--home-text) 9%, var(--home-panel));
+    --home-border: color-mix(in srgb, var(--home-text) 19%, var(--home-panel));
+    --home-accent: var(--brand-500, #8b83ef);
+    --home-disabled-bg: var(--home-button);
+    --home-disabled-text: var(--home-muted);
+    display: grid;
+    height: 100%;
+    margin: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    align-content: stretch;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    border-radius: 14px;
+    padding: 16px;
+    background: var(--home-panel);
+    border: 1px solid var(--home-border);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--home-text) 9%, transparent), 0 4px 14px #0003;
+}
+.quest-ui-home-slot .quest-ui-home-settings-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.quest-ui-home-slot .quest-ui-home-settings-header strong {
+    display: block;
+    font-size: 18px;
+}
+.quest-ui-home-slot .quest-ui-home-settings-header span {
+    display: block;
+    font-size: 12px;
+    color: var(--home-muted);
+}
+.quest-ui-home-slot .quest-ui-home-settings-header button {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border-radius: 7px;
+    background: transparent;
+    border: 0;
+    font-size: 24px;
+    font-weight: 400;
+    flex: none;
+}
+.quest-ui-home-slot .quest-ui-home-preset-selected,
+.quest-ui-home-slot .quest-ui-home-apply-button {
+    background: var(--home-action);
+    color: var(--home-action-text);
+    border-color: var(--home-accent);
+}
+
+/* State accents are painted on the native card border itself. No separate rim or outline layer. */
+.quest-ui-home-enhanced .quest-ui-home-tile-available { --home-tile-accent: #e05261; }
+.quest-ui-home-enhanced .quest-ui-home-tile-in-progress { --home-tile-accent: #e0b54a; }
+.quest-ui-home-enhanced .quest-ui-home-tile-claimable { --home-tile-accent: #42b978; }
+.quest-ui-home-enhanced .quest-ui-home-tile-expired { --home-tile-accent: #90939e; }
+.quest-ui-home-enhanced .quest-ui-home-tile-ignored { --home-tile-accent: #a17ae8; }
+.quest-ui-home-enhanced:not([data-questui-home-card-tint="false"]) .quest-ui-home-tile:not(.quest-ui-home-tile-claimed) {
+    --home-tile-base: var(--background-surface-high, var(--background-secondary, var(--background-base-low, #383940)));
+    --home-tile-surface: color-mix(in srgb, var(--home-tile-accent) 21%, var(--home-tile-base));
+    position: relative;
+    background-color: var(--home-tile-surface);
+    box-sizing: border-box;
+    border: 4px solid var(--home-tile-accent);
+}
+/* Use one flat native surface tint, not a separate shadow/overlay layer.
+ * Preserve native background images, text, and interactive controls. */
+.quest-ui-home-enhanced:not([data-questui-home-card-tint="false"]) .quest-ui-home-tile:not(.quest-ui-home-tile-claimed) > div:not(.quest-ui-home-tile-chips) {
+    background-color: var(--home-tile-surface);
+}
+
+.quest-ui-home-slot .quest-ui-home-native-search {
+    flex: 1 1 200px;
+    min-width: 120px;
+    margin-inline-end: auto;
+    max-width: 320px;
+}
+/* Separate task and Orion chips. Dashboard state tokens, native card geometry. */
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-chips {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: calc(100% - 90px);
+    pointer-events: none;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-chip {
+    --home-chip-ink: var(--text-default, var(--text-normal, #f2f3f5));
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--home-chip-ink) 38%, transparent);
+    background: color-mix(in srgb, var(--home-chip-ink) 11%, var(--background-base-lowest, var(--background-primary, #292b30)));
+    color: var(--home-chip-ink);
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state="started"] {
+    --home-chip-ink: var(--status-positive, #43b581);
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state="waiting"] {
+    --home-chip-ink: var(--status-warning, #f0b232);
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state="paused"] {
+    --home-chip-ink: var(--status-warning, #f0b232);
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state="stopped"] {
+    --home-chip-ink: var(--interactive-muted, #a0a0a8);
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[hidden] {
+    display: none;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-featured-replaced {
+    display: none !important;
+}
+
+/* Native-style header action, retained even when integration is disabled. */
+.quest-ui-home-quick-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--interactive-icon-default, var(--interactive-normal, inherit));
+    cursor: pointer;
+}
+.quest-ui-home-quick-toggle:hover {
+    background: transparent;
+    color: var(--interactive-icon-hover, var(--interactive-hover, inherit));
+}
+.quest-ui-home-quick-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+.quest-ui-home-quick-toggle:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+.quest-ui-home-quick-toggle svg {
+    display: block;
+    flex: none;
+    pointer-events: none;
+}
+
+/* Two transparent islands, with independently sampled native background ink. */
+.quest-ui-home-slot .quest-ui-home-control-band,
+.quest-ui-home-slot .quest-ui-home-catalogue-tools,
+.quest-ui-home-enhanced .quest-ui-home-native-tools,
+.quest-ui-home-header-island {
+    --home-ink-dark: #000;
+    --home-ink-light: #fff;
+    --home-positive-dark: #086b36;
+    --home-positive-light: #9af0b6;
+    --home-warning-dark: #825000;
+    --home-warning-light: #ffd475;
+    --home-danger-dark: #a51c31;
+    --home-danger-light: #ffacb8;
+    --home-dock-ink: var(--text-default, var(--text-normal, #fff));
+    --home-dock-positive: var(--status-positive, #9af0b6);
+    --home-dock-warning: var(--status-warning, #ffd475);
+    --home-dock-danger: var(--status-danger, #ffacb8);
+    --home-dock-shadow: transparent;
+    --home-island-surface: color-mix(in srgb, var(--home-dock-ink) 8%, transparent);
+    --home-island-child: color-mix(in srgb, var(--home-dock-ink) 12%, transparent);
+    --home-island-shadow: inset 0 1px 0 color-mix(in srgb, var(--home-dock-ink) 14%, transparent), 0 4px 12px #0004;
+}
+.quest-ui-home-header-island {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 5px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: var(--home-island-surface);
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 22%, transparent);
+    border-radius: 999px;
+    box-shadow: var(--home-island-shadow);
+    color: var(--home-dock-ink);
+}
+.quest-ui-home-header-island .quest-ui-home-header-item {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    min-width: 0;
+}
+.quest-ui-home-header-island .quest-ui-home-header-item button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 32px;
+    max-width: none;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    gap: 0;
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 18%, transparent);
+    border-radius: 999px;
+    background: var(--home-island-child);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--home-dock-ink) 12%, transparent), 0 2px 4px #0003;
+    color: var(--home-dock-ink);
+    cursor: pointer;
+    overflow: visible;
+}
+.quest-ui-home-header-island .quest-ui-home-header-item button:hover,
+.quest-ui-home-header-island .quest-ui-home-header-item button:focus-visible {
+    background: color-mix(in srgb, currentColor 19%, transparent);
+}
+.quest-ui-home-header-island .quest-ui-home-header-item button:disabled { opacity: .55; cursor: not-allowed; }
+.quest-ui-home-header-island .quest-ui-home-header-item svg { width: 18px; height: 18px; flex: none; display: block; }
+.quest-ui-home-header-island .quest-ui-reload-icon-button svg { fill: currentColor; }
+.quest-ui-home-header-island .quest-ui-event-log-button svg { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.quest-ui-home-header-island .quest-ui-update-center-icon,
+.quest-ui-home-header-island .quest-ui-home-notification-button svg,
+.quest-ui-home-header-island .quest-ui-home-quick-toggle svg { stroke: currentColor; fill: none; }
+/* Inline child island: open promptly, hold briefly and close slowly so
+ * the pointer can reach the neighbouring control before it moves. */
+.quest-ui-home-header-island .quest-ui-home-header-reveal {
+    display: grid;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    min-width: 0;
+    transition: grid-template-columns 480ms cubic-bezier(.25,.65,.35,1) 220ms, opacity 220ms ease 220ms;
+    font-size: 12px;
+    line-height: 1.2;
+    color: inherit;
+    text-shadow: 0 1px 2px var(--home-dock-shadow);
+}
+.quest-ui-home-header-island .quest-ui-home-header-reveal span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.quest-ui-home-header-island .quest-ui-home-header-reveal span span { padding-inline: 5px 2px; }
+.quest-ui-home-header-island .quest-ui-home-header-item button:hover .quest-ui-home-header-reveal,
+.quest-ui-home-header-island .quest-ui-home-header-item button:focus-visible .quest-ui-home-header-reveal {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    transition: grid-template-columns 180ms cubic-bezier(.2,.75,.25,1), opacity 150ms ease;
+}
+.quest-ui-home-header-island .quest-ui-update-count,
+.quest-ui-home-header-island .quest-ui-home-notification-dot {
+    position: absolute;
+    inset: -2px -2px auto auto;
+    display: grid;
+    place-items: center;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 2px;
+    border-radius: 999px;
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 700;
+    background: #b91c32;
+    color: #fff;
+    pointer-events: none;
+}
+.quest-ui-home-header-island .quest-ui-update-count { background: #186339; }
+@media (prefers-reduced-motion: reduce) {
+    .quest-ui-home-header-island .quest-ui-home-header-reveal { transition: none; }
+}
+.quest-ui-home-enhanced:not([data-questui-home-status="ignored"]) .quest-ui-home-tile-ignored,
+.quest-ui-home-enhanced:not([data-questui-home-status="ignored"]) .quest-ui-home-tile:has(.quest-ui-home-card-actions[data-questui-home-ignored="true"]),
+.quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-available),
+.quest-ui-home-enhanced[data-questui-home-status="in-progress"] .quest-ui-home-tile:not(.quest-ui-home-tile-in-progress),
+.quest-ui-home-enhanced[data-questui-home-status="claimable"] .quest-ui-home-tile:not(.quest-ui-home-tile-claimable),
+.quest-ui-home-enhanced[data-questui-home-status="ignored"] .quest-ui-home-tile:not(.quest-ui-home-tile-ignored) { display: none !important; }
+
+.quest-ui-home-slot .quest-ui-home-dock-row {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-home-identity,
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-home-overall {
+    box-sizing: border-box;
+    min-height: 48px;
+    height: 48px;
+    padding: 4px 12px;
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 16%, transparent);
+    border-radius: 999px;
+    background: var(--home-island-child);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--home-dock-ink) 12%, transparent), 0 2px 4px #0003;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-orion-icon-button,
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-claim-all-button {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 14%, transparent), 0 2px 4px #0003;
+}
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-home-overview { gap: 5px; }
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-home-overall svg { width: 38px; height: 38px; flex: none; }
+.quest-ui-home-slot .quest-ui-home-control-band .quest-ui-home-engine-status { font-weight: 700; }
+.quest-ui-home-slot .quest-ui-home-status-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quest-ui-home-slot .quest-ui-home-status-nav button { border-radius: 999px; min-height: 30px; padding: 5px 10px; }
+.quest-ui-home-slot .quest-ui-home-status-nav .quest-ui-home-status-selected { color: var(--home-action-text); background: var(--home-action); }
+.quest-ui-home-slot .quest-ui-home-category-empty { padding: 24px; color: var(--home-text); text-align: center; }
+
+/* One catalogue and toolbar for all seven status routes. */
+.quest-ui-home-enhanced .quest-ui-home-catalogue-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-toolbar {
+    min-width: 0;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-toolbar strong { font-size: 19px; color: var(--text-default, var(--home-text)); }
+.quest-ui-home-slot .quest-ui-home-catalogue-tools,
+.quest-ui-home-enhanced .quest-ui-home-native-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 5px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--home-island-surface);
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 22%, transparent);
+    box-shadow: var(--home-island-shadow);
+    color: var(--home-dock-ink);
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-sort,
+.quest-ui-home-slot .quest-ui-home-catalogue-filter-button,
+.quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool {
+    box-sizing: border-box;
+    min-height: 36px;
+    height: 36px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--home-island-child);
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 18%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--home-dock-ink) 12%, transparent), 0 2px 4px #0003;
+    color: var(--home-dock-ink);
+    font-size: 13px;
+    cursor: pointer;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-sort:hover,
+.quest-ui-home-slot .quest-ui-home-catalogue-filter-button:hover,
+.quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool:hover {
+    background: color-mix(in srgb, var(--home-dock-ink) 19%, transparent);
+}
+.quest-ui-home-header-island .quest-ui-home-header-item .quest-ui-home-quick-toggle { min-width: 32px; height: 32px; padding: 0 6px; flex: none; margin: 0; align-self: center; }
+.quest-ui-home-slot .quest-ui-home-catalogue-tools { margin-inline-start: auto; }
+.quest-ui-home-slot .quest-ui-home-catalogue-sort,
+.quest-ui-home-slot .quest-ui-home-catalogue-filter-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: auto; max-width: 100%; gap: 6px; padding-inline: 23px;
+    font: inherit; white-space: nowrap;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-sort svg,
+.quest-ui-home-slot .quest-ui-home-catalogue-filter-button svg { width: 16px; height: 16px; flex: none; }
+.quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool { width: auto; flex: 0 0 auto; }
+.quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool span { color: inherit; }
+
+/* Sample the actual empty-state surface, rather than the selected theme mode. */
+.quest-ui-home-slot.quest-ui-home-empty {
+    --home-ink-dark: #000;
+    --home-ink-light: #fff;
+    --home-dock-ink: var(--text-default, var(--text-normal, #fff));
+    --home-dock-shadow: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 320px;
+    width: 100%;
+    gap: 8px;
+    padding: 32px 20px;
+    margin: 0 0 12px;
+    border: 1px solid color-mix(in srgb, var(--home-dock-ink) 16%, transparent);
+    border-radius: 18px;
+    background: var(--background-base-lowest, var(--background-primary, #141419));
+    color: var(--home-dock-ink);
+    text-shadow: 0 1px 2px var(--home-dock-shadow);
+    text-align: center;
+}
+.quest-ui-home-slot .quest-ui-home-empty-symbol {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    flex: none;
+    margin-bottom: 18px;
+    opacity: .85;
+    filter: drop-shadow(0 0 12px color-mix(in srgb, currentColor 15%, transparent));
+}
+.quest-ui-home-slot .quest-ui-home-empty-symbol svg { width: 52px; height: 52px; }
+.quest-ui-home-slot.quest-ui-home-empty strong { font-size: 17px; font-weight: 700; color: inherit; }
+.quest-ui-home-slot.quest-ui-home-empty span { font-size: 13px; color: inherit; overflow-wrap: anywhere; }
+
+/* Settings surface and preview-only control geometry. */
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-switch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38px;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    padding: 2px 4px;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+.quest-ui-home-slot .quest-ui-home-settings-switch span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.quest-ui-home-slot .quest-ui-home-switch-input {
+    appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    width: 38px;
+    height: 22px;
+    flex: 0 0 38px;
+    border: 1px solid var(--home-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--home-text) 15%, var(--home-panel));
+    margin: 0;
+    cursor: pointer;
+}
+.quest-ui-home-slot .quest-ui-home-switch-input::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--home-text);
+    transition: transform 160ms ease;
+}
+.quest-ui-home-slot .quest-ui-home-switch-input:checked {
+    background: var(--home-action);
+    border-color: var(--home-accent);
+}
+.quest-ui-home-slot .quest-ui-home-switch-input:checked::before {
+    transform: translateX(16px);
+    background: var(--home-action-text);
+}
+.quest-ui-home-slot .quest-ui-home-switch-input:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 2px;
+}
+.quest-ui-home-header-island.quest-ui-home-header-single {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    gap: 0;
+    margin: 0;
+    display: grid;
+    place-items: center;
+}
+.quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-header-item {
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+.quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-quick-toggle {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+    justify-content: center;
+}
+.quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-quick-toggle svg {
+    margin: 0;
+    flex: 0 0 18px;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-tools .quest-ui-home-catalogue-sort:disabled {
+    background: var(--home-island-child);
+    color: var(--home-dock-ink);
+    border-color: color-mix(in srgb, var(--home-dock-ink) 18%, transparent);
+    opacity: .65;
+    cursor: not-allowed;
+}
+.quest-ui-home-slot .quest-ui-home-catalogue-tools .quest-ui-home-catalogue-filter-button:disabled {
+    background: var(--home-island-child);
+    color: var(--home-dock-ink);
+    border-color: color-mix(in srgb, var(--home-dock-ink) 18%, transparent);
+    opacity: .65;
+    cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+    .quest-ui-home-slot .quest-ui-home-switch-input::before { transition: none; }
+}
+
+/* Quest Home reference drawer and bell notice. */
+.quest-ui-home-slot .quest-ui-home-settings-title { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.quest-ui-home-slot .quest-ui-home-settings-title svg { width: 23px; height: 23px; flex: none; }
+.quest-ui-home-slot .quest-ui-home-settings-body { display: flex; flex-direction: column; gap: 11px; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 0 2px 10px; }
+.quest-ui-home-slot .quest-ui-home-settings-body strong { font-size: 15px; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 0; padding: 0; background: transparent; gap: 7px; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-preset-grid button { display: flex; flex-direction: column; gap: 5px; border-radius: 8px; padding: 8px 2px; min-width: 0; min-height: 60px; font-size: 12px; }
+.quest-ui-home-slot .quest-ui-home-settings-accordion { min-width: 0; }
+.quest-ui-home-slot .quest-ui-home-settings-accordion summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; border-radius: 7px; background: var(--home-button); padding: 7px 10px; min-height: 34px; box-sizing: border-box; font-size: 14px; font-weight: 600; }
+.quest-ui-home-slot .quest-ui-home-settings-rows { display: grid; gap: 3px; padding: 7px 8px 3px 16px; }
+.quest-ui-home-slot .quest-ui-home-density-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quest-ui-home-slot .quest-ui-home-density-grid button { display: flex; flex-direction: column; gap: 5px; padding: 8px 2px; min-width: 0; min-height: 65px; border-radius: 8px; font-size: 12px; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; background: transparent; padding: 14px 4px 4px; border-top: 1px solid var(--home-border); }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-footer button { border-radius: 8px; font-size: 14px; min-height: 40px; }
+.quest-ui-home-enhanced[data-questui-home-density="comfortable"] .quest-ui-home-density-grid-native { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, calc((100% - 32px) / 3))), 1fr)); gap: 16px; }
+.quest-ui-home-enhanced[data-questui-home-density="compact"] .quest-ui-home-density-grid-native { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(250px, calc((100% - 36px) / 4))), 1fr)); gap: 12px; }
+.quest-ui-home-enhanced[data-questui-home-density="large"] .quest-ui-home-density-grid-native { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(440px, calc((100% - 24px) / 2))), 1fr)); gap: 24px; }
+.quest-ui-home-header-island .quest-ui-home-notification-visible .quest-ui-home-header-reveal { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns 180ms cubic-bezier(.2,.75,.25,1), opacity 150ms ease; }
+.quest-ui-home-header-island .quest-ui-home-notification-button .quest-ui-home-header-reveal span span { display: inline-block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.quest-ui-home-header-island .quest-ui-home-notification-tone-success { color: var(--home-dock-positive); }
+.quest-ui-home-header-island .quest-ui-home-notification-tone-warning { color: var(--home-dock-warning); }
+.quest-ui-home-header-island .quest-ui-home-notification-tone-error { color: var(--home-dock-danger); }
+
+.quest-ui-home-slot .quest-ui-home-settings-accordion summary::-webkit-details-marker { display: none; }
+.quest-ui-home-slot .quest-ui-home-settings-accordion summary svg { width: 13px; height: 13px; flex: none; }
+.quest-ui-home-slot .quest-ui-home-settings-accordion .quest-ui-home-accordion-chevron { margin-inline-start: auto; transition: transform 150ms ease; }
+.quest-ui-home-slot .quest-ui-home-settings-accordion[open] .quest-ui-home-accordion-chevron { transform: rotate(180deg); }
+.quest-ui-home-slot .quest-ui-home-switch-input:disabled { opacity: .55; cursor: not-allowed; }
+.quest-ui-home-slot .quest-ui-home-settings-switch-unavailable { color: var(--home-muted); cursor: not-allowed; }
+.quest-ui-home-enhanced:not([data-questui-home-card-tint="false"])[data-questui-home-status="all"] .quest-ui-home-tile-claimed { --home-tile-accent: #49a9f8; --home-tile-base: var(--background-surface-high, var(--background-secondary, var(--background-base-low, #383940))); --home-tile-surface: color-mix(in srgb, var(--home-tile-accent) 21%, var(--home-tile-base)); position: relative; background-color: var(--home-tile-surface); box-sizing: border-box; border: 4px solid var(--home-tile-accent); }
+.quest-ui-home-enhanced:not([data-questui-home-card-tint="false"])[data-questui-home-status="all"] .quest-ui-home-tile-claimed > div:not(.quest-ui-home-tile-chips) { background-color: var(--home-tile-surface); }
+
+/* Quest Home raster preview carousel, three cards visible with native horizontal scrolling. */
+.quest-ui-home-slot .quest-ui-home-theme-previews { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 16px) / 3); gap: 8px; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding-block: 2px; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; overflow: hidden; min-width: 0; border-radius: 10px; background: var(--home-button); border: 1px solid var(--home-border); scroll-snap-align: start; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview:disabled { opacity: 1; background: var(--home-button); border-color: var(--home-border); cursor: not-allowed; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview-selected { border-color: var(--home-accent); box-shadow: inset 0 0 0 1px var(--home-accent); }
+.quest-ui-home-slot .quest-ui-home-theme-preview-image { position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; }
+.quest-ui-home-slot .quest-ui-home-theme-art { position: absolute; display: block; width: 400%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
+.quest-ui-home-slot .quest-ui-home-theme-preview-mark { position: absolute; top: 5px; right: 5px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #17151ec9; }
+.quest-ui-home-slot .quest-ui-home-theme-preview-mark svg { width: 13px; height: 13px; }
+.quest-ui-home-slot .quest-ui-home-theme-preview-selected .quest-ui-home-theme-preview-mark { background: var(--home-action); color: var(--home-action-text); }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview-name { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 30px; width: 100%; padding: 4px 2px; font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.quest-ui-home-slot .quest-ui-home-theme-carousel { display: grid; gap: 7px; min-width: 0; }
+.quest-ui-home-slot .quest-ui-home-theme-carousel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quest-ui-home-slot .quest-ui-home-theme-carousel-nav { display: flex; gap: 5px; }
+.quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-carousel-nav button { display: grid; place-items: center; width: 27px; height: 27px; min-width: 27px; min-height: 27px; padding: 0; border-radius: 7px; background: var(--home-button); }
+.quest-ui-home-slot .quest-ui-home-theme-carousel-nav svg { width: 15px; height: 15px; }
+.quest-ui-home-slot .quest-ui-home-card-density-settings { gap: 8px; padding: 8px 4px 4px; }
+
+.quest-ui-home-slot .quest-ui-home-theme-default-art { display: grid; place-items: center; width: 100%; height: 100%; background: #11131b; color: #5865f2; }
+.quest-ui-home-slot .quest-ui-home-theme-default-art svg { width: 48%; height: 64%; }
+.quest-ui-home-slot .quest-ui-home-settings-body::-webkit-scrollbar { display: none; }
+
+/* Stable native grid geometry and independently selectable card decoration. */
+.quest-ui-home-enhanced .quest-ui-home-density-grid-native { min-width: 0; }
+.quest-ui-home-enhanced .quest-ui-home-density-grid-native > .quest-ui-home-tile { box-sizing: border-box; min-width: 0 !important; width: 100% !important; max-width: 100% !important; grid-column: auto; }
+.quest-ui-home-enhanced[data-questui-home-task-badge="false"] .quest-ui-home-tile-task-chip { display: none; }
+.quest-ui-home-enhanced[data-questui-home-orion-badge="false"] .quest-ui-home-tile-orion-chip { display: none; }
+
+.quest-ui-home-enhanced[data-questui-home-hide-nitro="true"]:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-nitro-upsell,
+.quest-ui-home-enhanced[data-questui-home-less-clutter="true"]:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-overflow-menu { display: none !important; }
+
+/* Primary action layout: keep native CTA behavior and normalize only its owned row. */
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-secondary-action { display: none !important; }
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-action-row { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-primary-action { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-primary-action button { width: 100% !important; max-width: 100% !important; }
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-action-row > .quest-ui-home-native-primary-action:is(button, a, [role="button"]),
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-primary-action button,
+.quest-ui-home-enhanced:not([data-questui-home-status="claimed"]) .quest-ui-home-tile .quest-ui-home-native-primary-action [role="button"] { box-sizing: border-box; min-height: 44px !important; height: 44px !important; max-height: 44px !important; }
+/* Hide a verified native duplicate only when its shared replacement rendered. */
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state="available"] .quest-ui-card-action-enroll) > .quest-ui-home-native-primary-action,
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state="claimable"] .quest-ui-card-action-claim) > .quest-ui-home-native-primary-action { display: none !important; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions-host { display: flex; flex: 1 1 100%; min-width: 0; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions-host:not(:has(button)) { display: none; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action) > .quest-ui-home-card-actions-host:has(.quest-ui-home-card-actions[data-questui-home-action-state="in-progress"]) { flex: 0 0 auto; order: -1; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state="in-progress"]) { flex-wrap: nowrap !important; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state="in-progress"]) > .quest-ui-home-native-primary-action { flex: 1 1 0 !important; width: auto !important; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions { display: flex; flex: 1 1 auto; align-items: stretch; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-actions { display: flex; flex: 1 1 auto; align-items: stretch; gap: 6px; min-width: 0; flex-wrap: nowrap; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions[data-questui-home-action-state="in-progress"] .quest-ui-card-actions { flex: 0 0 auto; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions:not(:has(button)) { display: none; }
+/* A live execution readout replaces the native CTA only while the shared
+ * replacement is mounted. It is a read-only status, not a fake button. */
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > .quest-ui-home-native-primary-action { display: none !important; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > .quest-ui-home-card-actions-host { flex: 1 1 100% !important; width: 100%; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution {
+    display: flex; flex: 1 1 0; align-items: center; justify-content: center;
+    flex-wrap: wrap; align-content: center; gap: 0 5px; min-width: 0;
+    box-sizing: border-box; height: 44px; padding: 2px 5px;
+    border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+    border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent);
+    color: var(--text-normal, #fff); font: inherit; font-size: 12px; font-weight: 600;
+    line-height: 1.2; text-align: center;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution[data-state="started"] { color: #a0f6b8; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* One geometry for every injected action, including the manual-launch fallback. */
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    gap: 6px;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 8px;
+    background: var(--home-card-action-bg, #5865f2);
+    color: var(--home-card-action-ink, #fff);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    font-family: inherit;
+    white-space: nowrap;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:hover:not(:disabled) { background: var(--home-card-action-hover, #4752c4); }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:disabled {
+    /* Match the Orion Dynamic Island: preserve semantic ink, soften fill and border. */
+    color: var(--home-card-action-disabled-ink, var(--home-card-action-ink, #fff));
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    border-color: color-mix(in srgb, currentColor 48%, transparent);
+    opacity: .5;
+    cursor: not-allowed;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-open-quest { flex: 1 1 0; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control,
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore { flex: 0 0 44px; width: 44px; min-width: 44px; max-width: 44px; padding: 0; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-start,
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-resume { --home-card-action-bg: #23613e; --home-card-action-hover: #2b714b; --home-card-action-ink: #a0f6b8; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore { --home-card-action-bg: #743759; --home-card-action-hover: #854568; --home-card-action-ink: #ffd0e9; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-pause { --home-card-action-bg: #f0b232; --home-card-action-hover: #e5aa30; --home-card-action-ink: #3e3522; --home-card-action-disabled-ink: #ffd475; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions svg { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore-glyph,
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-open-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.quest-ui-home-preview-feature-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 0 auto;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #f7d34d;
+    color: #362700;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}

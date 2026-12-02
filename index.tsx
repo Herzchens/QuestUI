@@ -18,6 +18,7 @@ import { startAccountAppearance, stopAccountAppearance, getAccountAppearance } f
 import { startDashboardThemes, stopDashboardThemes, themeSDK } from "./src/themes/runtime";
 import settings from "./src/plugin/settings";
 import { renderQuestHomeSlot, renderQuestHomeLayout } from "./src/questHome/Slot";
+import { questHomeTileProps } from "./src/questHome/tile";
 import { updateCheckHoursFromStep } from "./src/updates/logic";
 import { startUpdateChecks, stopUpdateChecks } from "./src/updates/runtime";
 
@@ -75,6 +76,7 @@ export default definePlugin({
 
     renderQuestHomeSlot,
     renderQuestHomeLayout,
+    questHomeTileProps,
 
     patches: [
         {
@@ -96,6 +98,13 @@ export default definePlugin({
             replacement: {
                 match: /(\{sections:[\w$]+,isFetchingCurrentQuests:[\w$]+,getSectionIdentifierForTargetedQuest:[\w$]+\}=([\w$]+)\((?:[\w$]+)?\)[\s\S]*?)\(0,[\w$]+\.jsxs\)\(([\w$]+),(\{backdrop:[\s\S]{0,250}?header:\(0,[\w$]+\.jsx\)\([\w$]+,\{selectedTab:[\s\S]{0,2400}?children:\[)(?=([\w$]+)&&null!=([\w$]+)&&\(0,[\w$]+\.jsx\)\(([\w$]+),\{matchingQuestIds:\6\}\),([\w$]+)===([\w$]+\.[\w$]+)\.CLAIMED\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):\8===\9\.PREVIEW_TOOL\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):([\w$]+)\?(?:(?=\(0,[\w$]+\.jsx\)\([^,]{1,100},\{waitForInitialFetch:([\w$]+),)|))/,
                 replace: "$1$self.renderQuestHomeLayout($3,$4$self.renderQuestHomeSlot({allTab:$8===$9.ALL,allTabId:$9.ALL,claimedTabId:$9.CLAIMED,searchActive:$5,matchingQuestIds:$6,useNativeSections:()=>$2($11),NativeResults:$7}),"
+            }
+        },
+        {
+            find: "questNameHeadingId",
+            replacement: {
+                match: /className:([\w$]+\(\)\([\w$]+\.[\w$]+,[\w$]+,[^\n]{1,40}?\))(?=,onMouseEnter:)/,
+                replace: "...$self.questHomeTileProps($1,arguments[0].quest)"
             }
         },
 

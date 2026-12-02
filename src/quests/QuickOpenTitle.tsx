@@ -25,6 +25,7 @@ const useNativeQuestActivity = findByCodeLazy("launchInGameActivity:", "applicat
 interface TitleProps {
     quest: NormalizedQuest;
     closePopout?: () => void;
+    actionLabel?: string;
 }
 
 function PlainTitle({ quest }: TitleProps) {
@@ -40,7 +41,7 @@ function unavailable(text: string): void {
     showToast({ text, variant: "critical" });
 }
 
-function NativeOpenButton({ quest, kind, closePopout, launch }: TitleProps & {
+function NativeOpenButton({ quest, kind, closePopout, launch, actionLabel }: TitleProps & {
     kind: QuestQuickOpenKind;
     launch: (current: NormalizedQuest) => void | Promise<void>;
 }) {
@@ -93,7 +94,7 @@ function NativeOpenButton({ quest, kind, closePopout, launch }: TitleProps & {
             title={kind === "video" ? `Watch ${quest.name}` : `Launch ${quest.name}`}
             onClick={() => { void open(); }}
         >
-            <strong className="quest-ui-card-title">{quest.name}</strong>
+            <strong className="quest-ui-card-title">{actionLabel ?? quest.name}</strong>
             <svg className="quest-ui-card-open-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14 3h7v7M21 3 10 14" />
                 <path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6" />
@@ -121,7 +122,7 @@ function ActivityTitle(props: TitleProps) {
 // Separate component keeps native React hook ordering stable and isolates
 // a missing/changed Discord export from the rest of the Dashboard.
 const SafeActivityTitle = ErrorBoundary.wrap(ActivityTitle, {
-    fallback: ({ wrappedProps }) => <PlainTitle quest={wrappedProps.quest} />
+    fallback: ({ wrappedProps }) => wrappedProps.actionLabel ? null : <PlainTitle quest={wrappedProps.quest} />
 });
 
 export function QuestQuickOpenTitle(props: TitleProps) {
@@ -129,4 +130,13 @@ export function QuestQuickOpenTitle(props: TitleProps) {
     if (kind === "video") return <VideoTitle {...props} />;
     if (kind === "activity") return <SafeActivityTitle {...props} />;
     return <PlainTitle {...props} />;
+}
+
+// Same verified native launchers, without the Dashboard title presentation.
+export function QuestQuickOpenAction({ quest }: { quest: NormalizedQuest; }) {
+    if (quest.status !== "in-progress") return null;
+    const kind = questQuickOpenTarget(quest.id, quest.primaryTask?.key);
+    if (kind === "video") return <VideoTitle quest={quest} actionLabel="Watch Video" />;
+    if (kind === "activity") return <SafeActivityTitle quest={quest} actionLabel="Launch Activity" />;
+    return null;
 }

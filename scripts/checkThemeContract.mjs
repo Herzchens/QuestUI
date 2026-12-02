@@ -371,7 +371,15 @@ function hasCustomPropertySelfReference(declaration) {
     ).test(declaration.value);
 }
 
-function collectTokenGraph(cssFiles, sourceFiles) {
+// Canvas and shader renderers may consume a CSS token without a CSS var().
+ // Count literal computed-style reads only in the owning theme's source tree.
+ // Dynamic prefixes and unrelated themes cannot hide dead or undefined tokens.
+function themeComputedTokenReads(source, file, theme) {
+    if (!file.startsWith("src/themes/" + theme + "/")) return [];
+    return [...source.matchAll(/\.getPropertyValue\(\s*["'`](--quest-ui-[A-Za-z0-9_-]+)["'`]\s*\)/g)];
+}
+
+function collectTokenGraph(cssFiles, sourceFiles, theme) {
     const definitions = new Map();
     const uses = new Map();
     const edges = new Map();
@@ -415,6 +423,9 @@ function collectTokenGraph(cssFiles, sourceFiles) {
         const objectDefinition = /["'`](--quest-ui-[A-Za-z0-9_-]+)["'`]\s*:/g;
         while ((match = objectDefinition.exec(source))) {
             push(definitions, match[1], { file: relative(file), line: lineAt(source, match.index) });
+        }
+        for (const read of themeComputedTokenReads(source, relative(file), theme)) {
+            push(uses, read[1], { file: relative(file), line: lineAt(source, read.index) });
         }
         const setPropertyDefinition = /setProperty\(\s*["'`](--quest-ui-[A-Za-z0-9_-]+)["'`]/g;
         while ((match = setPropertyDefinition.exec(source))) {
@@ -465,6 +476,143 @@ function customPropertyCycles(edges) {
     return cycles;
 }
 
+// Quest Home currently uses Discord-native colors, not any Dashboard theme.
+// A single dedicated neutral stylesheet may address descendants of its owned
+// root only. No global selectors, sibling escape, nested at-rules or imports.
+const nativeHomeStyle = "src/questHome/home.css";
+const nativeHomeOwner = "src/questHome/Slot.tsx";
+function nativeHomeStyleFailures(source) {
+    const failures = [];
+    if (/@/.test(maskCssComments(source).replace(/@container\s*\(max-width:\s*1050px\)|@media\s*\(prefers-reduced-motion:\s*reduce\)/g, ""))) failures.push("native Quest Home CSS cannot contain unowned at-rules");
+    if (/\burl\s*\(/i.test(maskCssComments(source))) failures.push("native Quest Home CSS cannot load resources");
+    const ownedLayout = new Set([
+        ".quest-ui-home-enhanced .quest-ui-home-catalogue-sections",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"])",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"]) > .quest-ui-home-native-primary-action",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"] .quest-ui-card-actions",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-start",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-resume",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-action-row > .quest-ui-home-native-primary-action:is(button, a, [role=\"button\"])",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-primary-action [role=\"button\"]",
+        // Exact Quest Home-owned action portal, visibility and badge selectors.
+        // Keep the explicit list: do not allow arbitrary descendants or sibling escapes.
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"ignored\"]) .quest-ui-home-tile-ignored",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"ignored\"]) .quest-ui-home-tile:has(.quest-ui-home-card-actions[data-questui-home-ignored=\"true\"])",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"available\"] .quest-ui-card-action-enroll) > .quest-ui-home-native-primary-action",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"claimable\"] .quest-ui-card-action-claim) > .quest-ui-home-native-primary-action",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions-host",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > .quest-ui-home-native-primary-action",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > .quest-ui-home-card-actions-host",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution[data-state=\"started\"]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-execution-time",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions-host:not(:has(button))",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action) > .quest-ui-home-card-actions-host:has(.quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"])",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-actions",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions:not(:has(button))",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:hover:not(:disabled)",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:disabled",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions button:focus-visible",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-open-quest",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-orion-control.is-pause",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions svg",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore-glyph",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-open-icon",
+        ".quest-ui-home-preview-feature-badge",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-secondary-action",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-action-row",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-primary-action",
+        ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-primary-action button",
+        ".quest-ui-home-enhanced[data-questui-home-density=\"comfortable\"] .quest-ui-home-density-grid-native",
+        ".quest-ui-home-enhanced[data-questui-home-hide-nitro=\"true\"]:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-nitro-upsell",
+        ".quest-ui-home-enhanced[data-questui-home-less-clutter=\"true\"]:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-overflow-menu",
+        ".quest-ui-home-enhanced .quest-ui-home-density-grid-native",
+        ".quest-ui-home-enhanced .quest-ui-home-density-grid-native > .quest-ui-home-tile",
+        ".quest-ui-home-enhanced[data-questui-home-task-badge=\"false\"] .quest-ui-home-tile-task-chip",
+        ".quest-ui-home-enhanced[data-questui-home-orion-badge=\"false\"] .quest-ui-home-tile-orion-chip",
+        ".quest-ui-home-slot .quest-ui-home-settings-body::-webkit-scrollbar",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-carousel-nav button",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview:disabled",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview-selected",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview-name",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-switch",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-preset-grid",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-preset-grid button",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-footer",
+        ".quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-settings-footer button",
+        ".quest-ui-home-slot .quest-ui-home-settings-accordion summary::-webkit-details-marker",
+        ".quest-ui-home-slot .quest-ui-home-settings-accordion summary svg",
+        ".quest-ui-home-slot .quest-ui-home-settings-accordion .quest-ui-home-accordion-chevron",
+        ".quest-ui-home-slot .quest-ui-home-settings-accordion[open] .quest-ui-home-accordion-chevron",
+        ".quest-ui-home-slot .quest-ui-home-switch-input:disabled",
+        ".quest-ui-home-slot .quest-ui-home-settings-switch-unavailable",
+        ".quest-ui-home-enhanced:not([data-questui-home-card-tint=\"false\"])[data-questui-home-status=\"all\"] .quest-ui-home-tile-claimed",
+        ".quest-ui-home-enhanced:not([data-questui-home-card-tint=\"false\"])[data-questui-home-status=\"all\"] .quest-ui-home-tile-claimed > div:not(.quest-ui-home-tile-chips)",
+        ".quest-ui-home-enhanced[data-questui-home-density=\"compact\"] .quest-ui-home-density-grid-native",
+        ".quest-ui-home-enhanced[data-questui-home-density=\"large\"] .quest-ui-home-density-grid-native",
+        ".quest-ui-home-slot .quest-ui-home-switch-input::before",
+        ".quest-ui-home-slot .quest-ui-home-switch-input:checked",
+        ".quest-ui-home-slot .quest-ui-home-switch-input:checked::before",
+        ".quest-ui-home-header-island.quest-ui-home-header-single",
+        ".quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-header-item",
+        ".quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-quick-toggle",
+        ".quest-ui-home-header-island.quest-ui-home-header-single .quest-ui-home-quick-toggle svg",
+        ".quest-ui-home-enhanced:not([data-questui-home-card-tint=\"false\"]) .quest-ui-home-tile:not(.quest-ui-home-tile-claimed) > div:not(.quest-ui-home-tile-chips)",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-chips",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-chip",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state=\"started\"]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state=\"waiting\"]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state=\"paused\"]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[data-state=\"stopped\"]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-orion-chip[hidden]",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-tile-featured-replaced",
+        ".quest-ui-home-enhanced .quest-ui-home-native-tools",
+        ".quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool",
+        ".quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool:hover",
+        ".quest-ui-home-enhanced .quest-ui-home-native-tools .quest-ui-home-native-tool span",
+        ".quest-ui-home-host",
+        ".quest-ui-home-host .quest-ui-home-native-layout",
+        ".quest-ui-home-host .quest-ui-home-native-layout > *",
+        ".quest-ui-home-host .quest-ui-home-drawer-open",
+        ".quest-ui-home-host .quest-ui-home-drawer-host",
+        ".quest-ui-home-drawer-host .quest-ui-home-settings",
+        ".quest-ui-home-hero",
+        ".quest-ui-home-quick-toggle",
+        ".quest-ui-home-quick-toggle:hover",
+        ".quest-ui-home-quick-toggle:focus-visible",
+        ".quest-ui-home-quick-toggle:disabled",
+        ".quest-ui-home-quick-toggle svg",
+        ".quest-ui-home-enhanced:not([data-questui-home-card-tint=\"false\"]) .quest-ui-home-tile:not(.quest-ui-home-tile-claimed)",
+        ".quest-ui-home-slot.quest-ui-home-empty",
+        ".quest-ui-home-slot.quest-ui-home-empty strong",
+        ".quest-ui-home-slot.quest-ui-home-empty span",
+        ".quest-ui-home-enhanced .quest-ui-home-tile-available",
+        ".quest-ui-home-enhanced .quest-ui-home-tile-in-progress",
+        ".quest-ui-home-enhanced .quest-ui-home-tile-claimable",
+        ".quest-ui-home-enhanced .quest-ui-home-tile-ignored",
+        ".quest-ui-home-enhanced .quest-ui-home-tile-expired"
+    ]);
+    for (const rule of parseCssRules(source)) {
+        for (const arm of splitSelectorList(rule.selector)) {
+            if (/\\.quest-ui-home-tile(?:\\s|:|$)/.test(arm) && rule.declarations.some(({property}) => /^(?:contain|contain-intrinsic-size|content-visibility|will-change|isolation|transform|translate|scale|animation(?:-.+)?|transition(?:-.+)?)$/.test(property)))
+                failures.push("native Quest tile must retain Discord render ownership: " + arm);
+
+            const gauge = /^\.quest-ui-home-slot \.quest-ui-graphics-trigger\[data-graphics-index="(?:0|1|2|4|light)"\] \.quest-ui-graphics-needle$/.test(arm);
+            const headerIsland = /^\.quest-ui-home-header-island(?:\s+(?:\.[a-z][a-z0-9-]*|[a-z][a-z0-9-]*)(?::(?:disabled|focus-visible|focus|hover|focus-within))?)*$/.test(arm);
+            const statusFilter = /^\.quest-ui-home-enhanced\[data-questui-home-status="(available|in-progress|claimable|ignored)"\] \.quest-ui-home-tile:not\(\.quest-ui-home-tile-\1\)$/.test(arm);
+            if (!ownedLayout.has(arm) && !gauge && !headerIsland && !statusFilter && !/^(?:\.theme-light )?\.quest-ui-home-slot(?:\s+(?:\.[a-z][a-z0-9-]*|[a-z][a-z0-9-]*)(?::(?:disabled|focus-visible|focus|hover|focus-within))?)*$/.test(arm)) {
+                failures.push("unscoped native Quest Home selector: " + arm);
+            }
+        }
+    }
+    return failures;
+}
+
 function validateRepository() {
     const cssFiles = walk(srcRoot, file => file.endsWith(".css"));
     const sourceFiles = [
@@ -478,7 +626,9 @@ function validateRepository() {
         const source = fs.readFileSync(file, "utf8");
         const rel = relative(file);
 
-        if (!/^src\/themes\/[^/]+\/.+\.css$/.test(rel)) {
+        if (rel === nativeHomeStyle) {
+            for (const failure of nativeHomeStyleFailures(source)) failures.push(rel + ": " + failure);
+        } else if (!/^src\/themes\/[^/]+\/.+\.css$/.test(rel)) {
             failures.push(`${rel}: stylesheet must belong to a self-contained theme folder`);
         }
 
@@ -534,6 +684,10 @@ function validateRepository() {
     const registered = [...registrySource.matchAll(/from\s+["'](\.\/[^"']+\.css)\?managed["']/g)]
         .map(match => path.resolve(path.dirname(registryPath), match[1]));
     for (const file of cssFiles) {
+        if (relative(file) === nativeHomeStyle) {
+            if (registered.includes(file)) failures.push(nativeHomeStyle + ": native surface must not be registered as a Dashboard theme");
+            continue;
+        }
         if (registered.filter(candidate => candidate === file).length !== 1) {
             failures.push(relative(file) + ": theme stylesheet must have exactly one managed registry import");
         }
@@ -541,12 +695,17 @@ function validateRepository() {
     for (const file of registered) {
         if (!cssFiles.includes(file)) failures.push(relative(file) + ": registry imports an unknown stylesheet");
     }
+    let nativeImports = 0;
     for (const file of sourceFiles) {
         if (file === registryPath) continue;
         const source = stripJsComments(fs.readFileSync(file, "utf8"));
-        if (/\bimport\s+(?:[^;\n]+?\s+from\s+)?["'][^"']*\.css(?:\?managed)?["']/.test(source)) {
-            failures.push(relative(file) + ": component-owned CSS import; register the complete theme instead");
+        for (const match of source.matchAll(/\bimport\s+(?:[^;\n]+?\s+from\s+)?["']([^"']*\.css(?:\?managed)?)["']/g)) {
+            if (relative(file) === nativeHomeOwner && match[1] === "./home.css") nativeImports++;
+            else failures.push(relative(file) + ": component-owned CSS import; register the complete theme instead");
         }
+    }
+    if (nativeImports !== 1 || !cssFiles.some(file => relative(file) === nativeHomeStyle)) {
+        failures.push(nativeHomeStyle + ": expected exactly one native surface import");
     }
 
     // Validate each theme independently: a token from another theme cannot hide a missing definition.
@@ -565,7 +724,7 @@ function validateRepository() {
             const locations = [...hit.locations].map(([file, line]) => `${file}:${line}`).join(", ");
             failures.push(`${theme}: cross-file declaration ownership for ${hit.property} in ${hit.selector} [${hit.context || "top-level"}]: ${locations}`);
         }
-        const { definitions, uses, edges } = collectTokenGraph(files, sourceFiles);
+        const { definitions, uses, edges } = collectTokenGraph(files, sourceFiles, theme);
         tokenCount += definitions.size;
         for (const cycle of customPropertyCycles(edges)) {
             if (cycle.length <= 2) continue;
@@ -595,6 +754,16 @@ function validateRepository() {
 }
 
 function selfTest() {
+    const computed = 'style.getPropertyValue("--quest-ui-sakura-test").trim(); style.getPropertyValue("--quest-ui-sakura-" + id);';
+    if (themeComputedTokenReads(computed, "src/themes/sakura/ultra/environment.ts", "sakura").map(m => m[1]).join(",") !== "--quest-ui-sakura-test")
+        throw new Error("self-test: literal theme-local computed token reads must be recognized");
+    if (themeComputedTokenReads(computed, "src/themes/sakura/ultra/environment.ts", "default").length)
+        throw new Error("self-test: computed tokens must not escape the owning theme");
+    if (nativeHomeStyleFailures(".quest-ui-home-slot { color: red; } .theme-light .quest-ui-home-slot { color: blue; } .quest-ui-home-slot button:disabled { opacity: .5; }").length) throw Error("self-test: scoped native Home style rejected");
+    if (nativeHomeStyleFailures('.quest-ui-home-header-island .quest-ui-home-header-item:hover .quest-ui-home-header-reveal { opacity: 1; } .quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-available) { display: none; }').length) throw Error("self-test: scoped native Home controls rejected");
+    for (const source of ['.quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-claimable) { display: none; }', ".quest-ui-home-slot button, body { color: red; }", ".quest-ui-home-slot + div { color: red; }", ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions + body { color: red; }", ".quest-ui-home-preview-feature-badge + div { color: red; }", "@import \"outside.css\";", ".quest-ui-home-slot button { background: url(test); }"]) {
+        if (!nativeHomeStyleFailures(source).length) throw Error("self-test: native Home style escape accepted");
+    }
     const shadowed = ".x { width: 10px; }\n.x { width: 12px; }";
     if (shadowedDeclarations(shadowed).length !== 1) throw new Error("self-test: later identical selector must shadow earlier declaration");
 
