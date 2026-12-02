@@ -1,3 +1,4 @@
+import { createProblemScanScheduler } from "../../src/notifications/problemScanScheduler";
 import { createSharedRefresh } from "../../src/notifications/sharedRefresh";
 import assert from "node:assert/strict";
 import { createLatestTask } from "../../src/plugin/latestTask";
@@ -177,3 +178,59 @@ async function testDisposedSharedInitialization() {
     assert.equal(queries, 0);
 }
 void testDisposedSharedInitialization().catch(error => { console.error(error); process.exitCode = 1; });
+
+function testProblemScanScheduling() {
+    let now = 0, nextId = 0;
+    const timers = new Map<number, { at: number; run: () => void; }>();
+    const scans: number[] = [];
+    const scheduler = createProblemScanScheduler(
+        () => scans.push(now),
+        (run, delay) => { const id = ++nextId; timers.set(id, { at: now + delay, run }); return id; },
+        id => { timers.delete(id); },
+        200, 1200
+    );
+    function advance(to: number) {
+        for (;;) {
+            const next = [...timers.entries()].filter(([, task]) => task.at <= to).sort((a, b) => a[1].at - b[1].at)[0];
+            if (!next) break;
+            const [id, task] = next;
+            now = task.at;
+            timers.delete(id);
+            task.run();
+        }
+        now = to;
+    }
+    // An isolated event gets an early scan and one settled scan.
+    scheduler.request();
+    advance(199);
+    assert.deepEqual(scans, []);
+    advance(200);
+    assert.deepEqual(scans, [200]);
+    advance(1200);
+    assert.deepEqual(scans, [200, 1200]);
+    assert.equal(timers.size, 0);
+    // Continuous changes must not starve either scan or introduce a hot poll.
+    for (let at = 2000; at <= 5500; at += 50) {
+        advance(at);
+        scheduler.request();
+        assert.ok(timers.size <= 2);
+    }
+    assert.deepEqual(scans, [200, 1200, 2200, 3200, 4400]);
+    advance(8000);
+    assert.deepEqual(scans, [200, 1200, 2200, 3200, 4400, 5600, 6800]);
+    assert.equal(timers.size, 0);
+    // A cancelled owner cannot publish, even if the host delivers a late timer.
+    scheduler.request();
+    const stale = [...timers.values()].map(task => task.run);
+    scheduler.cancel();
+    scheduler.request();
+    stale.forEach(run => run());
+    assert.equal(timers.size, 2);
+    assert.equal(scans.length, 7);
+    scheduler.cancel();
+    advance(10000);
+    assert.equal(timers.size, 0);
+    assert.equal(scans.length, 7);
+}
+testProblemScanScheduling();
+console.log("Notification scan starvation regression - PASS");

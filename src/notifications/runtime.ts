@@ -20,6 +20,7 @@ import {
 import settings from "../plugin/settings";
 import { QuestsStore } from "../plugin/stores";
 import { createLatestTask } from "../plugin/latestTask";
+import { createProblemScanScheduler } from "./problemScanScheduler";
 import { captureAccountSession, isCurrentAccountSession } from "../plugin/accountSession";
 
 const PROBLEM_QUERY_LIMIT = 100;
@@ -43,8 +44,13 @@ let problemAccountId: string | null = null;
 let problemBaselineReady = false;
 let problemScanGeneration = 0;
 const problemScans = createLatestTask();
-let problemScanTimer: ReturnType<typeof setTimeout> | null = null;
-let problemRecheckTimer: ReturnType<typeof setTimeout> | null = null;
+const problemScanScheduler = createProblemScanScheduler(
+    () => enqueueProblemScan(problemScanGeneration),
+    (callback, delay) => setTimeout(callback, delay),
+    handle => clearTimeout(handle),
+    PROBLEM_SCAN_DELAY_MS,
+    PROBLEM_RECHECK_DELAY_MS
+);
 let seenProblemEventIds = new Set<string>();
 const recentProblemKeys = new Map<string, number>();
 
@@ -246,7 +252,8 @@ async function scanProblemEvents(generation: number): Promise<void> {
             sort: "newest",
             limit: PROBLEM_QUERY_LIMIT,
             accountId,
-            includeLegacy: false
+            includeLegacy: false,
+            notificationFilter: "problem"
         });
         events = result.events;
     } catch {
@@ -275,26 +282,11 @@ function enqueueProblemScan(generation: number): void {
 }
 
 function clearProblemScanTimers(): void {
-    if (problemScanTimer != null) clearTimeout(problemScanTimer);
-    if (problemRecheckTimer != null) clearTimeout(problemRecheckTimer);
-    problemScanTimer = null;
-    problemRecheckTimer = null;
+    problemScanScheduler.cancel();
 }
 
 function scheduleProblemScan(): void {
-    if (!notificationsStarted) return;
-    const generation = problemScanGeneration;
-    clearProblemScanTimers();
-
-    problemScanTimer = setTimeout(() => {
-        problemScanTimer = null;
-        enqueueProblemScan(generation);
-    }, PROBLEM_SCAN_DELAY_MS);
-
-    problemRecheckTimer = setTimeout(() => {
-        problemRecheckTimer = null;
-        enqueueProblemScan(generation);
-    }, PROBLEM_RECHECK_DELAY_MS);
+    if (notificationsStarted) problemScanScheduler.request();
 }
 
 function onAccountChanged(): void {
