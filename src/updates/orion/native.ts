@@ -1,4 +1,6 @@
 import type { IpcMainInvokeEvent } from "electron";
+import type { OfficialPreflightExpectation } from "../preflight";
+import { queueOfficialInspection, withManagedProgress } from "../progressNative";
 import { execFile as execFileCallback } from "child_process";
 import { join } from "path";
 import { promisify } from "util";
@@ -46,15 +48,21 @@ const updater = createOrionUpdateEngine({
     buildCommand: BUILD_COMMAND
 });
 
-export async function inspectOrionCheckout(_: IpcMainInvokeEvent): Promise<OrionUpdateResult> {
-    return updater.inspectCheckout();
+export async function inspectOrionCheckout(event: IpcMainInvokeEvent, target?: string, installed?: string, progressId?: string): Promise<OrionUpdateResult> {
+    const owner = event.sender.id;
+    return queueOfficialInspection<OrionUpdateResult>(
+        ()=>withManagedProgress(owner,progressId,reporter=>updater.inspectCheckout(target, installed, reporter)),
+        ()=>({ok:false,status:"busy",message:"Preflight queue is busy. Recheck after the current inspection completes."})
+    );
 }
 
 export async function updateOrionRelease(
-    _: IpcMainInvokeEvent,
+    event: IpcMainInvokeEvent,
     runningVersionInput: string,
     targetVersionInput: string,
-    decision?: OrionUpdateDecisionRequest
+    decision?: OrionUpdateDecisionRequest,
+    expected?: OfficialPreflightExpectation,
+    progressId?: string
 ): Promise<OrionUpdateResult> {
-    return updater.updateRelease(runningVersionInput, targetVersionInput, decision);
+    return withManagedProgress(event.sender.id,progressId,reporter=>updater.updateRelease(runningVersionInput, targetVersionInput, decision, expected,reporter));
 }

@@ -7,7 +7,10 @@ import { promisify } from "util";
 
 import { compareSemver, parseSemver } from "../logic";
 import { tryAcquireVencordUpdate } from "../transactionLock";
-import { assertManagedCheckoutRoot, assertNoIgnoredTargetCollision, assertRegularRuntimeTree } from "../checkoutSafety";
+import { assertSafeGitExecutionEnvironment, assertIdleManagedCheckout, assertManagedCheckoutRoot, assertNoIgnoredTargetCollision, assertRegularRuntimeTree } from "../checkoutSafety";
+import { matchesOfficialExpectation, preflightCheck, type OfficialPreflight, type OfficialPreflightExpectation, type PreflightCheck, type UpdateProgressReporter } from "../preflight";
+import { inspectBuildHost, inspectRecoveryReadiness } from "../preflightProbes";
+import { settleInspectionProbes } from "../serialTaskQueue";
 
 export type OrionUpdateStatus =
     | "ready"
@@ -63,6 +66,7 @@ export interface OrionUpdateResult {
     method?: string;
     trace?: readonly string[];
     decision?: OrionUpdateDecisionContext;
+    preflight?: OfficialPreflight;
 }
 
 export interface OrionUpdateEngineConfig {
@@ -97,6 +101,7 @@ interface OrionUpdateOperation {
     trace: string[];
     distSnapshot: VencordDistSnapshot | null;
     preserveDistSnapshot: boolean;
+    reporter?: UpdateProgressReporter;
 }
 
 interface PreparedOrionCheckout {
@@ -181,6 +186,7 @@ async function run(
     args: string[],
     cwd: string
 ): Promise<{ stdout: string; stderr: string; }> {
+    if(command==="git")assertSafeGitExecutionEnvironment();
     const result = await execFile(command, args, {
         cwd,
         env: { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" },
@@ -300,11 +306,12 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
     }
 
     async function captureRuntimeSnapshot(operation: OrionUpdateOperation, runningVersion: string, targetVersion: string, currentHead: string, targetCommit: string, method: string): Promise<OrionUpdateStep<VencordDistSnapshot>> {
+        operation.reporter?.complete("prepare");operation.reporter?.phase("snapshot");
         operation.phase = "snapshot";
         operation.trace.push("Snapshot: preserve the current verified Vencord dist before checkout mutation");
         try {
             const snapshot = await snapshotVencordDist();
-            operation.distSnapshot = snapshot;
+            operation.distSnapshot = snapshot;operation.reporter?.complete("snapshot");
             operation.trace.push("Snapshot: current Vencord dist preserved successfully");
             return { blocked: null, value: snapshot };
         } catch (error) {
@@ -483,6 +490,8 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         expectedBranch: string,
         requireClean = true
     ): Promise<boolean> {
+        try { await assertIdleManagedCheckout((...args)=>gitText(checkout,...args)); }
+        catch { return false; }
         const branch = await currentBranch(checkout);
         const head = await gitText(checkout, "rev-parse", "HEAD");
         if (branch !== expectedBranch || head !== expectedHead) return false;
@@ -503,17 +512,21 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         const trace = operation.trace;
         const distSnapshot = operation.distSnapshot;
         let phase: OrionUpdatePhase = "build";
+        operation.reporter?.complete("checkout");operation.reporter?.phase("build");
         const buildCommand = config.buildCommand ?? "Vencord build command";
         trace.push("Build: " + buildCommand);
 
+        let built=false;
         try {
             await config.buildVencord();
+            built=true;operation.reporter?.complete("build");operation.reporter?.phase("postflight");
             await verifyVencordRuntimeDist(join(config.vencordSrcDir, "dist"));
             trace.push("Build: completed successfully");
         } catch (buildError) {
             const buildDiagnostic = diagnosticText(buildError);
             trace.push("Build: failed");
-            phase = "rollback";
+            operation.reporter?.fail(built?"postflight":"build");
+            phase = "rollback";operation.reporter?.phase("rollback-source");
 
             if (!await checkoutStillMatches(checkout, targetCommit, "main")) {
                 trace.push("Rollback: refused because the checkout changed after the failed build");
@@ -540,8 +553,10 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
                 await assertNoIgnoredTargetCollision(async (...args) => (await git(checkout, ...args)).stdout, currentHead);
                 if (!await checkoutStillMatches(checkout, targetCommit, "main")) throw new Error("Checkout changed during rollback validation.");
                 await git(checkout, "reset", "--hard", currentHead);
+                if (!await checkoutStillMatches(checkout,currentHead,"main")) throw Error("Restored checkout does not match the original commit.");
+                operation.reporter?.complete("rollback-source");operation.reporter?.phase("rollback-runtime");
                 trace.push("Rollback dist: restore the pre-update Vencord runtime snapshot");
-                await restoreVencordDist(distSnapshot);
+                await restoreVencordDist(distSnapshot);operation.reporter?.complete("rollback-runtime");
                 trace.push("Rollback dist: previous runtime restored successfully; no rebuild required");
             } catch (rollbackError) {
                 trace.push("Rollback: failed");
@@ -579,22 +594,27 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
             };
         }
 
-        if (!await checkoutStillMatches(checkout, targetCommit, "main")) {
+        if (!await checkoutStillMatches(checkout, targetCommit, "main").catch(() => false)) {
             trace.push("Post-build validation: checkout no longer matches the selected target");
+            operation.reporter?.fail("postflight");
+            operation.preserveDistSnapshot = distSnapshot != null;
             return {
                 ok: false,
-                status: "failed",
-                phase,
+                status: "rollback-failed",
+                phase: "rollback",
                 method,
                 trace: [...trace],
-                message: "The Vencord build completed, but the OrionQuests checkout changed during the build. No further automatic reset was attempted.",
+                message: "The Vencord build completed, but the OrionQuests checkout changed during the build. Automatic reset was refused to preserve local work. Do not restart until the installation is repaired."
+                    + (distSnapshot ? " A recovery snapshot was retained in the system temp directory." : ""),
                 fromVersion: runningVersion,
                 toVersion: targetVersion,
                 fromCommit: currentHead,
-                toCommit: targetCommit
+                toCommit: targetCommit,
+                diagnostic: distSnapshot ? "Recovery snapshot retained in system temp: " + distSnapshot.dist : undefined
             };
         }
 
+        operation.reporter?.complete("postflight");operation.reporter?.phase("finalize");
         trace.push("Post-build validation: main is clean at " + shortCommit(targetCommit));
         return {
             ok: true,
@@ -616,7 +636,8 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         targetVersion: string,
         tagRef: string,
         currentHead: string,
-        runningVersion: string
+        runningVersion: string,
+        mainRef = "refs/remotes/origin/main"
     ): Promise<{ blocked: OrionUpdateResult | null; targetCommit: string; remoteMain: string; }> {
         const targetCommit = await gitText(checkout, "rev-parse", tagRef + "^{}");
         const targetType = await gitText(checkout, "cat-file", "-t", targetCommit);
@@ -637,7 +658,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
             };
         }
 
-        const remoteMain = await gitText(checkout, "rev-parse", "refs/remotes/origin/main");
+        const remoteMain = await gitText(checkout, "rev-parse", mainRef);
         const targetSource = (await git(checkout, "show", targetCommit + ":index.tsx")).stdout;
         if (sourceVersion(targetSource) !== targetVersion) {
             return {
@@ -893,6 +914,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         await assertNoIgnoredTargetCollision(async (...args) => (await git(checkout, ...args)).stdout, pending.targetCommit);
         const stale = await finalDiscardGuard(checkout, pending, runningVersion, targetVersion, trace);
         if (stale) return stale;
+        operation.reporter?.phase("checkout");
         operation.phase = "checkout";
         trace.push("Checkout: git reset --hard " + shortCommit(pending.targetCommit));
         await git(checkout, "reset", "--hard", pending.targetCommit);
@@ -1008,6 +1030,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         operation.checkout = checkout;
         trace.push("Preflight: found exactly one managed OrionQuests Git checkout with the official origin");
 
+        await assertIdleManagedCheckout((...args)=>gitText(checkout,...args));
         if (await currentBranch(checkout) !== "main") {
             trace.push("Preflight: checkout is not on main");
             return {
@@ -1170,6 +1193,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         const snapshotStep = await captureRuntimeSnapshot(operation, runningVersion, targetVersion, currentHead, targetCommit, "fast-forward");
         if (snapshotStep.blocked) return snapshotStep.blocked;
 
+        operation.reporter?.phase("checkout");
         operation.phase = "checkout";
         trace.push("Checkout: git merge --ff-only --quiet " + shortCommit(targetCommit));
         try {
@@ -1260,6 +1284,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         const snapshotStep = await captureRuntimeSnapshot(operation, runningVersion, targetVersion, currentHead, targetCommit, "rewrite-reset");
         if (snapshotStep.blocked) return snapshotStep.blocked;
 
+        operation.reporter?.phase("checkout");
         operation.phase = "checkout";
         await assertManagedCheckoutRoot(checkout, (...args) => gitText(checkout, ...args));
         await assertNoIgnoredTargetCollision(async (...args) => (await git(checkout, ...args)).stdout, targetCommit);
@@ -1380,7 +1405,8 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
     async function runManagedUpdate(
         runningVersion: string,
         targetVersion: string,
-        operation: OrionUpdateOperation
+        operation: OrionUpdateOperation,
+        expected?: OfficialPreflightExpectation
     ): Promise<OrionUpdateResult> {
         pruneDecisions();
 
@@ -1391,6 +1417,10 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         if (targetStep.blocked) return targetStep.blocked;
 
         const prepared = targetStep.value!;
+        if(!matchesOfficialExpectation(expected,prepared.currentHead,"main",prepared.targetCommit)){
+            operation.trace.push("Preflight expired: source branch, HEAD or target SHA changed");
+            return {ok:false,status:"decision-stale",phase:"validate-target",method:"none",trace:operation.trace,message:"Preflight expired. Check for updates again before installing.",fromCommit:prepared.currentHead,toCommit:prepared.targetCommit};
+        }
         const fastForward = await tryFastForwardUpdate(prepared, runningVersion, targetVersion, operation);
         if (fastForward) return fastForward;
 
@@ -1400,39 +1430,93 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
         return createDecisionRequired(prepared, runningVersion, targetVersion, operation);
     }
 
-    async function inspectCheckout(): Promise<OrionUpdateResult> {
+    async function inspectCheckout(targetInput?: string, runningInput?: string, reporter?: UpdateProgressReporter): Promise<OrionUpdateResult> {
+        const checks: PreflightCheck[]=[];
+        let release:(()=>void)|null=null, checkout:string|undefined, branch:string|null|undefined, targetCommit:string|undefined;
+        const refs:string[]=[];
+        const add = (id: string, label: string, status: PreflightCheck["status"], detail: string) => {
+            preflightCheck(checks,id,label,status,detail);
+            reporter?.check(checks.find(check => check.id === id)!);
+        };
+        const result=(value:OrionUpdateResult):OrionUpdateResult=>({...value,preflight:{checks,branch,targetCommit}});
+        let stage="environment";
         try {
-            if (!await exists(join(config.vencordSrcDir, "package.json")) || !await exists(join(config.vencordSrcDir, "scripts", "build", "build.mjs"))) {
-                return { ok: false, status: "unsupported-install", phase: "preflight", method: "inspect", message: "OrionQuests could not locate the Vencord source tree required for a managed rebuild." };
+            if(!await exists(join(config.vencordSrcDir,"package.json"))||!await exists(join(config.vencordSrcDir,"scripts","build","build.mjs")))throw Error("Vencord source/build entry point unavailable.");
+            release=await tryAcquireVencordUpdate(config.vencordSrcDir);
+            if(!release){add("transaction","Update transaction","fail","Busy");return result({ok:false,status:"busy",message:"Another managed update is running."});}
+            add("transaction","Update transaction","pass","Available");
+            reporter?.start("checkout");
+            const [hostReady,recoveryReady,located]=await settleInspectionProbes([
+                inspectBuildHost(config.vencordSrcDir,config.buildCommand,run,add,id=>reporter?.start(id)),
+                targetInput===undefined?Promise.resolve(true):inspectRecoveryReadiness(config.vencordSrcDir,verifyVencordRuntimeDist,add,id=>reporter?.start(id)),
+                locateManagedCheckout()
+            ] as const);
+            if(!hostReady)return result({ok:false,status:"failed",message:"Build environment checks failed."});
+            if(located.blocked){add("checkout","Managed checkout","fail",located.blocked.message);return result(located.blocked);}
+            checkout=located.checkout;
+            const dir=checkout;
+            add("checkout","Managed checkout","pass","Unique checkout and official origin verified");
+            stage="index safety";reporter?.start("index");
+            await assertIdleManagedCheckout((...args)=>gitText(dir,...args));
+            add("index","Git operation / index","pass","No active operation or hidden entries");
+            branch=await currentBranch(dir);
+            add("branch","Current branch",branch==="main"?"pass":"fail",branch??"Detached HEAD");
+            const head=await gitText(dir,"rev-parse","HEAD");
+            add("head","HEAD SHA","pass",head);
+            reporter?.start("work");
+            const changes=await statusRows(dir);
+            add("work","Local work",changes.length?"warning":"pass",changes.length?changes.length+" changed or untracked entries":"Clean");
+            const version=sourceVersion(await readFile(join(dir,"index.tsx"),"utf8"));
+            if(branch!=="main")return result({ok:false,status:"custom-checkout",phase:"preflight",method:"inspect",message:"OrionQuests managed updates require the checkout to stay on main.",fromCommit:head});
+            if(!version)throw Error("Missing OrionQuests source version.");
+            add("version","Source version","pass",version);
+            if(runningInput&&version!==runningInput){add("loaded","Loaded version","fail","Restart or repair source/runtime mismatch");return result({ok:false,status:"source-mismatch",message:"Loaded OrionQuests version differs from source.",fromVersion:version});}
+            if(runningInput)add("loaded","Loaded version","pass",version);
+            add("signature","Release signature","na","Not required by Orion upstream");
+            add("tag","Local release tag","na","Orion installs a verified commit, not a local release tag");
+            if(targetInput!==undefined){
+                stage="release eligibility";
+                const target=normalizeOrionReleaseTag(targetInput);
+                if(!target||(compareSemver(target,version)??0)<=0)throw Error("Invalid or non-upgrade release target.");
+                add("upgrade","Release eligibility","pass",target);
+                stage="release target";reporter?.start("target");
+                const suffix=randomBytes(16).toString("hex");
+                const tagRef="refs/orion-update/inspect-tag-"+suffix,mainRef="refs/orion-update/inspect-main-"+suffix;
+                refs.push(tagRef,mainRef);
+                await git(dir,"fetch","--atomic","--force","--no-tags","--refmap=","--no-write-fetch-head","origin","refs/tags/"+target+":"+tagRef,"refs/heads/main:"+mainRef);
+                const validated=await validateFetchedTarget(dir,target,tagRef,head,version,mainRef);
+                if(validated.blocked){add("target","Official release target","fail",validated.blocked.message);return result(validated.blocked);}
+                targetCommit=validated.targetCommit;
+                add("target","Official release SHA","pass",targetCommit);
+                add("metadata","Release version metadata","pass",target);
+                const forward=await isAncestor(dir,head,targetCommit);
+                add("history","History / checkout strategy",forward?"pass":"warning",forward?"Forward history":"Recovery or local-work decision required");
+                stage="ignored files";reporter?.start("ignored");
+                await assertNoIgnoredTargetCollision(async(...args)=>(await git(dir,...args)).stdout,targetCommit);
+                add("ignored","Ignored-file collisions","pass","None");
+                if(!recoveryReady)return result({ok:false,status:"failed",message:"Runtime or recovery storage checks failed."});
+                stage="checkout revalidation";reporter?.start("revalidate");
+                if(await gitText(dir,"rev-parse","HEAD")!==head||await currentBranch(dir)!==branch||JSON.stringify(await statusRows(dir))!==JSON.stringify(changes))throw Error("Checkout changed during inspection.");
+                await assertIdleManagedCheckout((...args)=>gitText(dir,...args));
+                add("revalidate","Checkout revalidation","pass","Unchanged");
             }
-            const located = await locateManagedCheckout();
-            if (located.blocked) return { ...located.blocked, method: "inspect" };
-            const checkout = located.checkout;
-            if (await currentBranch(checkout) !== "main") {
-                return { ok: false, status: "custom-checkout", phase: "preflight", method: "inspect", message: "OrionQuests managed updates require the checkout to stay on main." };
-            }
-            const head = await gitText(checkout, "rev-parse", "HEAD");
-            const source = await readFile(join(checkout, "index.tsx"), "utf8");
-            const version = sourceVersion(source);
-            const changes = await statusRows(checkout);
-            return {
-                ok: true,
-                status: "ready",
-                phase: "preflight",
-                method: "inspect",
-                message: changes.length > 0 ? "OrionQuests is a managed official checkout. Local work will require Keep or Discard & update." : "OrionQuests is a managed official checkout and is ready for a safe update.",
-                ...(version ? { fromVersion: version } : {}),
-                fromCommit: head
-            };
-        } catch (error) {
-            return { ok: false, status: "failed", phase: "preflight", method: "inspect", message: "OrionQuests checkout inspection failed.", diagnostic: diagnosticText(error) };
+            return result({ok:true,status:"ready",phase:"preflight",method:"inspect",message:changes.length?"OrionQuests is a managed official checkout. Local work will require Keep or Discard & update.":"OrionQuests is a managed official checkout and is ready for a safe update.",fromVersion:version,fromCommit:head,toCommit:targetCommit});
+        } catch(error) {
+            const failureId:Record<string,string>={"environment":"environment","official history":"history","index safety":"index","release eligibility":"upgrade","SSH signature":"signature","release metadata":"metadata","target history":"target","local tag":"tag","release target":"target","ignored files":"ignored","runtime snapshot":"runtime","checkout revalidation":"revalidate"};
+            add(failureId[stage]??"failure",stage,"fail",diagnosticText(error));
+            return result({ok:false,status:"failed",phase:"preflight",method:"inspect",message:"OrionQuests preflight failed: "+stage,diagnostic:diagnosticText(error)});
+        } finally {
+            try{if(checkout)for(const ref of refs)await git(checkout,"update-ref","-d",ref).catch(()=>undefined);}
+            finally{release?.();}
         }
     }
 
     async function updateRelease(
         runningVersionInput: string,
         targetVersionInput: string,
-        decision?: OrionUpdateDecisionRequest
+        decision?: OrionUpdateDecisionRequest,
+        expected?: OfficialPreflightExpectation,
+        reporter?: UpdateProgressReporter
     ): Promise<OrionUpdateResult> {
         if (updateInFlight) {
             return {
@@ -1468,8 +1552,10 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
             phase: decision ? "decision" : "preflight",
             trace: [],
             distSnapshot: null,
-            preserveDistSnapshot: false
+            preserveDistSnapshot: false,
+            reporter
         };
+        reporter?.phase("prepare");
 
         try {
             releaseTransaction = await tryAcquireVencordUpdate(config.vencordSrcDir);
@@ -1484,7 +1570,7 @@ export function createOrionUpdateEngine(config: OrionUpdateEngineConfig) {
             if (decision !== undefined) {
                 return await resolvePendingDecision(runningVersion, targetVersion, decision, operation);
             }
-            return await runManagedUpdate(runningVersion, targetVersion, operation);
+            return await runManagedUpdate(runningVersion, targetVersion, operation, expected);
         } catch (error) {
             operation.trace.push("Failure: update stopped during phase " + operation.phase);
             return {

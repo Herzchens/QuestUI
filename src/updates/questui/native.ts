@@ -1,4 +1,6 @@
 import type { IpcMainInvokeEvent } from "electron";
+import type { OfficialPreflightExpectation } from "../preflight";
+import { queueOfficialInspection, withManagedProgress } from "../progressNative";
 import { execFile as execFileCallback } from "child_process";
 import { join } from "path";
 import { promisify } from "util";
@@ -49,14 +51,20 @@ const updater = createQuestUIUpdateEngine({
     buildCommand: BUILD_COMMAND
 });
 
-export async function inspectQuestUICheckout(_: IpcMainInvokeEvent): Promise<QuestUIUpdateResult> {
-    return updater.inspectCheckout();
+export async function inspectQuestUICheckout(event: IpcMainInvokeEvent, target?: string, installed?: string, progressId?: string): Promise<QuestUIUpdateResult> {
+    const owner = event.sender.id;
+    return queueOfficialInspection<QuestUIUpdateResult>(
+        ()=>withManagedProgress(owner,progressId,reporter=>updater.inspectCheckout(target, installed, reporter)),
+        ()=>({ok:false,status:"busy",message:"Preflight queue is busy. Recheck after the current inspection completes."})
+    );
 }
 
 export async function updateQuestUIRelease(
-    _: IpcMainInvokeEvent,
+    event: IpcMainInvokeEvent,
     installedVersionInput: string,
-    targetVersionInput: string
+    targetVersionInput: string,
+    expected?: OfficialPreflightExpectation,
+    progressId?: string
 ): Promise<QuestUIUpdateResult> {
-    return updater.updateRelease(installedVersionInput, targetVersionInput);
+    return withManagedProgress(event.sender.id,progressId,reporter=>updater.updateRelease(installedVersionInput, targetVersionInput, expected,reporter));
 }

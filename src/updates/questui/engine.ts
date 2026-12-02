@@ -1,12 +1,15 @@
 import { execFile as execFileCallback } from "child_process";
-import { cp, mkdtemp, readFile, rm, stat, writeFile } from "fs/promises";
+import { cp, mkdtemp, rm, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { promisify } from "util";
 
 import { compareSemver, parseSemver } from "../logic";
 import { tryAcquireVencordUpdate } from "../transactionLock";
-import { assertManagedCheckoutRoot, assertRegularRuntimeTree } from "../checkoutSafety";
+import { assertSafeGitExecutionEnvironment, assertIdleManagedCheckout, assertManagedCheckoutRoot, assertRegularRuntimeTree, assertNoIgnoredTargetCollision } from "../checkoutSafety";
+import { matchesOfficialExpectation, preflightCheck, type OfficialPreflight, type OfficialPreflightExpectation, type PreflightCheck, type UpdateProgressReporter } from "../preflight";
+import { inspectBuildHost, inspectRecoveryReadiness } from "../preflightProbes";
+import { settleInspectionProbes } from "../serialTaskQueue";
 
 export type QuestUIUpdateStatus =
     | "updated"
@@ -39,6 +42,7 @@ export interface QuestUIUpdateResult {
     trace?: readonly string[];
     sourceIdentity?: "official-main-history";
     officialMainCommit?: string;
+    preflight?: OfficialPreflight;
 }
 
 export interface QuestUIUpdateEngineConfig {
@@ -77,6 +81,7 @@ const VERSION_SOURCE_PATHS = ["src/plugin/version.ts", "version.ts"] as const;
 
 export function normalizeUpdaterRepoUrl(value: string): string {
     return value.trim()
+        .replace(/\\/g, "/")
         .replace(/^git@github\.com:/i, "https://github.com/")
         .replace(/^ssh:\/\/git@github\.com\//i, "https://github.com/")
         .replace(/\.git$/i, "")
@@ -129,6 +134,7 @@ async function run(
     args: string[],
     cwd: string
 ): Promise<{ stdout: string; stderr: string; }> {
+    if(command==="git")assertSafeGitExecutionEnvironment();
     const result = await execFile(command, args, {
         cwd,
         env: { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" },
@@ -251,7 +257,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
         const suffix = config.randomSuffix?.() ?? Math.random().toString(16).slice(2);
         const ref = `refs/questui-update/${purpose}-${now}-${suffix}`;
         try {
-            await git("fetch", "--force", "--no-tags", "origin", `refs/tags/${tag}:${ref}`);
+            await git("fetch", "--force", "--no-tags", "--refmap=", "--no-write-fetch-head", "origin", `refs/tags/${tag}:${ref}`);
             return await verifyFetchedTag(tag, ref, allowedSignersPath);
         } catch (error) {
             await deleteRef(ref);
@@ -264,7 +270,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
         const suffix = config.randomSuffix?.() ?? Math.random().toString(16).slice(2);
         const ref = `refs/questui-update/${purpose}-${now}-${suffix}`;
         try {
-            await git("fetch", "--force", "--no-tags", "origin", `refs/heads/main:${ref}`);
+            await git("fetch", "--force", "--no-tags", "--refmap=", "--no-write-fetch-head", "origin", `refs/heads/main:${ref}`);
             const commit = await gitText("rev-parse", `${ref}^{commit}`);
             return { ref, commit };
         } catch (error) {
@@ -331,8 +337,15 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
     }
 
     async function restoreCheckout(head: string, branch: string | null): Promise<void> {
+        if (branch && await gitText("rev-parse","--verify","refs/heads/"+branch) !== head) {
+            throw Error("Original branch moved during the update. Automatic checkout restore refused.");
+        }
         await git("switch", "--no-overwrite-ignore", "--detach", head);
         if (branch) await git("switch", "--no-overwrite-ignore", branch);
+        if (await gitText("rev-parse","HEAD") !== head || await currentBranch() !== branch
+            || await gitText("status","--porcelain","--untracked-files=all")) {
+            throw Error("Restored checkout does not match the original clean source. Automatic runtime restore refused.");
+        }
     }
 
     async function localPreflight(): Promise<QuestUIUpdateResult | null> {
@@ -384,6 +397,8 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
             };
         }
 
+        try { await assertIdleManagedCheckout(gitText); }
+        catch (error) { return { ok: false, status: "dirty", message: diagnosticText(error) }; }
         const dirty = await gitText("status", "--porcelain", "--untracked-files=all");
         if (dirty) {
             return {
@@ -396,47 +411,103 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
         return null;
     }
 
-    async function inspectCheckout(): Promise<QuestUIUpdateResult> {
-        let officialMain: FetchedMain | null = null;
+    async function inspectCheckout(targetInput?: string, installedInput?: string, reporter?: UpdateProgressReporter): Promise<QuestUIUpdateResult> {
+        const checks: PreflightCheck[] = [];
+        let officialMain: FetchedMain | null = null, tag: VerifiedTag | null = null;
+        let release: (() => void) | null = null;
+        let branch: string | null | undefined, targetCommit: string | undefined;
+        const result = (value: QuestUIUpdateResult): QuestUIUpdateResult => ({...value, preflight: {checks, branch, targetCommit}});
+        const add = (id: string, label: string, status: PreflightCheck["status"], detail: string) => {
+            preflightCheck(checks,id,label,status,detail);
+            reporter?.check(checks.find(check => check.id === id)!);
+        };
+        let stage = "environment";
         try {
-            const blocked = await localPreflight();
-            if (blocked) return blocked;
-
-            const head = await gitText("rev-parse", "HEAD");
-            officialMain = await fetchOfficialMain("inspect-main");
-            if (!await isAncestor(head, officialMain.commit)) {
-                return {
-                    ok: false,
-                    status: "diverged",
-                    message: "QuestUI HEAD is not part of the freshly fetched official main history. Automatic update was left disabled.",
-                    fromCommit: head
-                };
+            release = await tryAcquireVencordUpdate(config.vencordSrcDir);
+            if (!release) {add("transaction","Update transaction","fail","Another managed operation is running");return result({ok:false,status:"busy",message:"Another managed update is running."});}
+            add("transaction","Update transaction","pass","Available");
+            reporter?.start("checkout");
+            const [hostReady,recoveryReady,blocked]=await settleInspectionProbes([
+                inspectBuildHost(config.vencordSrcDir,config.buildCommand,run,add,id=>reporter?.start(id)),
+                targetInput===undefined?Promise.resolve(true):inspectRecoveryReadiness(config.vencordSrcDir,verifyVencordRuntimeDist,add,id=>reporter?.start(id)),
+                localPreflight()
+            ] as const);
+            if(!hostReady)return result({ok:false,status:"failed",message:"Build environment checks failed."});
+            if (blocked) {
+                add("checkout","Managed checkout","fail",blocked.message);
+                if(blocked.status==="dirty"){
+                    branch=await currentBranch();
+                    add("branch","Current branch",branch==="main"?"pass":"warning",branch??"Detached HEAD");
+                    const head=await gitText("rev-parse","HEAD");
+                    add("head","HEAD SHA","pass",head);
+                    const rows=(await git("status","--porcelain","--untracked-files=all","-z")).stdout.split("\0").filter(Boolean);
+                    add("work","Local work",rows.length?"fail":"warning",rows.length?"Local changes detected":"Index or active operation needs attention");
+                    return result({...blocked,fromCommit:head});
+                }
+                return result(blocked);
             }
-
-            const version = await versionAtCommit(head);
-            return {
-                ok: true,
-                status: "updated",
-                message: "QuestUI checkout is clean and belongs to the official main history.",
-                fromCommit: head,
-                sourceIdentity: "official-main-history",
-                officialMainCommit: officialMain.commit,
-                ...(version ? { fromVersion: version } : {})
-            };
-        } catch (error) {
-            return {
-                ok: false,
-                status: "failed",
-                message: error instanceof Error ? error.message : "QuestUI checkout inspection failed."
-            };
+            add("checkout","Managed checkout","pass","Official origin and repository root verified");
+            add("index","Git operation / index","pass","No active Git operation or hidden index entries");
+            add("work","Local work","pass","Clean");
+            const head = await gitText("rev-parse","HEAD");
+            branch = await currentBranch();
+            add("branch","Current branch",branch==="main"?"pass":"warning",branch ?? "Detached HEAD (signed-release checkout)");
+            add("head","HEAD SHA","pass",head);
+            stage="official history";reporter?.start("history");
+            officialMain=await fetchOfficialMain("inspect-main");
+            if (!await isAncestor(head,officialMain.commit)) {
+                add("history","Official main history","fail","Current HEAD is outside official history");
+                return result({ok:false,status:"diverged",message:"QuestUI HEAD is not part of the freshly fetched official main history. Automatic update was left disabled.",fromCommit:head});
+            }
+            add("history","Official main history","pass",officialMain.commit);
+            const version=await versionAtCommit(head);
+            if (!version) throw Error("Missing installed version metadata.");
+            add("version","Source version","pass",version);
+            if (installedInput && installedInput!==version) add("loaded","Loaded version","warning","Source reports "+version+"; native source identity wins");
+            else if(installedInput) add("loaded","Loaded version","pass",version);
+            if (targetInput!==undefined) {
+                const target=normalizeUpdaterReleaseTag(targetInput);
+                stage="release eligibility";
+                if(!target||(compareSemver(target,version)??0)<=0)throw Error("Invalid or non-upgrade release target.");
+                add("upgrade","Release eligibility","pass",target);
+                stage="SSH signature";reporter?.start("signature");
+                tag=await withAllowedSigners(path=>fetchVerifiedTag(target,"inspect-target",path));
+                targetCommit=tag.commit;
+                add("signature","Release SSH signature","pass","Pinned signer verified");
+                stage="release metadata";reporter?.start("metadata");
+                if(await versionAtCommit(tag.commit)!==target)throw Error("Signed release metadata does not match target.");
+                add("metadata","Release metadata","pass",target);
+                stage="target history";reporter?.start("target");
+                if(!await isAncestor(tag.commit,officialMain.commit)||!await isAncestor(head,tag.commit))throw Error("Target is not a forward release in official main history.");
+                add("target","Target SHA","pass",tag.commit);
+                stage="local tag";reporter?.start("tag");
+                const local=(await gitText("for-each-ref","--format=%(objectname)","refs/tags/"+target));
+                if(local&&local!==tag.object)throw Error("Local release tag conflicts with the verified tag.");
+                add("tag","Local tag","pass",local?"Matches verified tag":"No conflicting tag");
+                stage="ignored files";reporter?.start("ignored");
+                await assertNoIgnoredTargetCollision(async(...args)=>(await git(...args)).stdout,tag.commit);
+                add("ignored","Ignored-file collisions","pass","None");
+                if(!recoveryReady)return result({ok:false,status:"failed",message:"Runtime or recovery storage checks failed."});
+                stage="checkout revalidation";reporter?.start("revalidate");
+                if(await gitText("rev-parse","HEAD")!==head||await currentBranch()!==branch||await localPreflight())throw Error("Checkout changed during inspection.");
+                add("revalidate","Checkout revalidation","pass","Unchanged");
+            }
+            return result({ok:true,status:"updated",message:"QuestUI checkout is clean and belongs to the official main history.",fromCommit:head,sourceIdentity:"official-main-history",officialMainCommit:officialMain.commit,fromVersion:version,toCommit:targetCommit});
+        } catch(error) {
+            const failureId:Record<string,string>={"environment":"environment","official history":"history","index safety":"index","release eligibility":"upgrade","SSH signature":"signature","release metadata":"metadata","target history":"target","local tag":"tag","release target":"target","ignored files":"ignored","runtime snapshot":"runtime","checkout revalidation":"revalidate"};
+            add(failureId[stage]??"failure",stage,"fail",diagnosticText(error));
+            return result({ok:false,status:"failed",message:"QuestUI preflight failed: "+stage,diagnostic:diagnosticText(error)});
         } finally {
-            if (officialMain) await deleteRef(officialMain.ref);
+            try { if(officialMain)await deleteRef(officialMain.ref);await cleanupFetchedTag(tag); }
+            finally {release?.();}
         }
     }
 
     async function updateRelease(
         installedVersionInput: string,
-        targetVersionInput: string
+        targetVersionInput: string,
+        expected?: OfficialPreflightExpectation,
+        reporter?: UpdateProgressReporter
     ): Promise<QuestUIUpdateResult> {
         if (updateInFlight) {
             return {
@@ -471,6 +542,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
         let phase = "preflight";
         const method = "signed-detached-checkout";
         const trace: string[] = [];
+        reporter?.phase("prepare");
 
         try {
             releaseTransaction = await tryAcquireVencordUpdate(config.vencordSrcDir);
@@ -667,12 +739,18 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                         ...sourceProvenance
                     };
                 }
+                if(!matchesOfficialExpectation(expected,currentHead,branch,targetTag.commit)){
+                    trace.push("Preflight expired: source branch, HEAD or target SHA changed");
+                    return {ok:false,status:"stale-checkout",phase:"verify-release",method,trace:[...trace],message:"Preflight expired. Check for updates again before installing.",fromCommit:currentHead,toCommit:targetTag.commit};
+                }
                 trace.push("Checkout identity: clean current HEAD is trusted through official main history");
 
+                reporter?.complete("prepare");reporter?.phase("snapshot");
                 phase = "snapshot";
                 trace.push("Snapshot: preserve the current verified Vencord dist before checkout mutation");
                 try {
                     distSnapshot = await snapshotVencordDist();
+                    reporter?.complete("snapshot");
                     trace.push("Snapshot: current Vencord dist preserved successfully");
                 } catch (error) {
                     trace.push("Snapshot: failed; update cancelled before checkout mutation");
@@ -717,6 +795,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                 const targetStillForward = await isAncestor(currentHead, targetTag.commit);
 
                 if (headBeforeSwitch !== currentHead
+                    || await currentBranch() !== branch
                     || mainRefCommit !== officialMain!.commit
                     || targetRefCommit !== targetTag.commit
                     || !sourceStillOnMain
@@ -740,6 +819,12 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                 trace.push("Checkout guard: revalidated origin, HEAD, worktree, source ref and signed target ref");
 
                 try {
+                    await assertNoIgnoredTargetCollision(async (...args) => (await git(...args)).stdout, targetTag.commit);
+                } catch(error) {
+                    trace.push("Checkout guard: ignored local files collide with target");
+                    return {ok:false,status:"dirty",phase,method,trace:[...trace],diagnostic:diagnosticText(error),message:"Ignored local files collide with the release. Nothing was changed.",fromCommit:currentHead,toCommit:targetTag.commit};
+                }
+                try {
                     trace.push("Tag install: ensure local refs/tags/" + targetVersion + " points to the verified tag object");
                     await installVerifiedLocalTag(targetTag);
                 } catch (error) {
@@ -762,6 +847,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                     };
                 }
 
+                reporter?.phase("checkout");
                 phase = "checkout";
                 trace.push("Checkout: git switch --detach " + shortCommit(targetTag.commit));
                 await git("switch", "--no-overwrite-ignore", "--detach", targetTag.commit);
@@ -771,20 +857,25 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                 }
                 trace.push("Checkout validation: detached signed target release commit is active");
 
+                reporter?.complete("checkout");reporter?.phase("build");
                 phase = "build";
                 const buildCommand = config.buildCommand ?? "Vencord build command";
                 trace.push("Build: " + buildCommand);
 
+                let built=false;
                 try {
                     await config.buildVencord();
+                    built=true;reporter?.complete("build");reporter?.phase("postflight");
                     await verifyVencordRuntimeDist(join(config.vencordSrcDir, "dist"));
                     if (await gitText("rev-parse", "HEAD") !== targetTag.commit || await currentBranch() !== null
                         || await gitText("status", "--porcelain", "--untracked-files=all")) throw new Error("Checkout changed during build.");
+                    reporter?.complete("postflight");
                     trace.push("Build: completed successfully");
                 } catch (buildError) {
                     const buildDiagnostic = diagnosticText(buildError);
                     trace.push("Build: failed");
-                    phase = "rollback";
+                    reporter?.fail(built?"postflight":"build");
+                    phase = "rollback";reporter?.phase("rollback-source");
 
                     try {
                         trace.push("Rollback checkout: restore " + shortCommit(currentHead)
@@ -792,6 +883,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                         if (await gitText("rev-parse", "HEAD") !== targetTag.commit || await currentBranch() !== null
                             || await gitText("status", "--porcelain", "--untracked-files=all")) throw new Error("Checkout changed during build; automatic rollback refused.");
                         await restoreCheckout(currentHead, branch);
+                        reporter?.complete("rollback-source");reporter?.phase("rollback-runtime");
 
                         if (!distSnapshot) {
                             throw new Error("Pre-update Vencord dist snapshot is unavailable.");
@@ -799,6 +891,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
 
                         trace.push("Rollback dist: restore the pre-update Vencord runtime snapshot");
                         await restoreVencordDist(distSnapshot);
+                        reporter?.complete("rollback-runtime");
                         trace.push("Rollback dist: previous runtime restored successfully; no rebuild required");
                     } catch (rollbackError) {
                         trace.push("Rollback: failed");
@@ -841,6 +934,7 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
                     };
                 }
 
+                reporter?.phase("finalize");
                 trace.push("Result: signed target checkout built successfully; restart required");
                 return {
                     ok: true,
