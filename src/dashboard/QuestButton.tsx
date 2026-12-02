@@ -18,6 +18,7 @@ import {
 import type { AttentionCounts } from "../quests/data";
 import settings from "../plugin/settings";
 import { registerQuestDashboardOpener } from "./open";
+import { dashboardOpenStart } from "../graphics/performance";
 import { getUpdateSnapshot, subscribeUpdateState } from "../updates/runtime";
 import { updateAttentionLevel, type UpdateAttentionLevel } from "../updates/status";
 
@@ -208,6 +209,7 @@ export function QuestButton({ type }: { type: "top-bar" | "settings-bar"; }) {
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const dashboardMode = settings.store.dashboardMode;
     const [dashboardOpen, setDashboardOpen] = useState(false);
+    const openedAt = useRef<number | undefined>(undefined);
     const [, setUpdateRevision] = useState(0);
     const detailed = settings.store.detailedStatus;
 
@@ -220,7 +222,10 @@ export function QuestButton({ type }: { type: "top-bar" | "settings-bar"; }) {
             return;
         }
 
-        return registerQuestDashboardOpener(type, () => setDashboardOpen(true));
+        return registerQuestDashboardOpener(type, () => {
+            openedAt.current = dashboardOpenStart(document);
+            setDashboardOpen(true);
+        });
     }, [dashboardMode, type]);
 
     // Ignore is a QuestUI presentation preference, not a Discord Quest status. Wait for the
@@ -289,9 +294,12 @@ export function QuestButton({ type }: { type: "top-bar" | "settings-bar"; }) {
             align={type === "top-bar" ? "right" : "left"}
             shouldShow={dashboardOpen}
             onRequestClose={closeDashboard}
-            renderPopout={() => <QuestDashboardShell closePopout={closeDashboard} />}
+            renderPopout={() => <QuestDashboardShell closePopout={closeDashboard} openedAt={openedAt.current} />}
         >
-            {() => renderButton(() => setDashboardOpen(open => !open))}
+            {() => renderButton(() => {
+                if (!dashboardOpen) openedAt.current = dashboardOpenStart(document);
+                setDashboardOpen(open => !open);
+            })}
         </Popout>
     );
 }

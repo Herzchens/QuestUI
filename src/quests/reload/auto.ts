@@ -31,6 +31,7 @@ let lastSuccessfulReloadAt: number | null = null;
 let lastAutoAttemptAt: number | null = null;
 let currentAccountId: string | null = null;
 let userStoreSubscribed = false;
+let activeRun: { generation: number; } | null = null;
 
 function normalizePersistedState(value: unknown): PersistedQuestAutoReloadState {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -83,15 +84,18 @@ function clearTimer(): void {
 function scheduleAfter(delayMs: number): void {
     clearTimer();
     if (!started || !readPreferences().enabled) return;
-    timer = setTimeout(() => {
+    const generation = lifecycleGeneration;
+    const handle = setTimeout(() => {
+        if (timer !== handle || generation !== lifecycleGeneration) return;
         timer = null;
         void runScheduledReload();
     }, boundedTimerDelay(delayMs));
+    timer = handle;
 }
 
 function scheduleNext(): void {
     clearTimer();
-    if (!started || !preferenceReader) return;
+    if (!started || !preferenceReader || activeRun?.generation === lifecycleGeneration) return;
 
     const preferences = readPreferences();
     if (!preferences.enabled) return;
@@ -126,7 +130,7 @@ export async function markQuestReloadSuccessful(timestamp = Date.now(), session:
 }
 
 async function runScheduledReload(): Promise<void> {
-    if (!started) return;
+    if (!started || activeRun?.generation === lifecycleGeneration) return;
 
     const generation = lifecycleGeneration;
     const reloadAccountId = accountId();
@@ -139,6 +143,8 @@ async function runScheduledReload(): Promise<void> {
         return;
     }
 
+    const owner = { generation };
+    activeRun = owner;
     lastAutoAttemptAt = Date.now();
 
     try {
@@ -157,7 +163,11 @@ async function runScheduledReload(): Promise<void> {
                 stack: error instanceof Error ? error.stack ?? null : null
             }
         });
-        scheduleNext();
+    } finally {
+        if (activeRun === owner) {
+            activeRun = null;
+            if (started && generation === lifecycleGeneration) scheduleNext();
+        }
     }
 }
 
@@ -182,6 +192,7 @@ export function notifyQuestAutoReloadSettingsChanged(): void {
 }
 
 export function startQuestAutoReload(readPreferences: () => QuestAutoReloadPreferences): void {
+    if (started) return;
     preferenceReader = readPreferences;
     lifecycleGeneration++;
     started = true;
@@ -214,4 +225,5 @@ export function stopQuestAutoReload(): void {
     preferenceReader = null;
     currentAccountId = null;
     lastAutoAttemptAt = null;
+    activeRun = null;
 }

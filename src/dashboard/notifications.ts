@@ -13,7 +13,9 @@ let clearTimer: ReturnType<typeof setTimeout> | null = null;
 let acceptingNotices = false;
 
 function notify(): void {
-    for (const listener of listeners) listener();
+    for (const listener of [...listeners]) {
+        if (listeners.has(listener)) try { listener(); } catch { /* A view cannot interrupt the notice lifecycle. */ }
+    }
 }
 
 export function getDashboardNotice(): DashboardNotice | null {
@@ -51,18 +53,24 @@ export function pushDashboardNotice({
 }): void {
     if (!acceptingNotices) return;
     if (clearTimer != null) clearTimeout(clearTimer);
+    clearTimer = null;
 
-    currentNotice = {
+    const notice: DashboardNotice = {
         id: ++noticeId,
         tone,
         text: text.trim().slice(0, 160)
     };
+    currentNotice = notice;
+    // Publish only after timer ownership is established. A synchronous listener
+    // may replace or reset the notice during notification.
+    if (duration > 0) {
+        const handle = setTimeout(() => {
+            if (clearTimer !== handle || currentNotice !== notice) return;
+            clearTimer = null;
+            currentNotice = null;
+            notify();
+        }, duration);
+        clearTimer = handle;
+    }
     notify();
-
-    if (duration <= 0) return;
-    clearTimer = setTimeout(() => {
-        clearTimer = null;
-        currentNotice = null;
-        notify();
-    }, duration);
 }

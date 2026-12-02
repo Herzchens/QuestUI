@@ -27,6 +27,7 @@ import { versionChannelClass } from "../updates/channel";
 import { QuestCard } from "./QuestCard";
 import { QuestDashboardFilterSortControls, QuestPluginSettingsControl } from "./DashboardToolbar";
 import { normalizeDashboardSortMode, sortDashboardQuests } from "./sort";
+import { supportsUltra } from "./graphicsLogic";
 import { DASHBOARD_SETTING_KEYS, clearDashboardFilters, ensureDashboardV16FilterDefaults, partitionIgnored } from "./state";
 
 const QuestIcon = findByCodeLazy("\"M7.5 21.7a8.95");
@@ -148,7 +149,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
     const obsidian = dashboardThemeId === "obsidian";
     const origami = dashboardThemeId === "origami";
     const artworkTheme = useStateFromStores([ThemeStore], () => ThemeStore.theme === "light" ? "light" : "dark");
-    const graphics = useGraphicsQualityPolicy();
+    const graphics = useGraphicsQualityPolicy(supportsUltra(dashboardThemeId));
     const prewarmLimit = graphics.prewarmLimit;
     const artworkOwner = useRef({}).current;
     useEffect(() => () => {
@@ -157,9 +158,19 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
     }, [obsidian, origami, artworkOwner]);
     useEffect(() => {
         if (!obsidian && !origami) return;
-        const urls = artworkPrewarmUrls(quests, quest => resolveQuestArtwork(quest, artworkTheme), prewarmLimit);
-        if (obsidian) preloadObsidianArtworkColors(artworkOwner, urls);
-        if (origami) preloadOrigamiArtworkColors(artworkOwner, urls);
+        const run = () => {
+            const urls = artworkPrewarmUrls(quests, quest => resolveQuestArtwork(quest, artworkTheme), prewarmLimit);
+            if (obsidian) preloadObsidianArtworkColors(artworkOwner, urls);
+            if (origami) preloadOrigamiArtworkColors(artworkOwner, urls);
+        };
+        // Visible cards still acquire their exact artwork immediately.
+        // Only speculative catalogue work waits for a free main-thread slot.
+        if (typeof window.requestIdleCallback === "function" && typeof window.cancelIdleCallback === "function") {
+            const id = window.requestIdleCallback(run, { timeout: 120 });
+            return () => window.cancelIdleCallback(id);
+        }
+        const id = window.setTimeout(run, 32);
+        return () => window.clearTimeout(id);
     }, [obsidian, origami, quests, artworkTheme, artworkOwner, prewarmLimit]);
     const orbMultiplier = useQuestOrbMultiplierState();
     const orionHealth = getOrionIntegrationHealth(orionIntegration === true);

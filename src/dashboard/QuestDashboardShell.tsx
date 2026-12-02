@@ -16,8 +16,9 @@ import { QuestOrbBalance } from "../orbs/QuestOrbBalance";
 import { DashboardNoticeLane } from "./DashboardNoticeLane";
 import { QuestReloadControl } from "../quests/reload/QuestReloadControl";
 import settings from "../plugin/settings";
-import { useDashboardThemeClassName, useThemeRenderingSurface } from "../themes/runtime";
+import { useDashboardThemeClassName, useDashboardThemeId, useThemeRenderingSurface } from "../themes/runtime";
 import { UpdateCenterIndicator } from "../updates/UpdateCenter";
+import { observeDashboardOpen } from "../graphics/performance";
 
 const NativeQuestIcon = findByCodeLazy("\"M7.5 21.7a8.95");
 
@@ -135,16 +136,22 @@ function QuestDashboardDisplayTitle() {
     );
 }
 
-export function QuestDashboardShell({ closePopout }: { closePopout?: () => void; }) {
+export function QuestDashboardShell({ closePopout, openedAt }: { closePopout?: () => void; openedAt?: number; }) {
     const root = useThemeRenderingSurface("dashboard");
+    useEffect(() => {
+        if (root.current) return observeDashboardOpen(root.current, openedAt);
+    }, [openedAt, root]);
     const catalogueState = useDashboardCatalogue();
     const [showHiddenOnly, setShowHiddenOnly] = useState(false);
     const { orionIntegration } = settings.use(["orionIntegration"]);
     useSettings(["plugins.OrionQuests.enabled"]);
     const showOrionControls = orionIntegration === true && isOrionCommandReady();
 
+    const shellClass = useDashboardThemeClassName("quest-ui-dashboard-shell", showOrionControls && "has-orion-control");
+    const themeId = useDashboardThemeId();
+    const defaultUltra = themeId === "default" && shellClass.split(" ").includes("quest-ui-quality-ultra");
     return (
-        <div ref={root} className={useDashboardThemeClassName("quest-ui-dashboard-shell", showOrionControls && "has-orion-control")}>
+        <div ref={root} className={shellClass}>
             <div className="quest-ui-dashboard-topbar">
                 <QuestDashboardDisplayTitle />
                 <div className="quest-ui-dashboard-header-tools">
@@ -173,6 +180,7 @@ export function QuestDashboardShell({ closePopout }: { closePopout?: () => void;
                 </div>
             </div>
             <QuestDashboard closePopout={closePopout} catalogueState={catalogueState} showHiddenOnly={showHiddenOnly} setShowHiddenOnly={setShowHiddenOnly} />
+            {defaultUltra && <div className="quest-ui-default-cover-fallback" aria-hidden="true" />}
         </div>
     );
 }
