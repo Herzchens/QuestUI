@@ -7,8 +7,8 @@ import { commitGraphicsDetent } from "../graphics/controller";
 import { useSystemReducedMotion } from "../graphics/runtime";
 import { useDashboardThemeClassName } from "../themes/runtime";
 import {
-    GRAPHICS_PRESETS, graphicsKeyboardDetent, graphicsPointerIndex,
-    readGraphicsPreference, toggleGraphicsLight,
+    GRAPHICS_PRESETS, effectiveGraphicsIndex, supportsUltra, graphicsKeyboardDetent, graphicsPointerIndex,
+    readGraphicsPreference, isGraphicsMotionLocked, toggleGraphicsLight,
     toggleGraphicsMotion, writeGraphicsPreference, type GraphicsPreference
 } from "./graphicsLogic";
 
@@ -50,22 +50,25 @@ function save(session: AccountSession | null, value: GraphicsPreference): void {
     }
 }
 
-function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setDraft: (value: number | null) => void; session: AccountSession | null; }) {
+function GraphicsMenu({ draft, setDraft, session, ultraAvailable }: { draft: number | null; setDraft: (value: number | null) => void; session: AccountSession | null; ultraAvailable: boolean; }) {
     const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
     const value = readGraphicsPreference(dashboardGraphicsPreference);
     const [dragging, setDragging] = useState(false);
     const pointer = useRef<number | null>(null);
     const latest = useRef<number | null>(null);
     const systemReduced = useSystemReducedMotion();
-    const themeClass = useDashboardThemeClassName("quest-ui-graphics-menu", "quest-ui-dashboard-menu-surface");
-    const idx = draft ?? value.quality;
-    const preview = idx === 4;
+    const themeClass = useDashboardThemeClassName("quest-ui-graphics-menu", "quest-ui-dashboard-menu-surface", ultraAvailable && "quest-ui-ultra-secondary");
+    const idx = draft ?? effectiveGraphicsIndex(value.quality, ultraAvailable);
+    const preview = idx === 4 && !ultraAvailable;
+    const motionLocked = isGraphicsMotionLocked(value, ultraAvailable);
+    const reduced = (!motionLocked && value.reduceMotion) || systemReduced;
     const preset = GRAPHICS_PRESETS[idx];
     const light = value.light && draft === null;
     function apply(index: number | null) {
-        const current = readGraphicsPreference(getAccountAppearance().graphics);
-        save(session, commitGraphicsDetent(current, index));
-        setDraft(index === 4 ? 4 : null);
+        const current = getAccountAppearance();
+        if (!current.ready || current.session !== session || (ultraAvailable && !supportsUltra(current.theme))) { setDraft(null); return; }
+        save(session, commitGraphicsDetent(readGraphicsPreference(current.graphics), index, ultraAvailable && supportsUltra(current.theme)));
+        setDraft(index === 4 && !ultraAvailable ? 4 : null);
     }
 
     function pick(element: HTMLDivElement, clientX: number) {
@@ -90,7 +93,7 @@ function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setD
     }
 
     return (
-        <div className={themeClass + (value.reduceMotion || systemReduced ? " is-reduced" : "") + (light ? " is-light" : "")}
+        <div className={themeClass + (reduced ? " is-reduced" : "") + (light ? " is-light" : "")}
             data-graphics-index={light ? "light" : idx}
             style={{ "--graphics-index": idx } as React.CSSProperties}
             role="group" aria-label="Graphics quality selector">
@@ -101,16 +104,24 @@ function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setD
                 </button>
                 <div className="quest-ui-graphics-label" aria-live="polite">
                     <strong><span className="quest-ui-graphics-title-text">{light ? "Light" : preset.name}</span>{preview && <LockIcon />}</strong>
-                    <span>{light ? "Minimum Graphics" : preset.subtitle}</span>
-                    {(value.reduceMotion || systemReduced) && !light && !preview && <span>Reduced Motion</span>}
+                    <span>{light ? "Minimum Graphics" : idx === 4 && ultraAvailable ? "Ultra Quality" : preset.subtitle}</span>
+                    {reduced && !light && !preview && <span>{motionLocked ? "System Reduced Motion" : "Reduced Motion"}</span>}
                 </div>
-                <button type="button" className="quest-ui-graphics-icon-button is-motion" aria-label="Reduce Motion" aria-pressed={value.reduceMotion}
-                    title={systemReduced ? "Reduce Motion (system preference is active)" : "Reduce Motion"} onClick={() => { if (pointer.current !== null) cancel(); save(session, toggleGraphicsMotion(readGraphicsPreference(getAccountAppearance().graphics))); }}>
+                <button type="button" className="quest-ui-graphics-icon-button is-motion" aria-label="Reduce Motion" aria-pressed={!motionLocked && value.reduceMotion} disabled={motionLocked}
+                    title={motionLocked ? "Reduce Motion is unavailable in Ultra mode." : systemReduced ? "Reduce Motion (system preference is active)" : "Reduce Motion"} onClick={() => {
+                        const current = getAccountAppearance();
+                        if (!current.ready || current.session !== session) return;
+                        const preference = readGraphicsPreference(current.graphics);
+                        const available = ultraAvailable && supportsUltra(current.theme);
+                        if (isGraphicsMotionLocked(preference, available)) return;
+                        if (pointer.current !== null) cancel();
+                        save(session, toggleGraphicsMotion(preference, available));
+                    }}>
                     <MotionIcon />
                 </button>
             </div>
             <div className={"quest-ui-graphics-slider" + (dragging ? " is-dragging" : "")} role="slider" tabIndex={0}
-                aria-label="Graphics Quality (Ultra coming soon)" aria-valuemin={0} aria-valuemax={4} aria-valuenow={idx}
+                aria-label={ultraAvailable ? "Graphics Quality" : "Graphics Quality (Ultra coming soon)"} aria-valuemin={0} aria-valuemax={4} aria-valuenow={idx}
                 aria-valuetext={light ? "Light" : preset.name + (preview ? " (locked)" : "")}
                 onPointerDown={event => {
                     if (event.button !== 0 || pointer.current !== null) return;
@@ -135,32 +146,37 @@ function GraphicsMenu({ draft, setDraft, session }: { draft: number | null; setD
                 <span className="quest-ui-graphics-dots" aria-hidden="true">{GRAPHICS_PRESETS.map(p => <i key={p.name} />)}</span>
                 <span className="quest-ui-graphics-thumb" aria-hidden="true" />
             </div>
+            {idx === 4 && ultraAvailable && <div className="quest-ui-graphics-ultra-warning" role="note">
+                <strong>Ultra Quality requirements</strong>
+                <span>Incompatible with OpenAsar. Enable Discord Hardware Acceleration before using Ultra.</span>
+            </div>}
         </div>
     );
 }
 
 export function DashboardGraphicsControl({ labelled = false }: { labelled?: boolean; } = {}) {
     const appearance = useAccountAppearance();
-    return <GraphicsControl key={appearance.session?.generation ?? "signed-out"} appearance={appearance} labelled={labelled} />;
+    const ultraAvailable = !labelled && supportsUltra(appearance.theme);
+    return <GraphicsControl key={(appearance.session?.generation ?? "signed-out") + ":" + appearance.theme} appearance={appearance} labelled={labelled} ultraAvailable={ultraAvailable} />;
 }
-function GraphicsControl({ appearance, labelled }: { appearance: AppearanceSnapshot; labelled?: boolean; }) {
+function GraphicsControl({ appearance, labelled, ultraAvailable }: { appearance: AppearanceSnapshot; labelled?: boolean; ultraAvailable: boolean; }) {
     const { graphics: dashboardGraphicsPreference } = appearance;
     const value = readGraphicsPreference(dashboardGraphicsPreference);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<number | null>(null);
     const systemReduced = useSystemReducedMotion();
-    const displayIndex = open && draft !== null ? draft : value.light ? "light" : value.quality;
-    const title = "Graphics Quality: " + (displayIndex === "light" ? "Light" : GRAPHICS_PRESETS[displayIndex].name + (displayIndex === 4 ? " (locked preview)" : ""));
+    const displayIndex = open && draft !== null ? draft : value.light ? "light" : effectiveGraphicsIndex(value.quality, ultraAvailable);
+    const title = "Graphics Quality: " + (displayIndex === "light" ? "Light" : GRAPHICS_PRESETS[displayIndex].name + (displayIndex === 4 && !ultraAvailable ? " (locked preview)" : ""));
     function close() {
         setDraft(null);
         setOpen(false);
     }
     return (
         <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={open}
-            onRequestClose={close} targetElementRef={buttonRef} renderPopout={() => <GraphicsMenu draft={draft} setDraft={setDraft} session={appearance.session} />}>
+            onRequestClose={close} targetElementRef={buttonRef} renderPopout={() => <GraphicsMenu draft={draft} setDraft={setDraft} session={appearance.session} ultraAvailable={ultraAvailable} />}>
             {(_, { isShown }) => <button ref={buttonRef} type="button" className={"quest-ui-dashboard-palette-button quest-ui-graphics-trigger" + (isShown ? " is-open" : "")}
-                data-graphics-index={displayIndex} data-graphics-reduced={value.reduceMotion || systemReduced}
+                data-graphics-index={displayIndex} data-graphics-reduced={(!isGraphicsMotionLocked(value, ultraAvailable) && value.reduceMotion) || systemReduced}
                 disabled={!appearance.ready} title={title} aria-label={title} aria-expanded={isShown} onClick={() => { if (open) close(); else setOpen(true); }}>
                 {labelled ? <>
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>

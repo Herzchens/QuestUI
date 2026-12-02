@@ -1,8 +1,10 @@
 import { Popout, showToast, useRef, useState } from "@webpack/common";
 
-import settings from "../plugin/settings";
-import { selectDashboardTheme, useDashboardThemeId, useDashboardThemeOptions } from "../themes/runtime";
+import { useAccountAppearance } from "../plugin/appearance";
+import type { AppearanceSnapshot } from "../plugin/appearanceLogic";
+import { chooseAccountTheme, useDashboardThemeId, useDashboardThemeOptions } from "../themes/runtime";
 import { DashboardChoiceMenu } from "./DashboardChoiceMenu";
+import { withSeasonalThemePreviews } from "../themes/seasonalPreviews";
 
 // Phosphor Icons Palette Bold (MIT; see THIRD_PARTY_NOTICES.md).
 function PaletteIcon() {
@@ -14,6 +16,10 @@ function PaletteIcon() {
 }
 
 export function DashboardThemeControl() {
+    const appearance = useAccountAppearance();
+    return <ThemeControl key={appearance.session?.generation ?? "signed-out"} appearance={appearance} />;
+}
+function ThemeControl({ appearance }: { appearance: AppearanceSnapshot; }) {
     const activeId = useDashboardThemeId();
     const options = useDashboardThemeOptions();
     const activeLabel = options.find(theme => theme.value === activeId)?.label ?? "Default";
@@ -22,8 +28,7 @@ export function DashboardThemeControl() {
 
     const select = (id: string) => {
         try {
-            const applied = selectDashboardTheme(id);
-            settings.store.dashboardTheme = applied;
+            chooseAccountTheme(appearance.session, id);
         } catch {
             showToast({ text: "Could not change Dashboard theme.", variant: "critical" });
         } finally {
@@ -41,9 +46,10 @@ export function DashboardThemeControl() {
             targetElementRef={buttonRef}
             renderPopout={() => (
                 <DashboardChoiceMenu
+                    dashboardSurface
                     title="Dashboard theme"
                     ariaLabel="Choose Dashboard theme"
-                    options={options}
+                    options={withSeasonalThemePreviews(options)}
                     selectedValue={activeId}
                     onSelect={select}
                 />
@@ -54,6 +60,7 @@ export function DashboardThemeControl() {
                     ref={buttonRef}
                     type="button"
                     className={`quest-ui-dashboard-palette-button${isShown ? " is-open" : ""}`}
+                    disabled={!appearance.ready}
                     aria-label={`Dashboard theme: ${activeLabel}`}
                     aria-haspopup="menu"
                     aria-expanded={isShown}

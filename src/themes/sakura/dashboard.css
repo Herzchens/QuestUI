@@ -2696,6 +2696,16 @@
     height: 28px;
     min-width: 28px;
     min-height: 28px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 0;
+}
+.quest-ui-theme-sakura .quest-ui-default-status-product > .quest-ui-status-settings-button > .quest-ui-plugin-settings-glyph {
+    display: block;
+    margin: 0;
+    /* Optical alignment against the asymmetric blossom medallion. */
+    transform: translateX(-1px);
 }
 .quest-ui-theme-sakura .quest-ui-default-status-product .quest-ui-default-status-name {
     font-size: clamp(11px, 1.55cqw, 14px);

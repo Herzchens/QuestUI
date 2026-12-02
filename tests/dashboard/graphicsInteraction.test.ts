@@ -4,7 +4,7 @@ import * as ts from "typescript";
 
 import * as logic from "../../src/dashboard/graphicsLogic";
 import * as controller from "../../src/graphics/controller";
-import { graphicsRootClasses } from "../../src/graphics/policy";
+import { graphicsRootClasses, graphicsQualityPolicy } from "../../src/graphics/policy";
 
 // Execute the actual selector component and handlers using a minimal hook host.
 // This deliberately does not claim to reproduce Discord React scheduling.
@@ -33,7 +33,7 @@ const React = {
     useId: () => "test"
 };
 const Popout = { Animation: { NONE: 0 } };
-let preference = "3", systemReduced = false;
+let preference = "3", systemReduced = false, theme = "unsupported-test-theme";
 let session = { accountId: "1", generation: 1 };
 const writes: string[] = [];
 const settings = {
@@ -46,8 +46,8 @@ const settings = {
 const modules: Record<string, any> = {
     "@webpack/common": { React, Popout, useState, useRef, showToast: (_value: unknown) => {} },
     "../plugin/appearance": {
-        useAccountAppearance: () => ({ graphics: preference, theme: "default", session, ready: true }),
-        getAccountAppearance: () => ({ graphics: preference, theme: "default", session, ready: true }),
+        useAccountAppearance: () => ({ graphics: preference, theme, session, ready: true }),
+        getAccountAppearance: () => ({ graphics: preference, theme, session, ready: true }),
         updateAccountAppearance: (expected: unknown, patch: { graphics: string; }) => {
             if (expected !== session) return false;
             if (preference !== patch.graphics) settings.store.dashboardGraphicsPreference = patch.graphics;
@@ -158,3 +158,36 @@ open(); const stale = slider(); stale.onPointerDown(ev(14));
 session = { accountId: "2", generation: 2 }; preference = "1";
 const count = writes.length; stale.onPointerUp(ev(14));
 assert.equal(writes.length, count); assert.equal(preference, "1");
+
+close();theme="default";preference="3";const beforeUltra=writes.length;
+open();key("End");index(4);
+assert.equal(preference,"4");assert.equal(writes.length,beforeUltra+1);
+assert.match(text(view().menu),/Ultra Quality/);
+assert.match(text(view().menu),/Incompatible with OpenAsar/);
+assert.match(text(view().menu),/Hardware Acceleration/);
+assert.ok(!find(view().menu,n=>n.type?.name==="LockIcon"));
+close();parentHooks.length=0;index(4);
+open();
+const disabledMotion=find(view().menu,n=>n.props["aria-label"]==="Reduce Motion");
+assert.equal(disabledMotion?.props.disabled,true);
+assert.equal(disabledMotion?.props["aria-pressed"],false);
+assert.match(disabledMotion?.props.title,/unavailable in Ultra/);
+const beforeLocked=writes.length;
+click("Reduce Motion");assert.equal(preference,"4");assert.equal(writes.length,beforeLocked);
+assert.doesNotMatch(text(view().menu),/Reduced Motion/);
+systemReduced=true;assert.match(text(view().menu),/System Reduced Motion/);
+systemReduced=false;
+close();theme="sakura";parentHooks.length=0;index(4);assert.equal(preference,"4");
+open();assert.match(text(view().menu),/Ultra Quality/);assert.equal(find(view().menu,n=>n.props["aria-label"]==="Reduce Motion")?.props.disabled,true);close();
+theme="terminal";parentHooks.length=0;index(4);assert.equal(preference,"4");
+theme="origami";parentHooks.length=0;index(4);assert.equal(preference,"4");
+theme="unsupported-test-theme";parentHooks.length=0;index(3);assert.equal(preference,"4");
+open();key("End");assert.ok(find(view().menu,n=>n.type?.name==="LockIcon"));
+assert.equal(find(view().menu,n=>n.props["aria-label"]==="Reduce Motion")?.props.disabled,false);close();
+theme="default";parentHooks.length=0;index(4);assert.equal(preference,"4");
+open();key("ArrowLeft");index(3);assert.equal(preference,"3");
+click("Reduce Motion");assert.equal(preference,"3:reduced");
+key("End");assert.equal(preference,"4");
+click("Light mode");assert.equal(preference,"light");index("light");close();
+console.log("Ultra motion lock, locked theme fallback, OS accessibility and Light escape PASS");
+
