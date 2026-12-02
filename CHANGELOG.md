@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.6.0 - Unreleased
+
+- Added experimental Ultra Quality effects to the Dashboard of all six built-in themes. If a theme's GPU layer fails or loses its WebGL context, only that layer is removed and the theme's CSS look remains; the saved Ultra selection is not changed. Ultra requires Hardware Acceleration and does not support OpenAsar; QuestUI does not detect either in advance.
+- Added the Quest Home Integration preview with Custom, Farming, Minimal and Native presets, account-scoped Apply/Cancel settings and Default as the only selectable Quest Home theme.
+- Added the trusted-local, CSS-only Theme SDK v1. It does not support Ultra, Quest Home or BetterDiscord.
+- Improved graphics startup, resource ownership, and artwork processing; added opt-in local performance diagnostics.
+- QuestUI detects Orion's proposed native Quest exclusion API (nyxxbit/discord-quest-completer#111, still open and unreleased) automatically and keeps its reactive pause fallback until then.
+- Redesigned the official-release Update Center with grouped preflight checks, recheck, live installation and rollback milestones, and theme-owned scrollbars. QuestUI retains pinned SSH release verification; Orion retains official upstream release validation without claiming signature authentication.
+- Added Windows, macOS and Linux native updater integration CI.
+- Hardened release reporter evidence checks, background reload/update scheduling, Notification Center persistence, Event Log read backpressure, and GitHub credential redaction; added focused regression coverage.
+
 ## v1.6.0-beta3 - 2026-11-28
 
 - Added five new built-in Dashboard themes alongside Default: **Liquid Glass**, **Obsidian**, **Sakura**, **Terminal**, and **Origami**, each with its own visual identity across the Dashboard, Event Viewer, Notification Center, Update Center, and other UI surfaces, switchable live from the palette button without restarting Discord.

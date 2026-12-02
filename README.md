@@ -4,19 +4,19 @@
 
 A live, compact Quest Dashboard inside Discord.
 
-[![Release](https://img.shields.io/github/v/release/Herzchens/QuestUI?include_prereleases&label=Release&color=FEE75C)](https://github.com/Herzchens/QuestUI/releases)
+[![Release](https://img.shields.io/github/v/release/Herzchens/QuestUI?include_prereleases&label=Release&color=3B82F6)](https://github.com/Herzchens/QuestUI/releases)
 [![Stars](https://img.shields.io/github/stars/Herzchens/QuestUI?label=Stars&color=5865F2)](https://github.com/Herzchens/QuestUI/stargazers)
 [![Vencord](https://img.shields.io/badge/Vencord-Userplugin-5865F2)](https://vencord.dev/)
-[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-Not%20Supported-ED4245)](https://betterdiscord.app/)
+[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-Not%20Supported-ED4245)](docs/BETTERDISCORD.md)
 [![License](https://img.shields.io/github/license/Herzchens/QuestUI?label=License&color=3B82F6)](LICENSE)
 
 <!-- Release badge color by stage: alpha = ED4245 (red), beta = FEE75C (yellow), stable = 3B82F6 (blue). Change color= in the Release badge when the stage changes. -->
 
-[Integrate](#-integrate-with-questui) · [Features](#-features) · [Themes](#-themes) · [Orion](#-orion-integration) · [Install](#-installation) · [Troubleshooting](#-troubleshooting) · [FAQ](#-faq) · [Issues](https://github.com/Herzchens/QuestUI/issues)
+[Integrate](#-integrate-with-questui) · [Features](#-features) · [Themes](#-themes-and-graphics) · [Quest Home](#-quest-home-integration-preview-feature) · [Orion](#-orion-integration) · [Install](#-installation) · [Troubleshooting](#-troubleshooting) · [FAQ](#-faq) · [Issues](https://github.com/Herzchens/QuestUI/issues)
 
 </div>
 
-QuestUI is a standalone Vencord userplugin that shows your Discord Quests in one dashboard: live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you should never need to open Discord's Quest Home.
+QuestUI is a standalone Vencord userplugin that shows your Discord Quests in one dashboard: live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you don't need to open Discord's Quest Home if you can do everything in the Dashboard. I still improve the native Quest Home in case you don't like the Dashboard.
 
 QuestUI is a UI and diagnostics layer, not a Quest-completion engine. It reflects Discord's real state. Accepting Quests and claiming rewards only happens when you explicitly authorize it. Beyond that it only does housekeeping: refreshing the Quest list, checking for updates, sending notifications and, with Orion, enforcing Ignore.
 
@@ -30,8 +30,8 @@ QuestUI is a UI and diagnostics layer, not a Quest-completion engine. It reflect
 
 Pair it with [OrionQuests](#-orion-integration) and QuestUI becomes the only window you need: open it, accept Quests, claim rewards. Control stays in your hands.
 
-> [!NOTE]
-> Client mods like Vencord are against Discord's Terms of Service. In practice Discord has been pretty indifferent, and there are no known cases of users getting banned for using them, but you use them at your own risk. QuestUI itself does not generate Quest progress, spoof activities or bypass verification challenges.
+> [!WARNING]
+> Client mods like Vencord are against Discord's Terms of Service, and QuestUI cannot promise that using one is safe for your account. Use them at your own risk. QuestUI itself does not generate Quest progress, spoof activities or bypass verification challenges.
 
 ## 🔗 Integrate with QuestUI
 
@@ -42,7 +42,7 @@ Pair it with [OrionQuests](#-orion-integration) and QuestUI becomes the only win
   <a href="https://github.com/Herzchens/QuestUI/issues/new"><img src="https://img.shields.io/badge/Open_an_issue-Discuss_integration-5865F2?style=for-the-badge&logo=github&logoColor=white" alt="Open an issue to discuss integration"></a>
 </p>
 
-For an existing example of a companion integration, see [Orion Integration](#-orion-integration).
+For an existing example of a companion integration, see [Orion Integration](#-orion-integration). To add a visual theme from your own userplugin, see the [Theme SDK](docs/THEME_SDK.md).
 
 ## ✨ Features
 
@@ -50,15 +50,17 @@ Status colors used across QuestUI: 🟡 In Progress · 🟢 Ready to Claim · �
 
 ### 🖥️ Dashboard Mode and Legacy Mode
 
-- **Dashboard Mode (default):** floating Quest Dashboard with live cards, toolbar controls and status summaries. It also shows your live Discord Orb balance and has a shortcut to Discord's Shop / Market.
-- Achievement Quests show segmented progress, and QuestUI shows its runtime version and integration health.
+- **Dashboard Mode (default):** a floating **Quest Dashboard** with live cards, a compact toolbar and a one-row status summary. It also shows your live Discord Orb balance and has a shortcut to Discord's Shop / Market.
+- Achievement Quests show segmented progress. The header shows QuestUI's runtime version and the health of the Orion integration.
 - **Legacy Mode:** turn Dashboard Mode off in plugin settings to keep only Discord's native Quest Home shortcut and status indicators.
+- **Toolbar order** (Orion controls appear only when a compatible OrionQuests is installed): Start / Pause / Resume, Stop, Claim All / Accept All, Reload, Update, Event Log, a notice area for short messages, then Market and Home on the right. Quest List, Sort and Filter sit on their own row.
+- **Compact notices:** short-lived successful actions inside the Dashboard show in a small notice area. Failures and uncertain outcomes use Vencord toasts instead.
 
 ### 💎 Orb rewards and multiplier
 
-QuestUI shows the base and boosted reward quantities that Discord provides (`orbQuantity` and `premiumOrbQuantity`). It does not multiply or grant Orbs itself. It prefers Discord's native multiplier classifier and falls back to its own handling when the classifier is unavailable.
+QuestUI shows the base and boosted reward quantities that Discord provides (`orbQuantity` and `premiumOrbQuantity`). It does not multiply or grant Orbs itself. It prefers Discord's native multiplier classifier and falls back to reading Discord's own perk data when the classifier is unavailable.
 
-The **Nitro** or **Xbox+** badge in the header shows your subscription identity (Nitro wins when both apply). That does not necessarily mean your account is eligible for boosted Orb rewards, so go by the amounts on the cards.
+The **Nitro** or **Xbox+** badge in the header shows which subscription source gives your account the Orb multiplier (Nitro wins when both apply). A Nitro tier without the multiplier keeps a plain Nitro identity badge. Go by the amounts on the cards: QuestUI shows the boosted quantity only when Discord says your account receives it.
 
 <table align="center">
   <tr>
@@ -70,76 +72,87 @@ The **Nitro** or **Xbox+** badge in the header shows your subscription identity 
 
 ### 🗂️ Categories, filters and sorting
 
-- **Quick categories:** `All`, `Available`, `Ready`, `In Progress`, `Claimed`, `Expired`, `Ignored`, `Hidden`. Each is an always-visible counter and an instant view.
-- **Filters (multi-select):** status, Quest type (Play, Stream, Video, Activity, Other), reward category (Orbs, Collectibles, In-Game Rewards, Custom), Expired History window (7d, 15d, 30d, 90d, All) and the separate Ignored catalogue.
-- **Sorting:** Expiring Soon, Highest Orb Reward, Shortest or Longest Required Time, Name A-Z or Z-A.
+- **Quick categories:** `All`, `Available`, `Ready`, `In Progress`, `Claimed`, `Expired`, `Ignored`, `Hidden`. Each is an always-visible counter and an instant view, including when the count is zero. The five Discord status counts come from the full live snapshot, Ignored is a separate count of your local choices, and Hidden counts only non-ignored Quests removed by your filters.
+- **Filters (multi-select):** status, Quest type (Play, Stream, Video, Activity, Other), reward category (Orbs, Collectibles, In-Game Rewards, Custom), Expired History window (7d, 15d, 30d, 90d, All; the default is All) and the separate Ignored catalogue.
+- **Sorting:** Expiring Soon (default), Highest Orb Reward, Shortest or Longest Required Time, Name A-Z or Z-A. In Progress and Ready Quests stay pinned above the rest in every sort mode.
+- Quests with a valid expiry from Discord always show their expiry.
 
 ### 🎁 Accept, Claim and batch actions
 
-**Accept Quest** and **Claim Reward** are explicit per-card native actions. The toolbar also has a dynamic batch button:
+**Accept Quest** and **Claim Reward** are explicit per-card actions that run Discord's own native enrollment and claim code. QuestUI does not fall back to handmade requests if a native action cannot be found. The toolbar also has a dynamic batch button:
 
 - At least one Quest is Ready to Claim: it shows **Claim All**.
 - No Quest is Ready: it switches to **Accept All**.
 - No eligible Quest remains: it stays **Accept All**, disabled.
 
-Both batch actions pick their Quests from your active filters when the batch starts, and skip Ignored Quests. If you filter to Orbs, only Orb Quests are accepted or claimed.
+Both batch actions take a snapshot of your active filters at the moment you click, and skip Ignored and hidden Quests. If you filter to Orbs, only Orb Quests are accepted or claimed. Quests that become eligible later are never added without another click.
 
 Safeguards:
-- Native requests are paced and run one at a time.
+- Requests run one at a time, with a random 1 to 3 second pause between them.
 - Quest eligibility and account identity are rechecked before each action.
 - Results are confirmed through Discord's QuestStore instead of assuming a request succeeded.
 - Rate limits (HTTP 429, `Retry-After`) are detected and respected.
-- The batch stops on account change, state mismatch, or a CAPTCHA/verification prompt. Results already confirmed are kept.
+- The batch stops on account change, state mismatch, an uncertain result, or a CAPTCHA/verification prompt. Results already confirmed are kept.
+- A single lock prevents overlapping batches and clicks on per-card buttons while a batch or an uncertain submission is pending.
+- Failed manual actions are never retried automatically.
 - **Claim All does not solve CAPTCHAs for you.**
 
-### 🙈 Ignore Quest
+Accepting a single Quest from its card can start a compatible idle Orion engine once Discord confirms the enrollment. Accept All does not start Orion.
 
-- Account-scoped **Ignore / Unignore** for Available (unaccepted) and In Progress Quests.
+### 🙈 Ignore Quest and Auto-ignore
+
+- **Account-scoped Ignore / Unignore** for Available and In Progress Quests. Ignore is a local preference only. It never changes the Quest on Discord's side. Each account can ignore up to 512 Quests, across up to 32 accounts. When the limit is reached QuestUI refuses new exclusions instead of silently dropping old ones. (You will almost never reach that limit.)
+- **Auto-ignore excluded rewards:** enable the checkbox in the Dashboard Reward filter to exclude Quests without any selected reward type. The active selection is account-scoped, separate from display-only filters, and changes only through the Reward section. Manual Ignore and Unignore exceptions stay independent. Turning Auto-ignore off restores the display-only selection, and selecting All clears automatic exclusions. QuestUI never starts or resumes a Quest because of Auto-ignore.
 - Ignored Quests leave the main list, attention dots, Detailed Status, Quest Home counters and QuestUI notifications. They stay in the Ignored catalogue until they are claimed or expire, then the entry is pruned.
-- Ignored Quests are skipped by QuestUI's batch actions and Resume. Unignore a Quest before you accept or resume it. Unignore never starts or resumes a Quest by itself.
-- Persistence is fail-closed: a failed storage read or write never drops existing exclusions.
-- **With OrionQuests:** QuestUI watches for ignored Quests that become active in Orion and attempts to pause them through the companion controls. This is a reactive fallback, so an ignored Quest can run briefly before QuestUI catches it, and the attempt can fail if the controls are unavailable. Native exclusion on the Orion side is not available yet.
+- Ignored Quests are skipped by batch actions and by global Resume, and per-Quest Resume is blocked. Unignore a Quest before you accept or resume it. Unignore never starts or resumes anything by itself.
+- Persistence is fail-closed: a failed storage read or write never drops existing exclusions, and Ignore-dependent actions wait until the stored state is readable.
+- **With OrionQuests:** see [Ignore and Orion](#ignore-and-orion).
 
 ### 🚀 Quick Open, View Code and Reload
 
-- **Quick Open:** launch enrolled, in-progress desktop video modals (`WATCH_VIDEO`) or Discord Activity hooks (`PLAY_ACTIVITY`, `ACHIEVEMENT_IN_ACTIVITY`) straight from the card, no external links.
+- **Quick Open:** launch enrolled, in-progress desktop video modals (`WATCH_VIDEO`) or Discord Activity hooks (`PLAY_ACTIVITY`, `ACHIEVEMENT_IN_ACTIVITY`) straight from the card, with no external links. Other task types stay plain text. QuestUI rechecks the account, task and enrollment at click time and never enrolls you to launch.
 - **View Code:** native reward-code access on supported claimed Quest cards.
-- **Manual Reload:** triggers Discord's native current-Quest fetch (`QUESTS_FETCH_CURRENT_QUESTS_BEGIN`) without reloading the client.
-- **Automatic Reload:** on by default every 5h (configurable from 10m to 24h). It runs silently even while the Dashboard is closed and shares one freshness timestamp with Manual Reload.
+- **Manual Reload:** triggers Discord's native current-Quest fetch without reloading the client.
+- **Automatic Reload:** on by default every 5 hours (choices: 10m, 20m, 30m, 1h, 2h, 4h, 5h, 12h, 24h). It runs silently even while the Dashboard is closed and shares one freshness timestamp with Manual Reload.
 
 ### 🚦 Status Indicator
 
 - An optional Quest shortcut in Discord's top bar and/or bottom control bar.
-- **Detailed Status attention priority:** 🟡 In Progress, 🟢 Ready to Claim, 🔴 Available (ignored Quests excluded), plus color-coded counters in Quest Home.
+- **Detailed Status attention priority:** 🟡 In Progress, 🟢 Ready to Claim, 🔴 Available (ignored Quests excluded), plus color-coded counters on Discord's Quest Home links.
 - **Update Indicator:** a dot colored by update severity when a QuestUI or OrionQuests update is available.
 
 ### 🔔 Notifications and Notification Center
 
-- **Notification Center:** account-scoped inbox backed by sanitized Event Log events, with Quest artwork for supported events and per-account unread, read and clear state. Clearing the inbox never deletes Event Log history.
-- **Notifications:** three independent toggles (New Quest Available, Ready to Claim, Problems), delivered through Vencord's Notifications API. Depending on your Vencord notification settings they appear as in-app toasts or native desktop notifications.
+- **Notification Center:** an account-scoped inbox backed by sanitized Event Log events, with Quest artwork for supported events and per-account unread, read and clear state. It lists new Quests, confirmed Accept and Claim results (one row per Quest), actionable failures, and update notices. Clearing the inbox never deletes Event Log history, and one account never sees another account's feed.
+- **Notifications:** three independent toggles (New Quest Available, Ready to Claim, Problems), delivered through Vencord's Notifications API. Depending on your Vencord notification settings they appear as in-app toasts or native desktop notifications. Existing history is never replayed as new notifications on startup, account switch or when you turn a setting on.
 
 ### 🧾 Event Viewer
 
 - Shows QuestUI and Orion events only, with no Discord console spam.
-- Search, Source / Level / Category filters, account-aware filtering, sorting, cursor pagination (250 events per page) and windowed rendering.
-- Copy diagnostic reports, open the log folder or clear the Event Log from the viewer.
-- Tokens and credentials are redacted before events are persisted locally to `QuestUI/events.jsonl`. The log is compacted from 10 MiB back toward 5 MiB.
+- Search, Source / Level / Category filters, account-aware filtering, sorting (newest, oldest, errors first), cursor pagination (250 events per page) and windowed rendering for very large logs.
+- Technical detail stays behind **View details**. Warning and error rows can copy a sanitized diagnostic report. You can also open the log folder or clear the current account's events from the viewer.
+- Tokens and credentials are redacted before events are saved locally to `QuestUI/events.jsonl`. The log is compacted from 10 MiB back toward 5 MiB. Legacy rows whose owner cannot be proven stay unscoped.
 
 > [!IMPORTANT]
 > Redaction cannot guarantee coverage of every edge case. Review copied reports before sharing them publicly, and report any pattern that slipped through.
 
 ### 🛠️ Update Center
 
-Supports QuestUI and OrionQuests, with per-product release-check health and last-success timestamps.
+Supports QuestUI and OrionQuests, each with its own status card, release channel, release-check health and last successful check. Open it from the Dashboard toolbar or QuestUI's plugin settings.
 
-- **Update channels:** QuestUI and OrionQuests each have their own pre-release setting. You can opt in to pre-releases for one and turn off pre-release checks for the other.
+- **Check frequency:** manual only, or every 3h, 6h (default), 12h, 24h, 3d or 7d. With manual only, nothing checks until you do.
+- **Update channels:** QuestUI and OrionQuests each have their own pre-release setting. You can opt in to pre-releases for one and not the other.
 - **Skip / Snooze:** Skip ignores that version. Snooze postpones it for 1 day.
-- **QuestUI self-update:** requires a clean official-history checkout and a pinned-key SSH-signed annotated release target on official `main`. Dirty local work is never discarded.
-- **OrionQuests update:** validates upstream `main` provenance and asks you to **Keep** or **Discard & update** on dirty or divergent checkouts. It snapshots the known-good Vencord runtime before rebuilding and rolls back if the build fails, as long as the checkout is still safe to restore. If your local state changed during the update, it refuses to roll back rather than overwrite newer work.
+- **Grouped preflight:** before an update is offered, the Update Center checks Environment (platform, Git, Node.js, Vencord source, write access), Repository (official origin, branch, HEAD, history, versions), Release Verification (eligibility, authentication, metadata, target commit, tag), Working Tree & Safety (update lock, Git state, local work, ignored-file collisions, revalidation) and Recovery Readiness (current Vencord runtime and recovery storage). You can recheck after fixing a problem, and a warning asks you to confirm with **Still Update?**.
+- **Live installation progress:** the update shows each stage as it happens: prepare, snapshot, checkout, build, postflight and finalize. You must restart Discord afterwards.
+- **QuestUI self-update:** requires a clean checkout of the official history and a release tag signed with QuestUI's pinned SSH key, on official `main`. Dirty local work is never discarded. QuestUI snapshots the working Vencord build first and restores it if the new build fails.
+- **OrionQuests update:** validates the target tag, version and ancestry against upstream `main`. Orion's upstream tags are not signed by a pinned key, so QuestUI does not claim cryptographic verification for Orion. A dirty or divergent checkout asks you to **Keep** or **Discard & update**. Keep changes nothing. Discard only runs after QuestUI rechecks the exact state you were shown. Orion also snapshots the known-good build and rolls back if the build fails, as long as the checkout is still safe to restore. If your local state changed during the update, it refuses to roll back rather than overwrite newer work.
 
-## 🎨 Themes
+## 🎨 Themes and Graphics
 
-Six built-in themes, switchable from the palette button in the Dashboard. Each has its own visual identity and artwork, not just a recolor of Default. Your choice persists.
+### Built-in themes
+
+Six built-in themes, switchable from the palette button in the Dashboard. Each has its own layout, artwork and motion, not just a recolor of Default, and each also styles the Event Viewer, Notification Center and Update Center. Your choice is saved per Discord account.
 
 <table align="center">
   <tr>
@@ -154,40 +167,112 @@ Six built-in themes, switchable from the palette button in the Dashboard. Each h
   </tr>
 </table>
 
+Themes change only how QuestUI looks. They never change Quest state, which actions are allowed, or Orion behavior.
+
 ### Graphics Selector
 
-The Graphics Selector next to the palette button sets one graphics quality for all themes. Each theme renders it in its own way.
+The Graphics Selector next to the palette button sets one graphics quality for all themes. Each theme renders it in its own way. The setting is saved per Discord account.
 
 | Level | What it means |
 | --- | --- |
 | `Light` | Low quality plus Reduced Motion |
-| `Low` | Performance |
+| `Low` | Performance: no ambient artwork or artwork color sampling |
 | `Medium` | Balanced |
 | `High` | High quality |
-| `Max` | Maximum quality (default) |
-| `Ultra` | Coming soon |
+| `Max` | Maximum quality using standard CSS and canvas techniques (default) |
+| `Ultra` | Optional GPU-rendered effects, described below |
 
-Reduced Motion can be turned on independently of the quality level. QuestUI also follows your system's reduced-motion preference.
+Reduced Motion can be turned on independently of the quality level, except in Ultra, where QuestUI's own toggle is locked. QuestUI always follows your operating system's reduced-motion preference as well, and that setting wins. Light includes Reduced Motion.
+
+QuestUI keeps its image and color caches bounded and cancels pending artwork work when you close the Dashboard or change theme, so lower levels do less background work.
 
 <p align="center">
   <img src="docs/images/graphics-quality-selector.png" width="420" alt="QuestUI Graphics Selector" />
 </p>
 
+### Ultra Quality
+
+Ultra is experimental. It draws decorative light and material effects with WebGL on top of the normal interface. Native buttons, text and click targets stay in place, and no effect reads Quest data or changes it. Each theme has its own Ultra look, all in the Dashboard and its panels:
+
+- **Default:** a glass cover with soft emissive light, contact shadows and light pulses that follow Quest status colors.
+- **Liquid Glass:** a flowing liquid surface that reacts to your pointer, with lens-like edges and light that follows the flow.
+- **Obsidian:** light moving through the volcanic glass cracks, with pulses that travel along the fracture lines. The artwork itself is unchanged.
+- **Sakura:** lacquer with a clearcoat shine, gold and shell inlays, and drifting petals driven by a simple wind model.
+- **Terminal:** a CRT screen with phosphor glow, scanlines, grain and occasional signal interference that only affects decorative layers.
+- **Origami:** real-time folded paper, with small paper animals and landscapes that have depth.
+
+**Requirements:**
+
+- Discord's **Hardware Acceleration** must be on, and a WebGL-capable GPU is needed.
+- **OpenAsar is not supported** for Ultra. Use Discord's original `app.asar`.
+- Ultra is the most demanding level. If your machine struggles, use Max or lower. Real-world performance depends on your GPU and display.
+
+> [!WARNING]
+> To use Ultra, restore Discord's original app.asar, enable Hardware Acceleration in User Settings (Advanced or Appearance > Advanced, depending on your client), and restart Discord. Use Max or lower if you need to keep OpenAsar or turn acceleration off. Or feel free to fix OpenAsar's GPU issues yourself if you're feeling adventurous. :)
+
+**What happens when Ultra cannot start.** QuestUI does not detect your GPU, Hardware Acceleration or OpenAsar in advance. It tries to start the effect and, if the GPU layer fails to compile or the WebGL context is lost, it removes that layer and keeps the theme's normal CSS look. A warning is written to the developer console. Your Graphics selection stays on Ultra and is not rewritten, so the next time the layer starts successfully it works again. Pick a lower level yourself if you do not want to retry. With Reduced Motion, Ultra renders static material instead of animation.
+
+Ultra does not apply to Quest Home, and the Theme SDK cannot provide Ultra effects.
+
+For developers, you can enable local-only performance measurements by setting `data-questui-performance="true"` on the document element. Nothing is sent anywhere.
+
+## 🏠 Quest Home Integration (Preview Feature)
+
+QuestUI can enhance Discord's own Quest Home page without replacing it. It wraps the native page, so Discord's cards, scrolling, search and actions keep working.
+
+Quest Home Integration is **on by default** for each account. Use the scroll-shaped toggle in the Quest Home header to switch it off or on, or the gear next to it to open **Quest Home Settings**, which opens beside the page (as an overlay on narrow windows). Changes are previewed live. They only save when you press **Apply**, and **Cancel** discards them. Settings are stored per Discord account.
+
+The Quest Home header also gets Reload, Update and Event Log shortcuts, and Accept All / Claim All follow the same rules as in the Dashboard. The Claimed count comes from Discord's own history.
+
+**Layout presets**
+
+| Preset | What you get |
+| --- | --- |
+| **Custom** (default) | Integration on, with every switch below under your control. Starts with the status summary, Orion controls and batch actions on, and the QuestUI hero banner shown. |
+| **Farming** | Status summary, Orion controls and batch actions on, hero banner hidden, for a compact working view. |
+| **Minimal** | Integration on, but with the status summary, Orion controls and batch actions off, and the hero banner hidden. |
+| **Native** | Integration off. Discord's page, untouched by the layout. |
+
+Presets only change layout. They never start, accept or claim anything, and they never change Ignore. Old "Focus" settings are migrated to Custom.
+
+**Customization** (Custom preset)
+
+- **Layout and visibility:** QuestUI hero banner or Discord's native banner or no banner, Featured Section (hiding it merges its Quests into the regular list), Quest Status Summary, Orb balance in the header and section headings.
+- **Discord promotions:** the Friends List and Members List promotions, the Account Panel promotion and Quest progress, and the Quest and Orbs profile badges can each be shown or hidden. Other creatives and badges are left alone.
+- **Quest cards:** status colors, Quest type badge, Orion status badge, hiding Nitro reward boost text, and reduced visual clutter. Card density: Compact, Comfortable or Large.
+- **Behavior:** the integration itself, Orion controls and Batch actions.
+
+**Current limitations**
+
+- Only the **Default** Quest Home theme is available. The theme picker also shows previews of the other five built-in themes plus Christmas and Fireworks, but they are display only and cannot be selected.
+- The Claimed tab stays Discord's native one.
+- Quest Home relies on patches into Discord's current page code, so a Discord update can break it until QuestUI is updated.
+
 ## 🔌 Orion Integration
 
 QuestUI detects [OrionQuests](https://github.com/nyxxbit/discord-quest-completer) automatically when a compatible build is installed next to it. No pairing step is needed. You can switch the integration off in QuestUI's plugin settings if you prefer standalone UI mode.
 
-| Capability | Since QuestUI | OrionQuests |
-| --- | --- | --- |
-| Global Start / Pause / Resume / Stop, per-Quest Pause / Resume | v1.1.0 | v4.10.7+ |
-| Persistent Event Log with Orion console lines | v1.2.0 | Console-based |
-| Structured events and scheduler metadata | v1.3.0 | v4.11.0+ |
-| Per-Quest state tags | v1.4.0 | v4.10.7+, full scheduler tags need v4.11.0+ |
+**Supported versions:** OrionQuests **v4.10.7 or newer** is required for the core controls. **v4.11.0 or newer** adds structured events and scheduler tags, and is recommended. QuestUI's CI builds against upstream `main`.
 
-Older compatible Orion builds still get state tags based on control state. With v4.11.0+ the tags show the real scheduler `STARTED` / `WAITING` state and live task progress. QuestUI does not keep a duplicate engine state.
+| Capability | OrionQuests |
+| --- | --- |
+| Global Start / Pause / Resume / Stop, per-Quest Pause / Resume | v4.10.7+ |
+| Per-Quest state tags (STARTED, WAITING, PAUSED, STOPPED) | v4.10.7+ from control state, real scheduler tags need v4.11.0+ |
+| Structured Event Log entries and scheduler metadata | v4.11.0+ |
+| Native Quest exclusion for Ignore | Not released. See below |
+
+QuestUI does not keep its own copy of Orion's state, and it never starts Quests itself. Starting and stopping is delegated to Orion, and QuestUI never changes Orion's settings or enables and disables the plugin.
 
 > [!WARNING]
 > The OrionQuests Bundle (standalone or prebuilt) is not supported. Use a Vencord source checkout or Orion's devbuild installer.
+
+### Ignore and Orion
+
+When you Ignore a Quest, QuestUI saves your choice first and then tells Orion.
+
+- **Today (reactive fallback):** QuestUI watches for ignored Quests that become active in Orion and tries to pause them through the companion controls. An ignored Quest can run briefly before QuestUI catches it, and the pause can fail if the controls are unavailable. A saved Ignore is never undone because a pause failed.
+- **Native exclusion (proposed):** [nyxxbit/discord-quest-completer#111](https://github.com/nyxxbit/discord-quest-completer/pull/111) proposes an account-scoped `setExcludedQuests(accountId, questIds)` API in Orion. That pull request is still open and **not merged or released**, so no released Orion version has it yet.
+- **Automatic detection:** QuestUI looks for a `setExcludedQuests` function on Orion and uses it only when it returns `true` synchronously. It re-sends the full list regularly while connected. When it works, QuestUI stops using the pause fallback. No new QuestUI release should be needed for the API as currently proposed, but if the merged version differs, QuestUI keeps using the fallback until it is updated. QuestUI's CI checks this contract against a preview build of the proposal.
 
 ## 📦 Installation
 
@@ -197,7 +282,7 @@ Older compatible Orion builds still get state tags based on control state. With 
 - [Git](https://git-scm.com/), [Node.js](https://nodejs.org/) (current LTS) and [pnpm](https://pnpm.io/), the same toolchain Vencord needs to build from source.
 - Discord desktop with Vencord injected. Quick Open targets desktop video modals and Activity hooks.
 
-Platforms: QuestUI is designed with Windows, macOS and Linux in mind, but it includes native modules and managed updates, so behavior can differ between systems and compatibility is not guaranteed on every one. If something fails on yours, open an issue with your OS and an Event Viewer report. Orion's devbuild installer path below is Windows only (PowerShell and `UPDATE.cmd`).
+Platforms: QuestUI is designed with Windows, macOS and Linux in mind, and its updater is tested on all three in CI. It includes native modules and managed updates, so behavior can differ between systems and compatibility is not guaranteed on every one. CI is not a substitute for testing in the real Discord desktop client. If something fails on yours, open an issue with your OS and an Event Viewer report. Orion's devbuild installer path below is Windows only (PowerShell and `UPDATE.cmd`).
 
 ### QuestUI
 
@@ -219,7 +304,7 @@ pnpm inject
 
 ### QuestUI + OrionQuests
 
-They stay separate userplugins. Use upstream OrionQuests v4.10.7+ (v4.11.0+ for full scheduler metadata and structured logging).
+They stay separate userplugins. Use upstream OrionQuests v4.10.7+ (v4.11.0+ recommended for scheduler tags and structured logging).
 
 Sibling install in a normal Vencord source checkout:
 
@@ -277,19 +362,35 @@ git -C "$env:LOCALAPPDATA\OrionVencord\src\userplugins\QuestUI" pull --ff-only
 
 If `src/userplugins/QuestUI` is not a Git checkout, move it aside instead of deleting it, then clone again.
 
+## 🧪 BetterDiscord (experimental, not supported)
+
+QuestUI is a Vencord userplugin and **BetterDiscord is not a supported platform**. A development-only preview exists in the repository. It is read-only: it lists Quest status, progress and rewards, but it cannot accept or claim, update itself, run Orion, or show the themes, Ultra, notifications, Event Log or Ignore. It has not had a live BetterDiscord desktop acceptance test and is not offered as a release download. See [docs/BETTERDISCORD.md](docs/BETTERDISCORD.md) for how it is built and what it does not do.
+
+## 🔒 Security
+
+QuestUI cannot make a client mod safe. What it does to limit its own risk:
+
+- Every mutation needs your click and goes through Discord's own native actions. Challenges are never solved, bypassed or retried.
+- Updates are verified before anything is changed, and a failed build is rolled back where the checkout is still safe to restore.
+- Ignore, appearance, Notification Center and Quest Home settings are stored per account, and tokens and credentials are redacted from the Event Log and diagnostic reports.
+
+Automated tests and CI cannot replace testing in a live Discord client.
+
 ## 🩺 Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | No Dashboard, only a Quest shortcut | Dashboard Mode is off, so QuestUI is in Legacy Mode | Enable Dashboard Mode in QuestUI's plugin settings |
 | QuestUI missing after install | Not built or injected, or the plugin is disabled | Run `pnpm build` and `pnpm inject`, restart Discord, then enable QuestUI in Vencord plugins |
-| Orion controls do not appear | Orion too old, Bundle build, or integration toggled off | Use upstream Orion v4.10.7+ from source (v4.11.0+ for full scheduler metadata and structured logging), and check the integration toggle |
-| An ignored Quest briefly started in Orion | The Orion fallback is reactive | Expected. QuestUI attempts to pause it once it detects it. If it stays active, pause it from Orion and check that the companion controls are available |
+| Orion controls do not appear | Orion too old, Bundle build, or integration toggled off | Use upstream Orion v4.10.7+ from source (v4.11.0+ recommended), and check the integration toggle |
+| An ignored Quest briefly started in Orion | The Orion fallback is reactive | Expected until Orion releases native exclusion. QuestUI attempts to pause it once it detects it. If it stays active, pause it from Orion and check that the companion controls are available |
 | Quest list looks stale | Last refresh was a while ago | Use Reload, or lower the automatic reload interval (minimum 10m) |
+| Ultra looks flat or has no animated effects | Hardware Acceleration is off, OpenAsar is installed, the GPU failed to start the effect, or Reduced Motion is active | Check the Ultra requirements and restart Discord. If the effect cannot run, QuestUI keeps the theme's normal look. Use Max or lower to stop it retrying |
 | Animations are still reduced with Reduced Motion turned off | Your system's reduced-motion preference still applies, or Graphics is set to Light, which includes Reduced Motion | Pick a Graphics level above Light, then check your OS animation setting (see below) |
+| Quest Home looks like plain Discord | Integration is off, the Native preset is selected, or settings have an unapplied draft | Turn the scroll toggle on, or open Quest Home Settings and press Apply |
 | Cannot accept or resume a Quest | The Quest is Ignored | Unignore it first |
 | Claim All stopped midway | Account change, state mismatch, rate limit, or a CAPTCHA/verification prompt | Finish any verification in Discord, wait out the rate limit, then run it again. Results already confirmed are kept |
-| Update Center refuses to update QuestUI | Dirty checkout, history that is not official, or an unsigned release target | Commit, stash or move local changes. Do not bypass a failed signature or provenance check with `git pull`. Open an issue |
+| Update Center refuses to update QuestUI | Dirty checkout, history that is not official, or an unsigned release target | Commit, stash or move local changes, then press Recheck. Do not bypass a failed signature or provenance check with `git pull`. Open an issue |
 | `git pull --ff-only` fails after an update | The checkout is in detached HEAD state | See [Updating](#updating) |
 | No notifications | The category is toggled off, or Vencord notification settings block them | Check QuestUI's three notification toggles and Vencord's notification settings |
 
@@ -308,6 +409,12 @@ Reporting a bug? Open an [issue](https://github.com/Herzchens/QuestUI/issues) an
 <summary><b>Does QuestUI complete Quests for me?</b></summary>
 <br>
 No. It shows Discord's real Quest state, never generates progress, and accepts Quests or claims rewards only with your explicit authorization.
+</details>
+
+<details>
+<summary><b>Is it safe to use? Can I get banned?</b></summary>
+<br>
+Nobody can promise that. Client mods like Vencord break Discord's Terms of Service, and QuestUI adds nothing that makes that safe. QuestUI is designed not to farm, spoof or bypass anything, and it only triggers Discord's own actions when you click. You still use it at your own risk.
 </details>
 
 <details>
@@ -331,19 +438,46 @@ No. Clearing the inbox only affects that account's unread, read and clear state.
 <details>
 <summary><b>Can I create custom themes?</b></summary>
 <br>
-Not yet. A public theme API is planned for v1.6.0 Stable.
+Yes, as a trusted local Vencord userplugin using the CSS-only Theme SDK v1. It does not download themes, run theme scripts, expose Quest or Orion state, or provide Ultra effects, Quest Home theming or BetterDiscord support. Custom CSS is not a security sandbox: it can hide or imitate controls and request network URLs, so only install themes you have reviewed. See the <a href="docs/THEME_SDK.md">Theme SDK guide</a> for registration, constraints and lifecycle.
+</details>
+
+<details>
+<summary><b>Why are Ultra Quality effects missing, slow, or broken?</b></summary>
+<br>
+Ultra needs Hardware Acceleration and does not support OpenAsar. Restore Discord's original app.asar, enable Hardware Acceleration under User Settings (Advanced or Appearance > Advanced), and restart Discord. If the GPU effect cannot start, QuestUI keeps the theme's normal look and leaves your Graphics setting on Ultra. It does not switch quality for you, so choose Max or lower if you want to stop it from retrying.
+</details>
+
+<details>
+<summary><b>Does Quest Home Integration replace Discord's Quest page?</b></summary>
+<br>
+No. It decorates and reorganizes the native page, and Discord's own cards and actions stay in charge. Choose the Native preset or turn the scroll toggle off to go back to Discord's page.
+</details>
+
+<details>
+<summary><b>Does BetterDiscord work?</b></summary>
+<br>
+No. BetterDiscord is not supported. A read-only developer preview exists, described in <a href="docs/BETTERDISCORD.md">docs/BETTERDISCORD.md</a>.
+</details>
+
+<details>
+<summary><b>What does the author get out of making QuestUI?</b></summary>
+<br>
+Just a resinless person waiting for their Original Resin to regenerate.
 </details>
 
 ## 🙏 Credits
 
 QuestUI is maintained by [Herzchens](https://github.com/Herzchens).
 
-It began by extracting and refactoring the small Quest shortcut and status-dot surface from [nicola02nb/completeDiscordQuest](https://github.com/nicola02nb/completeDiscordQuest). The completion engine was not carried over. The rest of QuestUI's implementation was developed independently: the Dashboard, themes, graphics and motion controls, Quest cards, manual and batch actions, Event Log, notifications, Notification Center, updater and reward filtering. The Orion companion features build on OrionQuests' companion APIs, shaped through upstream collaboration with nyxxbit.
+It began by extracting and refactoring the small Quest shortcut and status-dot surface from [nicola02nb/completeDiscordQuest](https://github.com/nicola02nb/completeDiscordQuest). The completion engine was not carried over. The rest of QuestUI's implementation was developed independently: the Dashboard, themes, graphics and motion controls, Quest Home Integration, Quest cards, manual and batch actions, Event Log, notifications, Notification Center, updater and reward filtering. The Orion companion features build on OrionQuests' companion APIs, shaped through upstream collaboration with nyxxbit.
 
 Thanks to:
 - **nicola02nb** for the original shortcut icon and status-dot seed.
 - **[nyxxbit](https://github.com/nyxxbit)** for upstream collaboration, companion API review, live integration testing and keeping OrionQuests compatible with QuestUI.
+- **[EtorixDev](https://github.com/EtorixDev)** for [Questify](https://github.com/EtorixDev/questify), whose code I read to speed up the development of Quest Home Integration.
 - **The Vencord contributors** for the plugin framework.
+
+Third-party material used in QuestUI, including Phosphor Icons, the Discord logo path from Vencord's BetterSessions plugin, the FoldLab fold-spec crane geometry and historical Questify styling attribution, is listed with licenses in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 QuestUI is maintained independently and is not affiliated with or endorsed by `completeDiscordQuest`, OrionQuests, Discord or Vencord.
 

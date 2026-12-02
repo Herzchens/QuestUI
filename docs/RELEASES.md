@@ -1,5 +1,15 @@
 # Release channels
 
+## Stable candidate - v1.6.0 (unreleased)
+
+- Runtime and legacy updater metadata target **v1.6.0**. Published Stable remains **v1.5.1** until promotion and signed release.
+- Quest Home Integration is a preview, on by default for each account, with Custom (default), Farming, Minimal and Native presets. Only the Default Quest Home theme is selectable. BetterDiscord remains unsupported for this release; its read-only developer preview is not a release artifact.
+- Theme SDK v1 is a trusted-local CSS API.
+- Ultra requires Hardware Acceleration; OpenAsar is unsupported for Ultra. QuestUI does not detect either condition in advance. If a theme's GPU layer fails or its WebGL context is lost, only that layer is removed and the theme's CSS remains; the saved Ultra selection is not changed. Live performance acceptance and the existing release gates remain required.
+- OrionQuests core controls remain **v4.10.7+** (v4.11.0+ for structured events and scheduler tags). Native Quest exclusion depends on upstream nyxxbit/discord-quest-completer#111, which is open and unreleased; QuestUI detects `setExcludedQuests` automatically and otherwise keeps its reactive pause fallback. CI checks the contract against a pinned preview build.
+- Official-release Update Center includes grouped preflight, recheck, installation and rollback progress. Signed QuestUI release and official Orion release policies remain unchanged.
+- Native updater integration runs on Windows, macOS and Linux. The cross-platform tests are not a substitute for live Discord desktop acceptance.
+
 ## Beta - v1.6.0-beta3
 
 - Stable remains **v1.5.1** until v1.6 is promoted.
@@ -7,7 +17,7 @@
 - Like earlier beta releases, the reviewed candidate must be promoted to official `main` before its pinned-key SSH-signed annotated release tag is created, and exact-target Compatibility CI must pass before publication.
 - Users will receive this release through Update Center only when QuestUI pre-release updates are enabled.
 - Scope includes the six built-in Dashboard themes (Default, Liquid Glass, Obsidian, Sakura, Terminal, Origami), shared Graphics quality and Reduced Motion controls, dynamic Accept All / Claim All batch actions with native mutation guards, fail-closed Ignore persistence with shared account snapshots and Orion exclusion/fallback enforcement, and runtime/diagnostics hardening.
-- A public custom-theme API and independent Quest Home theming remain planned for v1.6.0 Stable, not this beta.
+- A public custom-theme API and independent Quest Home theming were not included in this beta; the current Stable candidate includes the trusted-local CSS SDK.
 - The legacy root `version.ts` remains compatibility metadata; `src/plugin/version.ts` remains the canonical runtime version source.
 - OrionQuests core control compatibility remains v4.10.7+ (v4.11.0+ for structured events and full scheduler tags).
 
