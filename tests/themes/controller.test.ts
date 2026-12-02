@@ -1,3 +1,6 @@
+import { createThemeSDK } from "../../src/themes/sdk";
+import { createThemeRendering } from "../../src/themes/rendering";
+import { graphicsQualityPolicy } from "../../src/graphics/policy";
 import { createArtworkColorPool } from "../../src/themes/artworkColorPool";
 import { ORIGAMI_ANIMALS, origamiScene, normalizeOrigamiProgress } from "../../src/themes/origami/scene";
 import { dominantThumbnailColor, dominantThumbnailColorAsync } from "../../src/themes/origami/thumbnailColor";
@@ -360,4 +363,149 @@ void (async () => {
     remove();
     assert.equal(controller.getCatalogue().length, themes.length);
     controller.stop();
+}
+
+{
+    const failures: unknown[] = [];
+    const calls: string[] = [];
+    const renderer = createThemeRendering(error => failures.push(error));
+    const root = {} as HTMLElement;
+    const context = { root, surface: "dashboard" as const, graphics: graphicsQualityPolicy("3"), reducedMotion: false };
+    renderer.attach(() => calls.push("disabled"), context);
+    renderer.start();
+    const stale = renderer.attach(({ defer, signal }) => {
+        defer(() => calls.push("a:" + signal.aborted));
+        defer(() => calls.push("b"));
+    }, context);
+    const next = renderer.attach(({ defer }) => defer(() => calls.push("c")), context);
+    stale();
+    assert.deepEqual(calls, ["b", "a:true"]);
+    next();
+    next();
+    assert.deepEqual(calls, ["b", "a:true", "c"]);
+    renderer.attach(({ defer }) => { defer(() => calls.push("rollback")); throw new Error("mount"); }, context);
+    assert.equal(calls.at(-1), "rollback");
+    assert.equal(failures.length, 1);
+    renderer.attach(({ defer, signal }) => {
+        renderer.stop();
+        assert.equal(signal.aborted, true);
+        defer(() => calls.push("late"));
+    }, context);
+    assert.equal(calls.at(-1), "late");
+    renderer.start();
+    let fail = true;
+    renderer.attach(({ defer }) => {
+        defer(() => calls.push("other"));
+        defer(() => { if (fail) throw new Error("dispose"); calls.push("retry"); });
+    }, context);
+    renderer.clear();
+    assert.equal(calls.at(-1), "other");
+    renderer.attach(() => calls.push("unsafe"), context);
+    assert.ok(!calls.includes("unsafe"));
+    fail = false;
+    renderer.clear();
+    assert.equal(calls.at(-1), "retry");
+    renderer.stop();
+}
+
+{
+    const enabled = new Set<string>();
+    const controller = createDashboardThemeController(themes, "default", {
+        validate(style) { if (style.startsWith("questui-custom-css:")) sdk.styles.validate(style); },
+        enable(style) { enabled.add(style); },
+        disable(style) { enabled.delete(style); }
+    });
+    const sdk = createThemeSDK({
+        register: controller.registerTheme, catalogue: controller.getCatalogue,
+        active: controller.getSnapshot, restore() {}
+    }, (_, css) => css);
+    const input = { apiVersion: 1 as const, id: "custom-test", label: "Test", css: ":scope { color: red; }" };
+    for (const invalid of [
+        null, { ...input, apiVersion: 2 }, { ...input, id: "default" },
+        { ...input, id: "custom-" }, { ...input, id: "custom-foo bar" },
+        { ...input, label: " " }, { ...input, css: "" }, { ...input, css: "x".repeat(262145) }
+    ]) assert.throws(() => sdk.api.register(invalid as typeof input), /Invalid|unsupported/);
+    const dispose = sdk.api.register(input);
+    assert.throws(() => sdk.api.register(input), /already registered/);
+    controller.select(input.id);
+    assert.equal(sdk.api.getActiveTheme(), input.id);
+    assert.deepEqual([...enabled], ["questui-custom-css:custom-test"]);
+    dispose();
+    assert.equal(sdk.api.getActiveTheme(), "default");
+    assert.throws(() => sdk.styles.validate("questui-custom-css:custom-test"), /Unknown/);
+    const dispose2 = sdk.api.register(input);
+    dispose();
+    assert.equal(sdk.api.getThemes().at(-1)?.value, input.id);
+    dispose2();
+    assert.equal(sdk.api.getThemes().length, themes.length);
+}
+
+{
+    const errors: unknown[] = [];
+    const calls: string[] = [];
+    const rendering = createThemeRendering(error => errors.push(error));
+    const root = {} as HTMLElement;
+    const otherRoot = {} as HTMLElement;
+    const context = { root, surface: "dashboard" as const, graphics: graphicsQualityPolicy("3"), reducedMotion: false };
+    const other = { ...context, root: otherRoot, surface: "quest-home" as const };
+    let revisions = 0;
+    const unsub = rendering.subscribe(() => revisions++);
+    rendering.start();
+    const initial = rendering.getEpoch();
+    rendering.attach(({ defer, signal }) => {
+        defer(() => {
+            rendering.attach(() => calls.push("escaped disposer"), other);
+            calls.push("disposed");
+        });
+        signal.addEventListener("abort", () => rendering.attach(() => calls.push("escaped abort"), other));
+        rendering.attach(() => calls.push("escaped mount"), context);
+    }, context);
+    const close = rendering.attach(({ defer }) => defer(() => calls.push("replacement")), context);
+    rendering.attach(({ defer }) => defer(() => {
+        rendering.clear();
+        rendering.attach(() => calls.push("escaped clear"), context);
+        calls.push("other");
+    }), other);
+    rendering.clear();
+    close();
+    assert.deepEqual(calls, ["disposed", "replacement", "other"]);
+    assert.equal(errors.length, 0);
+    assert.ok(rendering.getEpoch() > initial);
+    rendering.stop();
+    assert.equal(rendering.isRunning(), false);
+    rendering.start();
+    assert.equal(rendering.isRunning(), true);
+    assert.ok(revisions >= 4);
+    unsub();
+    rendering.stop();
+}
+
+{
+    const errors: unknown[] = [];
+    const rendering = createThemeRendering(error => errors.push(error));
+    const context = { root: {} as HTMLElement, surface: "dashboard" as const, graphics: graphicsQualityPolicy("3"), reducedMotion: false };
+    let fail = true, cleaned = 0;
+    rendering.start();
+    rendering.attach(({ defer }) => {
+        defer(() => { if (fail) throw new Error("dispose"); cleaned++; });
+        defer(() => { cleaned++; });
+    }, context);
+    assert.throws(rendering.stop, /cleanup incomplete/);
+    assert.equal(cleaned, 1);
+    assert.equal(rendering.isRunning(), false);
+    assert.equal(errors.length, 1);
+    fail = false;
+    rendering.stop();
+    assert.equal(cleaned, 2);
+    rendering.stop();
+    assert.equal(cleaned, 2);
+}
+{
+    const controller = createDashboardThemeController(themes, "default", { validate() {}, enable() {}, disable() {} });
+    assert.equal(controller.getSnapshot(), "default");
+    assert.equal(controller.getActiveThemeId(), null);
+    controller.select("default");
+    assert.equal(controller.getActiveThemeId(), "default");
+    controller.stop();
+    assert.equal(controller.getActiveThemeId(), null);
 }
