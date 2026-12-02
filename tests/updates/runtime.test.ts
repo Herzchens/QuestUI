@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as ts from "typescript";
+import * as scheduling from "../../src/plugin/scheduling";
+import * as logic from "../../src/updates/logic";
+import * as queue from "../../src/updates/serialTaskQueue";
+import * as latestTask from "../../src/plugin/latestTask";
+
+const source = readFileSync(new URL("../../src/updates/runtime.ts", import.meta.url), "utf8");
+const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
+}).outputText;
+
+const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+
+function fixture() {
+    const preferences = {
+        checkHours: 0, questUIIncludePrereleases: false, orionIncludePrereleases: false, checkOrion: false
+    };
+    let stored: unknown;
+    const calls: string[] = [];
+    const pending: Array<{ product: string; resolve: (value: unknown) => void; }> = [];
+    let timer = 0;
+    const timers = new Set<number>();
+    const modules: Record<string, unknown> = {
+        "../plugin/scheduling": scheduling,
+        "@api/DataStore": {
+            get: async () => stored,
+            update: async (_key: string, updater: (value: unknown) => unknown) => { stored = updater(stored); }
+        },
+        "@api/PluginManager": { plugins: { OrionQuests: { version: "4.11.5" } } },
+        "./logic": logic,
+        "../plugin/version": { QUESTUI_VERSION: "1.6.0" },
+        "./notificationEvents": { recordAvailableUpdate: async () => { throw Error("unexpected account notification"); } },
+        "../plugin/accountSession": { captureAccountSession: () => null, isCurrentAccountSession: () => false },
+        "./serialTaskQueue": queue,
+        "../plugin/latestTask": latestTask
+    };
+    const fakeFetch = (url: string) => {
+        const product = url.includes("discord-quest-completer") ? "orion" : "questui";
+        calls.push(product);
+        return new Promise(resolve => pending.push({ product, resolve }));
+    };
+    function finish(product: string) {
+        const i = pending.findIndex(item => item.product === product);
+        assert.ok(i >= 0, "Missing request: " + product);
+        pending.splice(i, 1)[0].resolve({ ok: true, json: async () => [] });
+    }
+    const mod = { exports: {} as typeof import("../../src/updates/runtime") };
+    new Function("require", "module", "exports", "fetch", "setTimeout", "clearTimeout", js)(
+        (name: string) => { assert.ok(Object.hasOwn(modules, name), name); return modules[name]; },
+        mod, mod.exports, fakeFetch,
+        () => { const id = ++timer; timers.add(id); return id; },
+        (id: number) => timers.delete(id)
+    );
+    const runtime = mod.exports;
+    runtime.startUpdateChecks(() => preferences);
+    const enable = (value: boolean) => {
+        preferences.checkOrion = value;
+        runtime.notifyUpdateSettingsChanged();
+    };
+    return { runtime, calls, pending, finish, enable, timers };
+}
+
+async function main() {
+    // Explicit enablement must survive an active QuestUI-only manual check.
+    const a = fixture();
+    await flush();
+    assert.deepEqual(a.calls, []);
+    const first = a.runtime.checkForUpdates();
+    await flush();
+    assert.deepEqual(a.calls, ["questui"]);
+    a.enable(true);
+    a.enable(false);
+    a.enable(true);
+    await flush();
+    assert.deepEqual(a.calls, ["questui"]);
+    a.finish("questui");
+    await first;
+    await flush();
+    assert.deepEqual(a.calls, ["questui", "questui", "orion"]);
+    a.finish("questui");
+    a.finish("orion");
+    await flush();
+    assert.equal(a.runtime.getUpdateSnapshot().orion.kind, "up-to-date");
+    assert.equal(a.runtime.getUpdateSnapshot().checking, false);
+    assert.equal(a.pending.length, 0);
+    assert.equal(a.timers.size, 0);
+    a.runtime.stopUpdateChecks();
+
+    // A later disable cancels the deferred request.
+    const b = fixture();
+    await flush();
+    const second = b.runtime.checkForUpdates();
+    await flush();
+    b.enable(true);
+    b.enable(false);
+    b.finish("questui");
+    await second;
+    await flush();
+    assert.deepEqual(b.calls, ["questui"]);
+    assert.equal(b.runtime.getUpdateSnapshot().orion.kind, "disabled");
+    assert.equal(b.timers.size, 0);
+    b.runtime.stopUpdateChecks();
+
+    // Stop invalidates the deferred request, even if a late response arrives.
+    const c = fixture();
+    await flush();
+    const third = c.runtime.checkForUpdates();
+    await flush();
+    c.enable(true);
+    c.runtime.stopUpdateChecks();
+    c.finish("questui");
+    await third;
+    await flush();
+    assert.deepEqual(c.calls, ["questui"]);
+    assert.equal(c.runtime.getUpdateSnapshot().checking, false);
+    assert.equal(c.timers.size, 0);
+
+    // An in-flight check already containing Orion satisfies enablement.
+    const d = fixture();
+    await flush();
+    d.enable(true);
+    await flush();
+    assert.deepEqual(d.calls, ["questui", "orion"]);
+    d.enable(false);
+    d.enable(true);
+    await flush();
+    d.finish("questui");
+    d.finish("orion");
+    await flush();
+    assert.deepEqual(d.calls, ["questui", "orion"]);
+    assert.equal(d.runtime.getUpdateSnapshot().orion.kind, "up-to-date");
+    assert.equal(d.timers.size, 0);
+    d.runtime.stopUpdateChecks();
+    console.log("QuestUI updater runtime regression tests - PASS");
+}
+
+void main().catch(error => { console.error(error); process.exitCode = 1; });

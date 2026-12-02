@@ -99,7 +99,13 @@ const noticeTasks = { questui: createLatestTask(), orion: createLatestTask() };
 let preferenceReader: (() => UpdatePreferences) | null = null;
 let lastPreferences: UpdatePreferences | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
-let activeCheck: { generation: number; controller: AbortController; promise: Promise<UpdateSnapshot>; } | null = null;
+let activeCheck: {
+    generation: number;
+    controller: AbortController;
+    promise: Promise<UpdateSnapshot>;
+    checksOrion: boolean;
+    followUpOrion: boolean;
+} | null = null;
 let lifecycleGeneration = 0;
 let lastAttemptAt = 0;
 let lastAttemptFailed = false;
@@ -537,11 +543,23 @@ async function persistUpdateCheck(
     }
 }
 
+/** Match the existing 780ms spinner for manual checks only. Abort clears
+ * the presentation timer immediately; scheduled checks never wait for it. */
+function minimumCheckPresentation(ms: number, signal: AbortSignal): Promise<void> {
+    if (signal.aborted || !Number.isFinite(ms) || ms <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+        const finish = () => { clearTimeout(timer); signal.removeEventListener("abort", finish); resolve(); };
+        const timer = setTimeout(finish, Math.min(2340, ms));
+        signal.addEventListener("abort", finish, {once:true});
+    });
+}
+
 async function runUpdateCheck(
     preferences: UpdatePreferences,
     startedAt: number,
     generation: number,
-    owner: AbortSignal
+    owner: AbortSignal,
+    minimumDisplayMs: number
 ): Promise<UpdateSnapshot> {
     if (!isCurrentUpdateCheckRun(started, generation, lifecycleGeneration)) return snapshot;
 
@@ -554,7 +572,8 @@ async function runUpdateCheck(
     const wantsOrion = preferences.checkOrion && orionInstalled();
     const [questResult, orionResult] = await Promise.all([
         settleReleaseFeed("questui", owner),
-        wantsOrion ? settleReleaseFeed("orion", owner) : Promise.resolve(null)
+        wantsOrion ? settleReleaseFeed("orion", owner) : Promise.resolve(null),
+        minimumCheckPresentation(minimumDisplayMs, owner)
     ]);
 
     if (!isCurrentUpdateCheckRun(started, generation, lifecycleGeneration)) return snapshot;
@@ -600,7 +619,7 @@ async function runUpdateCheck(
     return snapshot;
 }
 
-export async function checkForUpdates(manual = true): Promise<UpdateSnapshot> {
+export async function checkForUpdates(manual = true, minimumDisplayMs = 0): Promise<UpdateSnapshot> {
     const generation = lifecycleGeneration;
     await ensurePersistedState();
     if (!isCurrentUpdateCheckRun(started, generation, lifecycleGeneration)) return snapshot;
@@ -620,13 +639,22 @@ export async function checkForUpdates(manual = true): Promise<UpdateSnapshot> {
     const entry = {
         generation,
         controller: new AbortController(),
-        promise: Promise.resolve(snapshot)
+        promise: Promise.resolve(snapshot),
+        checksOrion: preferences.checkOrion && orionInstalled(),
+        followUpOrion: false
     };
     // Publish ownership before entering user/host callbacks in runUpdateCheck.
-    entry.promise = Promise.resolve().then(() => runUpdateCheck(preferences, now, generation, entry.controller.signal)).finally(() => {
+    entry.promise = Promise.resolve().then(() => runUpdateCheck(preferences, now, generation, entry.controller.signal, manual ? minimumDisplayMs : 0)).finally(() => {
         if (activeCheck !== entry) return;
         activeCheck = null;
-        if (isCurrentUpdateCheckRun(started, generation, lifecycleGeneration)) scheduleNextCheck();
+        if (!isCurrentUpdateCheckRun(started, generation, lifecycleGeneration)) return;
+        // An in-flight QuestUI-only check cannot satisfy explicit Orion enablement.
+        // Re-read policy to discard a subsequent disable or stop.
+        if (entry.followUpOrion && readPreferences().checkOrion && orionInstalled() && cachedOrionReleases == null) {
+            void checkForUpdates(true);
+        } else {
+            scheduleNextCheck();
+        }
     });
     activeCheck = entry;
     return entry.promise;
@@ -660,7 +688,13 @@ export function notifyUpdateSettingsChanged(): void {
     lastPreferences = nextPreferences;
     recomputeCachedPolicy();
     scheduleNextCheck();
-    if (started && needsFreshOrion) void checkForUpdates(true);
+    if (started && needsFreshOrion) {
+        if (activeCheck?.generation === lifecycleGeneration && !activeCheck.checksOrion) {
+            activeCheck.followUpOrion = true;
+        } else {
+            void checkForUpdates(true);
+        }
+    }
 }
 
 export function startUpdateChecks(read: () => UpdatePreferences): void {
