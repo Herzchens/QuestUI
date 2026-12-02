@@ -1,0 +1,25 @@
+name: Origami offline geometry bake
+on:
+  push:
+    branches:
+      - feat/v1.6.0
+    paths:
+      - scripts/origami-bake/packFoldSpec.py
+      - src/themes/origami/ultra/craneBakedData.ts
+      - .github/workflows/origami-bake.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch pinned MIT-licensed geometric data
+        run: |
+          curl --fail --location --max-time 60 --retry 2 --output /tmp/crane.fold.json 'https://raw.githubusercontent.com/FoldLab/fold-spec/e8d256cf094389298d292e34a2de3e65e97dd52e/examples/crane/crane.fold.json'
+      - name: Pack and verify continuous edges
+        run: python3 scripts/origami-bake/packFoldSpec.py /tmp/crane.fold.json src/themes/origami/ultra/craneBakedData.ts --expected-sha256 a929fd12bac4d89bd050f643d66408cb8421d94842cf13dbc1e4bdde215c9995 --check
