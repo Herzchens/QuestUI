@@ -2,6 +2,7 @@ import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
 import { isOrionCommandReady, isOrionInstalled } from "../orion/integration";
+import { notifyOrionIgnoreIntegrationChanged } from "../orion/ignoreRuntime";
 import { notifyQuestAutoReloadSettingsChanged } from "../quests/reload/auto";
 import {
     DASHBOARD_REWARD_PRESET_OPTIONS,
@@ -60,7 +61,8 @@ export default definePluginSettings({
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Orion Integration",
         description: "Show smart Start/Pause/Resume and Stop controls plus per-Quest controls from OrionQuests' live engine/task state. Requires Dashboard Mode and a compatible enabled OrionQuests plugin.",
-        default: true
+        default: true,
+        onChange: notifyOrionIgnoreIntegrationChanged
     },
     autoReloadQuestList: {
         type: OptionType.BOOLEAN,

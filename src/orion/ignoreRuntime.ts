@@ -1,7 +1,7 @@
 import { captureAccountSession, isCurrentAccountSession } from "../plugin/accountSession";
 import settings from "../plugin/settings";
 import { ignoredQuestIds, isIgnoredQuestStateReady, subscribeIgnoredQuests } from "../quests/ignored/runtime";
-import { getOrionControlSnapshot, invokeOrionQuestTaskControl, isOrionCommandReady, subscribeOrionControlState, syncOrionExclusions } from "./integration";
+import { getOrionControlSnapshot, invokeOrionQuestTaskControl, isOrionCommandReady, subscribeOrionControlState, syncOrionExclusions, revokeOrionExclusions } from "./integration";
 import { ignoredActiveQuestIds } from "./ignorePolicy";
 
 let generation = 0;
@@ -13,7 +13,13 @@ let release: (() => void) | undefined;
 const attempts = new Map<string, number>();
 
 function schedule(): void {
-    if (!started || scheduled || busy) return;
+    if (!started) return;
+    if (!settings.store.orionIntegration) {
+        revokeOrionExclusions();
+        attempts.clear();
+        return;
+    }
+    if (scheduled || busy) return;
     scheduled = true;
     const epoch = generation;
     queueMicrotask(() => {
@@ -45,6 +51,9 @@ async function reconcile(epoch: number): Promise<void> {
         }
     } finally { busy = false; }
 }
+export function notifyOrionIgnoreIntegrationChanged(): void {
+    if (started) schedule();
+}
 export function startOrionIgnoreEnforcement(): void {
     if (started) return;
     started = true;
@@ -61,7 +70,9 @@ export function stopOrionIgnoreEnforcement(): void {
     scheduled = false;
     if (timer !== undefined) clearInterval(timer);
     timer = undefined;
-    release?.();
-    release = undefined;
+    const errors: unknown[] = [];
+    try { release?.(); release = undefined; } catch (error) { errors.push(error); }
     attempts.clear();
+    if (!revokeOrionExclusions()) errors.push(new Error("Orion exclusion policy revocation was not acknowledged."));
+    if (errors.length) throw new AggregateError(errors, "Orion Ignore enforcement cleanup failed.");
 }

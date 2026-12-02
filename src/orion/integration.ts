@@ -173,14 +173,14 @@ function requireCompatibleControl(): {
 } {
     const current = plugin();
     const command = getRegisteredOrionCommand(current);
-    if (!current || !command || !isOrionCommandReady() || !hasCompatibleCompanion(current)) {
+    if (!settings.store.orionIntegration || !current || !command || !isOrionCommandReady() || !hasCompatibleCompanion(current)) {
         throw new OrionIntegrationError("OrionQuests is no longer enabled, started, or exposing its compatible control surface.");
     }
     return { current, command };
 }
 
 function assertControlStillCurrent(current: CompatibleOrionPlugin, command: any): void {
-    if (plugin() !== current
+    if (!settings.store.orionIntegration || plugin() !== current
         || getRegisteredOrionCommand(current) !== command
         || current.started !== true
         || !isOrionEnabled()
@@ -207,24 +207,72 @@ function wrapControlFailure(error: unknown): never {
     throw new OrionIntegrationError("OrionQuests rejected the requested control action.", error);
 }
 
-/** A native exclusion acknowledgment is optional; never assume a method name alone is enough. */
+/** Track acknowledged policy. Orion clears it on account replacement or
+ * plugin stop, not engine Stop. */
+type ExclusionOwner = {
+    plugin: OrionPlugin;
+    accountId: string;
+    method: NonNullable<OrionCompanionSurface["setExcludedQuests"]>;
+};
+let exclusionOwner: ExclusionOwner | undefined;
 let syncingExclusions = false;
-export function syncOrionExclusions(): boolean {
-    if (syncingExclusions || !settings.store.orionIntegration || !isIgnoredQuestStateReady()) return false;
-    const session = captureAccountSession();
-    if (!session || !isOrionCommandReady()) return false;
+let revokeRequested = false;
+
+export function revokeOrionExclusions(): boolean {
+    if (syncingExclusions) {
+        revokeRequested = true;
+        return false;
+    }
+    const owner = exclusionOwner;
+    if (!owner) return true;
     const current = plugin();
-    if (!current || typeof current.setExcludedQuests !== "function") return false;
+    const session = captureAccountSession();
+    // The native contract clears policy on account/plugin lifecycle replacement.
+    // Never send an old account's policy to a different plugin instance.
+    if (current !== owner.plugin || current.started !== true
+        || (session && session.accountId !== owner.accountId)) {
+        exclusionOwner = undefined;
+        return true;
+    }
+    if (!isOrionEnabled() || current.setExcludedQuests !== owner.method) return false;
     syncingExclusions = true;
     try {
+        // Ignore readiness and command availability are deliberately not required.
+        // Orion verifies the live account, even after our tracker is invalidated.
+        if (owner.method.call(current, owner.accountId, []) !== true) return false;
+        if (exclusionOwner === owner) exclusionOwner = undefined;
+        return true;
+    } catch { return false; }
+    finally {
+        syncingExclusions = false;
+        revokeRequested = false;
+    }
+}
+
+/** Native exclusion requires a synchronous acknowledgment, never a Promise. */
+export function syncOrionExclusions(): boolean {
+    if (syncingExclusions || !settings.store.orionIntegration || !isIgnoredQuestStateReady()) return false;
+    syncingExclusions = true;
+    try {
+        const session = captureAccountSession();
+        if (!session || !isOrionCommandReady()) return false;
+        const current = plugin();
+        if (!current || typeof current.setExcludedQuests !== "function") return false;
         const ids = [...ignoredQuestIds(session.accountId)].sort();
         const method = current.setExcludedQuests;
-        if (!isCurrentAccountSession(session)) return false;
+        if (!isCurrentAccountSession(session) || !isIgnoredQuestStateReady() || !settings.store.orionIntegration || revokeRequested) return false;
         const accepted = method.call(current, session.accountId, ids) === true;
-        return accepted && isCurrentAccountSession(session) && plugin() === current
+        if (accepted) exclusionOwner = ids.length ? { plugin: current, accountId: session.accountId, method } : undefined;
+        return accepted && !revokeRequested && isIgnoredQuestStateReady() && settings.store.orionIntegration
+            && isCurrentAccountSession(session) && plugin() === current
             && current.started === true && isOrionEnabled() && current.setExcludedQuests === method;
     } catch { return false; }
-    finally { syncingExclusions = false; }
+    finally {
+        syncingExclusions = false;
+        const detach = revokeRequested || !settings.store.orionIntegration;
+        revokeRequested = false;
+        if (detach) revokeOrionExclusions();
+    }
 }
 
 function requireIgnoreReady(): void {
@@ -233,6 +281,7 @@ function requireIgnoreReady(): void {
 
 /** Invoke Orion's watcher-aware engine lifecycle without fabricating a slash-command channel. */
 export async function invokeOrionEngineControl(action: OrionEngineAction): Promise<string> {
+    const session = captureAccountSession();
     return withControlLock(async () => {
         try {
             const { current, command } = requireCompatibleControl();
@@ -249,12 +298,14 @@ export async function invokeOrionEngineControl(action: OrionEngineAction): Promi
             }
             if (action === "start") {
                 requireIgnoreReady();
-                const session = captureAccountSession();
+                if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
                 syncOrionExclusions();
+                requireIgnoreReady();
                 if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed while Orion was starting.");
                 assertControlStillCurrent(current, command);
                 if (current.controlEngine !== controlEngine) throw new OrionIntegrationError("OrionQuests engine control changed.");
             }
+            if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
             return await Promise.resolve(controlEngine.call(current, action));
         } catch (error) {
             return wrapControlFailure(error);
@@ -281,6 +332,7 @@ export async function invokeOrionGlobalTaskControl(action: OrionTaskAction): Pro
                 throw new OrionIntegrationError("OrionQuests task control changed before invocation.");
             }
 
+            if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
             if (action === "pause") {
                 if (!snapshot.running) return "Engine is not running.";
                 return await Promise.resolve(controlAll.call(current, "pause"));
@@ -291,6 +343,7 @@ export async function invokeOrionGlobalTaskControl(action: OrionTaskAction): Pro
             if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
             assertControlStillCurrent(current, command);
             if (current.controlEngine !== controlEngine) throw new OrionIntegrationError("OrionQuests engine control changed.");
+            requireIgnoreReady();
             if (!snapshot.running) {
                 await Promise.resolve(controlEngine.call(current, "start"));
                 if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed while Orion was starting.");
@@ -302,7 +355,9 @@ export async function invokeOrionGlobalTaskControl(action: OrionTaskAction): Pro
             if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed while Orion was resuming.");
             // Native Orion owns the exclusion invariant. Re-sync after any awaited Start,
             // then use its normal global resume contract only on an acknowledged snapshot.
+            requireIgnoreReady();
             const nativeExclusion = syncOrionExclusions();
+            requireIgnoreReady();
             if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Resume.");
             assertControlStillCurrent(current, command);
             if (current.controlAll !== controlAll) throw new OrionIntegrationError("OrionQuests task control changed.");
@@ -317,6 +372,7 @@ export async function invokeOrionGlobalTaskControl(action: OrionTaskAction): Pro
                 if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed while Orion was resuming.");
                 assertControlStillCurrent(current, command);
                 if (current.controlQuest !== resume) throw new OrionIntegrationError("OrionQuests task control changed.");
+                requireIgnoreReady();
                 if (ignoredQuestIds(session?.accountId).has(id)) continue;
                 await Promise.resolve(resume.call(current, id, "resume"));
                 count++;
@@ -347,6 +403,7 @@ export async function invokeOrionQuestTaskControl(questId: string, action: Orion
                 throw new OrionIntegrationError("OrionQuests per-Quest control changed before invocation.");
             }
 
+            if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
             if (action === "pause") {
                 if (!snapshot.running) return "Engine is not running.";
                 return await Promise.resolve(controlQuest.call(current, id, "pause"));
@@ -358,6 +415,7 @@ export async function invokeOrionQuestTaskControl(questId: string, action: Orion
             if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed before Orion control.");
             assertControlStillCurrent(current, command);
             if (current.controlEngine !== controlEngine) throw new OrionIntegrationError("OrionQuests engine control changed.");
+            requireIgnoreReady();
             if (!snapshot.running) {
                 await Promise.resolve(controlEngine.call(current, "start"));
                 if (!isCurrentAccountSession(session)) throw new OrionIntegrationError("Discord account changed while Orion was starting.");
@@ -366,7 +424,9 @@ export async function invokeOrionQuestTaskControl(questId: string, action: Orion
                     throw new OrionIntegrationError("OrionQuests per-Quest control changed while the engine was starting.");
                 }
             }
+            requireIgnoreReady();
             if (!isCurrentAccountSession(session) || ignoredQuestIds(session?.accountId).has(id)) throw new OrionIntegrationError("Quest Ignore or account state changed before Resume.");
+            assertControlStillCurrent(current, command);
             return await Promise.resolve(controlQuest.call(current, id, "resume"));
         } catch (error) {
             return wrapControlFailure(error);
