@@ -1119,3 +1119,13 @@
     border-radius: 0;
     box-shadow: none;
 }
+
+/* Child preflight islands use the existing folded portal stock and nine-slice
+ * geometry rather than a second generic rounded rectangle. */
+.quest-ui-theme-origami.quest-ui-theme.quest-ui-update-panel :is(.quest-ui-update-flight-category,.quest-ui-update-flight-stage) {
+    background: var(--origami-portal-stock) center / cover no-repeat;
+    border-image: var(--origami-frame-sheet) 12 / 10px / 0 stretch;
+    border-radius: 0;
+    clip-path: var(--origami-slip-cut);
+    box-shadow: inset 0 1px 0 #fff8,inset 0 -2px 0 #98725344;
+}
