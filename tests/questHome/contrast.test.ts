@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { chooseSurfaceInk, composite, luminance } from "../../src/questHome/contrastLogic";
+assert.equal(chooseSurfaceInk([[255,255,255,1]]).ink,"dark");
+assert.equal(chooseSurfaceInk([[0,0,0,1]]).ink,"light");
+assert.equal(chooseSurfaceInk([[30,90,110,1],[60,30,90,1]]).ink,"light");
+assert.equal(chooseSurfaceInk([[220,220,220,1],[245,250,255,1]]).ink,"dark");
+assert.equal(chooseSurfaceInk([[0,0,0,1],[255,255,255,1]]).mixed,true);
+assert.deepEqual(composite([255,255,255,.5],[0,0,0,1]),[127.5,127.5,127.5,1]);
+assert.ok(luminance([128,128,128,1])>.18);
+console.log("Quest Home background contrast and alpha composition PASS");

@@ -18,6 +18,7 @@ import {
 } from "../quests/reload/autoLogic";
 import { DEFAULT_UPDATE_CHECK_STEP, UPDATE_CHECK_STEP_MARKERS, updateCheckMarkerLabel } from "../updates/logic";
 import { UpdateSettingsControl } from "../updates/UpdateCenter";
+import { QuestHomeIntegrationSetting } from "../questHome/preferences";
 import { notifyUpdateSettingsChanged } from "../updates/runtime";
 
 function noShortcutButtons(this: any): boolean {
@@ -51,6 +52,15 @@ export default definePluginSettings({
         restartNeeded: true
     },
 
+    questHomeIntegration: {
+        type: OptionType.COMPONENT,
+        component: QuestHomeIntegrationSetting
+    },
+    questHomePreferences: {
+        type: OptionType.STRING,
+        description: "Account-specific Quest Home layout preferences.",
+        default: "{}"
+    },
     dashboardMode: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Mode",
@@ -357,6 +367,7 @@ export default definePluginSettings({
     dashboardTheme: { hidden: true },
     dashboardGraphicsPreference: { hidden: true },
     accountAppearancePreferences: { hidden: true },
+    questHomePreferences: { hidden: true },
     dashboardSortMode: { hidden: true },
     dashboardShowAvailable: { hidden: true },
     dashboardShowInProgress: { hidden: true },

@@ -17,6 +17,7 @@ import { createServiceLifecycle } from "./src/plugin/lifecycle";
 import { startAccountAppearance, stopAccountAppearance, getAccountAppearance } from "./src/plugin/appearance";
 import { startDashboardThemes, stopDashboardThemes, themeSDK } from "./src/themes/runtime";
 import settings from "./src/plugin/settings";
+import { renderQuestHomeSlot, renderQuestHomeLayout } from "./src/questHome/Slot";
 import { updateCheckHoursFromStep } from "./src/updates/logic";
 import { startUpdateChecks, stopUpdateChecks } from "./src/updates/runtime";
 
@@ -72,7 +73,32 @@ export default definePlugin({
         lifecycle.stop();
     },
 
+    renderQuestHomeSlot,
+    renderQuestHomeLayout,
+
     patches: [
+        {
+            find: "getSectionIdentifierForTargetedQuest",
+            group: true,
+            replacement: [
+                {
+                    match: /(return\{sections:\i,isFetchingCurrentQuests:\i,getSectionIdentifierForTargetedQuest:\i)(?=\}\};var \i=\i\(\d+\);let \i=\{\[(\i\.\i\.FEATURED)\]:\i\.\i\.QUEST_HOME_FEATURED_SECTION)/,
+                    replace: "$1,questUIFeaturedSectionId:$2"
+                },
+                {
+                    match: /(let \i=function\((\i)\)\{let\{matchingQuestIds:(\i)\}=\2,[\s\S]{0,1400}?children:\[)(\(0,\i\.jsxs\)\(\i\.\i,\{variant:"heading-lg\/medium",children:\[)(\i\.intl\.string\(\i\.t(?:\.\i|\["[^"]+"\])\))(," \(",\3\.length,"\)"\]\}\))(?=,0===\3\.length\?)/,
+                    replace: "$1($2.questUIHideHeading?null:$4($2.questUIHeading??$5)$6)"
+                }
+            ]
+        },
+        {
+            find: /selectedTab:[\w$]+,onSelectTab:[\w$]+,tabs:[\w$]+,endContent:[\s\S]{0,2400}matchingQuestIds:/,
+            replacement: {
+                match: /(\{sections:[\w$]+,isFetchingCurrentQuests:[\w$]+,getSectionIdentifierForTargetedQuest:[\w$]+\}=([\w$]+)\((?:[\w$]+)?\)[\s\S]*?)\(0,[\w$]+\.jsxs\)\(([\w$]+),(\{backdrop:[\s\S]{0,250}?header:\(0,[\w$]+\.jsx\)\([\w$]+,\{selectedTab:[\s\S]{0,2400}?children:\[)(?=([\w$]+)&&null!=([\w$]+)&&\(0,[\w$]+\.jsx\)\(([\w$]+),\{matchingQuestIds:\6\}\),([\w$]+)===([\w$]+\.[\w$]+)\.CLAIMED\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):\8===\9\.PREVIEW_TOOL\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):([\w$]+)\?(?:(?=\(0,[\w$]+\.jsx\)\([^,]{1,100},\{waitForInitialFetch:([\w$]+),)|))/,
+                replace: "$1$self.renderQuestHomeLayout($3,$4$self.renderQuestHomeSlot({allTab:$8===$9.ALL,allTabId:$9.ALL,claimedTabId:$9.CLAIMED,searchActive:$5,matchingQuestIds:$6,useNativeSections:()=>$2($11),NativeResults:$7}),"
+            }
+        },
+
         {
             find: "\"data-window-chrome\"",
             predicate: () => settings.store.showQuestsButtonTopBar,

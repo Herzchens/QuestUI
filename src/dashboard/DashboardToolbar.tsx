@@ -81,7 +81,7 @@ function QuestUISettingsIcon() {
     );
 }
 
-function FilterIcon() {
+export function FilterIcon() {
     return (
         <svg
             className="quest-ui-filter-icon"
@@ -281,9 +281,33 @@ function ExpiredHistorySteps({ value, onChange }: {
     );
 }
 
-function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
+export type DashboardDisplayFilters = {
+    dashboardShowAvailable?: boolean;
+    dashboardShowClaimable?: boolean;
+    dashboardShowInProgress?: boolean;
+    dashboardShowClaimed?: boolean;
+    dashboardShowExpired?: boolean;
+    dashboardShowIgnored?: boolean;
+    dashboardShowPlay?: boolean;
+    dashboardShowStream?: boolean;
+    dashboardShowVideo?: boolean;
+    dashboardShowActivity?: boolean;
+    dashboardShowOther?: boolean;
+    dashboardExpiredAgeDays?: number;
+    dashboardRewardPreset?: DashboardRewardPreset;
+    dashboardRewardCustomKinds?: string;
+};
+
+export function DashboardFilters({ ignoredCount, display }: {
+    ignoredCount: number;
+    display?: { value: DashboardDisplayFilters; onChange: (patch: Partial<DashboardDisplayFilters>) => void; };
+}) {
     settings.use([...DASHBOARD_SETTING_KEYS]);
-    const store = settings.store;
+    const store = display?.value ?? settings.store;
+    const write = (patch: Partial<DashboardDisplayFilters>) => {
+        if (display) display.onChange(patch);
+        else Object.assign(settings.store, patch);
+    };
     const ignore = useIgnoredQuests();
     const policy = ignore.autoIgnorePolicy;
     const [saving, setSaving] = useState(false);
@@ -306,7 +330,7 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
     const selectRewardPreset = (preset: DashboardRewardPreset) => {
         if (disabled || pending.current || !isCurrentAccountSession(ignore.session)) return;
         if (policy) void savePolicy({ ...policy, preset });
-        else store.dashboardRewardPreset = preset;
+        else write({ dashboardRewardPreset: preset });
     };
     const toggleRewardKind = (kind: RewardKind) => {
         if (disabled || pending.current || !isCurrentAccountSession(ignore.session)) return;
@@ -315,30 +339,27 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
         else next.add(kind);
         const customKinds = serializeDashboardRewardKinds([...next]);
         if (policy) void savePolicy({ preset: "custom", customKinds });
-        else {
-            store.dashboardRewardCustomKinds = customKinds;
-            store.dashboardRewardPreset = "custom";
-        }
+        else write({ dashboardRewardCustomKinds: customKinds, dashboardRewardPreset: "custom" });
     };
 
     const expiredAgeSliderIndex = expiredHistoryOptionIndex(expiredAgeDays);
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-filter-list", "quest-ui-dashboard-menu-surface")} role="group" aria-label="Quest filters">
+        <div className={useDashboardThemeClassName("quest-ui-filter-list", "quest-ui-dashboard-menu-surface", !display && "quest-ui-ultra-secondary")} role="group" aria-label="Quest filters">
             <div className="quest-ui-filter-list-scroll">
                 <section className="quest-ui-filter-list-section">
                     <h3>Status</h3>
                     <div className="quest-ui-filter-list-options is-status">
-                    <FilterCheckRow checked={store.dashboardShowAvailable !== false} label="Available" tone="available" onClick={() => { store.dashboardShowAvailable = store.dashboardShowAvailable === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowClaimable !== false} label="Ready" tone="ready" onClick={() => { store.dashboardShowClaimable = store.dashboardShowClaimable === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowInProgress !== false} label="In Progress" tone="progress" onClick={() => { store.dashboardShowInProgress = store.dashboardShowInProgress === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowClaimed === true} label="Claimed" tone="claimed" onClick={() => { store.dashboardShowClaimed = store.dashboardShowClaimed !== true; }} />
-                    <FilterCheckRow checked={store.dashboardShowExpired === true} label="Expired" tone="expired" onClick={() => { store.dashboardShowExpired = store.dashboardShowExpired !== true; }} />
+                    <FilterCheckRow checked={store.dashboardShowAvailable !== false} label="Available" tone="available" onClick={() => { write({ dashboardShowAvailable: store.dashboardShowAvailable === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowClaimable !== false} label="Ready" tone="ready" onClick={() => { write({ dashboardShowClaimable: store.dashboardShowClaimable === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowInProgress !== false} label="In Progress" tone="progress" onClick={() => { write({ dashboardShowInProgress: store.dashboardShowInProgress === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowClaimed === true} label="Claimed" tone="claimed" onClick={() => { write({ dashboardShowClaimed: store.dashboardShowClaimed !== true }); }} />
+                    <FilterCheckRow checked={store.dashboardShowExpired === true} label="Expired" tone="expired" onClick={() => { write({ dashboardShowExpired: store.dashboardShowExpired !== true }); }} />
                     <FilterCheckRow
                         checked={store.dashboardShowIgnored === true}
                         label={`Ignored (${ignoredCount})`}
                         tone="ignored"
-                        onClick={() => { store.dashboardShowIgnored = store.dashboardShowIgnored !== true; }}
+                        onClick={() => { write({ dashboardShowIgnored: store.dashboardShowIgnored !== true }); }}
                     />
                     </div>
                 </section>
@@ -349,7 +370,7 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
                         <ExpiredHistorySteps
                             value={expiredAgeSliderIndex}
                             onChange={index => {
-                                store.dashboardExpiredAgeDays = EXPIRED_HISTORY_OPTIONS[index]?.days ?? 0;
+                                write({ dashboardExpiredAgeDays: EXPIRED_HISTORY_OPTIONS[index]?.days ?? 0 });
                             }}
                         />
                     </section>
@@ -392,11 +413,11 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
                 <section className="quest-ui-filter-list-section">
                     <h3>Quest Type</h3>
                     <div className="quest-ui-filter-list-options is-quest-type">
-                    <FilterCheckRow checked={store.dashboardShowPlay !== false} label="Play" onClick={() => { store.dashboardShowPlay = store.dashboardShowPlay === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowStream !== false} label="Stream" onClick={() => { store.dashboardShowStream = store.dashboardShowStream === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowVideo !== false} label="Video" onClick={() => { store.dashboardShowVideo = store.dashboardShowVideo === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowActivity !== false} label="Activity" onClick={() => { store.dashboardShowActivity = store.dashboardShowActivity === false; }} />
-                    <FilterCheckRow checked={store.dashboardShowOther !== false} label="Other" onClick={() => { store.dashboardShowOther = store.dashboardShowOther === false; }} />
+                    <FilterCheckRow checked={store.dashboardShowPlay !== false} label="Play" onClick={() => { write({ dashboardShowPlay: store.dashboardShowPlay === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowStream !== false} label="Stream" onClick={() => { write({ dashboardShowStream: store.dashboardShowStream === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowVideo !== false} label="Video" onClick={() => { write({ dashboardShowVideo: store.dashboardShowVideo === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowActivity !== false} label="Activity" onClick={() => { write({ dashboardShowActivity: store.dashboardShowActivity === false }); }} />
+                    <FilterCheckRow checked={store.dashboardShowOther !== false} label="Other" onClick={() => { write({ dashboardShowOther: store.dashboardShowOther === false }); }} />
                     </div>
                 </section>
             </div>
@@ -434,7 +455,7 @@ export function QuestDashboardFilterSortControls() {
                 shouldShow={sortOpen}
                 onRequestClose={() => setSortOpen(false)}
                 targetElementRef={sortButtonRef}
-                renderPopout={() => <DashboardChoiceMenu title="Sort by" ariaLabel="Sort quests" options={DASHBOARD_SORT_OPTIONS} selectedValue={sortMode} onSelect={selectSort} />}
+                renderPopout={() => <DashboardChoiceMenu dashboardSurface title="Sort by" ariaLabel="Sort quests" options={DASHBOARD_SORT_OPTIONS} selectedValue={sortMode} onSelect={selectSort} />}
             >
                 {(_, { isShown }) => (
                     <button
