@@ -11,6 +11,37 @@ permissions:
   contents: read
 
 jobs:
+  updater-native:
+    name: Native updater (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify toolchain
+        run: |
+          git --version
+          ssh -V
+          git config --global core.autocrlf false
+      - name: QuestUI signed-release integration
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/questuiNative.test.ts
+      - name: Orion official-release integration
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/orionNative.test.ts
+      - name: Release and channel policy
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/logic.test.ts
+      - name: Channel classification
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/channel.test.ts
+      - name: Dev update preview fixtures
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/preview.test.ts
+      - name: Preflight and installation progress
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/updates/preflightProgress.test.ts
+
   build:
     name: Build and type-check
     runs-on: ubuntu-latest
@@ -54,6 +85,7 @@ jobs:
           node scripts/checkThemeContract.mjs --self-test
           node scripts/checkThemeContract.mjs
           node src/themes/obsidian/generateFractureAssets.mjs --check
+          node tests/graphics/obsidianRefinementAsset.test.mjs
 
       - name: Verify Obsidian browser layout
         working-directory: questui
@@ -78,6 +110,9 @@ jobs:
       - name: Verify Event Log rows across all themes
         working-directory: questui
         run: node tests/themes/eventLogRows.test.mjs
+      - name: Verify updater scrollbar and Max/Ultra layout
+        working-directory: questui
+        run: node tests/themes/updatePreflightBrowser.test.mjs
 
       - name: Checkout Vencord
         uses: actions/checkout@v7
@@ -217,9 +252,74 @@ jobs:
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/quests/quickOpen.test.ts
 
+      - name: Test BetterDiscord preview adapter
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscord.test.ts
+
+      - name: Build BetterDiscord preview package
+        working-directory: vencord
+        run: node src/userplugins/QuestUI/scripts/buildBetterDiscord.mjs dist/QuestUI.plugin.js
+
+      - name: Upload BetterDiscord development package
+        uses: actions/upload-artifact@v4
+        with:
+          name: questui-betterdiscord-development
+          path: vencord/dist/QuestUI.plugin.js
+          if-no-files-found: error
+
+      - name: Test Quest Home settings and overall progress
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/logic.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/slot.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/productControls.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/contrast.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/contrastBrowser.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/questHome/nativePresentationBrowser.test.ts
+
+      - name: Test platform-neutral Quest model
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/quests/model.test.ts
+
       - name: Test Dashboard theme lifecycle
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/themes/controller.test.ts
+
+      - name: Test shader layer resource ownership
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/graphics/shaderLayer.test.ts
+
+      - name: Test Origami Ultra geometry and physics
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/graphics/origamiUltra.test.ts
+
+      - name: Test Origami Ultra articulated paper rig
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/graphics/origamiRig.test.ts
+
+      - name: Test Origami Ultra WebGL2 composition
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/graphics/origamiUltraBrowser.test.ts
+
+      - name: Test Default Ultra optical rendering
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/graphics/defaultUltraBrowser.test.ts
+
+      - name: Test Obsidian Ultra material rendering
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/graphics/obsidianUltraMaterial.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/graphics/obsidianUltraBrowser.test.ts
+
+      - name: Test Sakura Ultra lacquer material
+        working-directory: vencord
+        run: |
+          node src/userplugins/QuestUI/src/themes/sakura/ultra/generateUltraMaterials.mjs --check
+          node src/userplugins/QuestUI/tests/graphics/sakuraUltraBrowser.test.mjs
+
+      - name: Test Theme SDK browser registration and scoping
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/themes/sdkBrowser.test.ts
 
       - name: Test Terminal pixel artwork
         working-directory: vencord
@@ -232,6 +332,10 @@ jobs:
       - name: Test Event Log logic
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/eventLog/eventLog.test.ts
+
+      - name: Test native Event Log storage and read boundaries
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/eventLog/nativeStorage.test.mjs
 
       - name: Test Event Log theme hook order
         working-directory: vencord
@@ -252,6 +356,10 @@ jobs:
       - name: Test Update Center release logic
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/updates/logic.test.ts
+
+      - name: Test updater runtime scheduling and lifecycle
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/updates/runtime.test.ts
 
       - name: Test QuestUI managed updater integration
         working-directory: vencord
@@ -473,8 +581,18 @@ jobs:
         run: node questui/scripts/checkQuestUIReporter.mjs --self-test
 
   orion-companion:
-    name: Build with OrionQuests (upstream-main)
+    name: Build with OrionQuests (${{ matrix.variant }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: upstream-main
+            repository: nyxxbit/discord-quest-completer
+            ref: main
+          - variant: exclusion-api-preview
+            repository: Herzchens/discord-quest-completer
+            ref: 55e83a1fe6459d0aa6a913df4e231576053b63a2
     steps:
       - name: Checkout QuestUI
         uses: actions/checkout@v7
@@ -490,8 +608,8 @@ jobs:
       - name: Checkout OrionQuests
         uses: actions/checkout@v7
         with:
-          repository: nyxxbit/discord-quest-completer
-          ref: main
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
           path: vencord/src/userplugins/discord-quest-completer
 
       - name: Install QuestUI beside OrionQuests
@@ -559,6 +677,13 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Verify pinned Orion exclusion contract
+        if: matrix.variant == 'exclusion-api-preview'
+        working-directory: vencord
+        run: |
+          pnpm exec tsx --test src/userplugins/discord-quest-completer/tests/questExclusions.test.ts src/userplugins/discord-quest-completer/tests/questExclusionIntegration.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/orion/exclusionIntegration.test.ts
 
       - name: Build Vencord with both plugins
         working-directory: vencord
@@ -628,6 +753,61 @@ jobs:
           fs.writeFileSync(path, source.replace(needle, replacement));
           NODE
 
+      - name: Instrument Quest Home patch identity
+        working-directory: vencord
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const path = "src/webpack/patchWebpack.ts";
+          let source = fs.readFileSync(path, "utf8");
+          const pluginSource = fs.readFileSync("src/userplugins/QuestUI/index.tsx", "utf8");
+          const matches = pluginSource.split("\n").filter(line => line.trim().startsWith("find: /") && line.includes("matchingQuestIds:"));
+          if (matches.length !== 1) throw new Error("Quest Home find signature is ambiguous");
+          const signature = matches[0].trim().slice("find: ".length).replace(/,$/, "");
+          const listener = "function notifyFactoryListeners(moduleId: PropertyKey, factory: AnyModuleFactory) {";
+          if (source.split(listener).length !== 2) throw new Error("Quest Home factory instrumentation point not found");
+          source = source.replace(listener, [
+            "const questHomeCandidateIds = new Set<string>();",
+            listener,
+            "    const identity = String(moduleId);",
+            '    if (!questHomeCandidateIds.has(identity) && ' + signature + '.test(String(factory))) {',
+            '        questHomeCandidateIds.add(identity);',
+            '        console.log("[PUP_DEBUG]", "QUESTUI_HOME_CANDIDATE_ID", JSON.stringify({ moduleId: identity }));',
+            "    }"
+          ].join("\n"));
+          const needle = "        // Save the result from the previous patch so we can restore it in case a patch group fails.";
+          if (source.split(needle).length !== 2) throw new Error("Quest Home reporter instrumentation point not found");
+          const probe = [
+            '        if (patch.plugin === "QuestUI" && String(patch.find).includes("matchingQuestIds:")) {',
+            '            const anchor = /children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/g;',
+            '            const anchorCount = [...originalFactoryCode.matchAll(anchor)].length;',
+            '            const nativeLayout = originalFactoryCode.includes("selectedTab:") && originalFactoryCode.includes("onSelectTab:") && originalFactoryCode.includes("banner:") && originalFactoryCode.includes("backdrop:");',
+            '            console.log("[PUP_DEBUG]", "QUESTUI_HOME_TARGET", JSON.stringify({ moduleId: String(moduleId), anchorCount, nativeLayout }));',
+            '        }',
+            needle
+          ].join("\n");
+          source = source.replace(needle, probe);
+          const finish = "    return patchedFactory as PatchedModuleFactory;";
+          if (source.split(finish).length !== 2) throw new Error("Quest Home final patch instrumentation point not found");
+          source = source.replace(finish, [
+            '    if (' + signature + '.test(originalFactoryCode)) {',
+            '        const injected = patchedCode.split("renderQuestHomeSlot(").length - 1;',
+            '        console.log("[PUP_DEBUG]", "QUESTUI_HOME_APPLIED", JSON.stringify({ moduleId: String(moduleId), injected, compiled: patchedFactory !== originalFactory, owner: patchedBy.has("QuestUI") }));',
+            '        if (injected !== 1) {',
+            '            const anchor = /children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/g;',
+            '            const matches = [...originalFactoryCode.matchAll(anchor)];',
+            '            const at = matches.length === 1 ? matches[0].index! : -1;',
+            '            const excerpt = at < 0 ? null : originalFactoryCode.slice(Math.max(0, at - 2800), at + 1100);',
+            '            const sectionOccurrences = [...originalFactoryCode.matchAll(/getSectionIdentifierForTargetedQuest:/g)].slice(0,8).map(match=>({at:match.index,excerpt:originalFactoryCode.slice(Math.max(0,match.index!-1600),match.index!+220)}));',
+            '            console.log("[PUP_DEBUG]", "QUESTUI_HOME_MISMATCH", JSON.stringify({ moduleId: String(moduleId), anchorCount: matches.length, nativeLayoutExcerpt: excerpt, sectionOccurrences }));',
+            '        }',
+            '    }',
+            finish
+          ].join("\n"));
+          fs.writeFileSync(path, source);
+          NODE
+
       - name: Build reporter
         working-directory: vencord
         run: pnpm buildReporter
@@ -669,5 +849,7 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+          grep -E "QUESTUI_HOME_(TARGET|CANDIDATE_ID|APPLIED|MISMATCH)" "$stderr_file" || true
+          grep -A 6 -E '^- QuestUI \(' "$report_file" || true
           node "$GITHUB_WORKSPACE/questui/scripts/checkQuestUIReporter.mjs" \
-            "$report_file" "$stderr_file" "$reporter_exit" --require-topbar-target
+            "$report_file" "$stderr_file" "$reporter_exit" --require-topbar-target --require-quest-home-target --expected-channel=${{ matrix.discord_branch }}
