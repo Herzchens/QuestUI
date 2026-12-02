@@ -105,6 +105,28 @@ async function main(){
     account={accountId:"B"};integration=false;
     assert.equal(revoke(),true);
     assert.equal(calls.length,0,"never revoke previous account through the current session");
+    integration=true;
+    ids=new Set(["q1","q2"]);
+    plugin.setExcludedQuests=acknowledge;
+    assert.equal(sync(false),true);
+    assert.deepEqual(calls.splice(0),[["exclude","B",["q1","q2"]]]);
+    for(let i=0;i<100;i++)assert.equal(sync(false),true);
+    assert.equal(calls.length,0,"unchanged background policy does not send repeated native writes");
+    assert.equal(sync(),true,"explicit controls still reassert policy");
+    assert.deepEqual(calls.splice(0),[["exclude","B",["q1","q2"]]]);
+    ids=new Set();
+    assert.equal(sync(false),true);
+    assert.deepEqual(calls.splice(0),[["exclude","B",[]]]);
+    assert.equal(sync(false),true);
+    assert.equal(calls.length,0,"empty policy is also acknowledged");
+    account={accountId:"B"};
+    assert.equal(sync(false),true);
+    assert.deepEqual(calls.splice(0),[["exclude","B",[]]],"new session must reassert even for same account");
+    plugin.started=false;
+    assert.equal(sync(false),false);
+    plugin.started=true;
+    assert.equal(sync(false),true);
+    assert.deepEqual(calls.splice(0),[["exclude","B",[]]],"unavailable plugin invalidates cached acknowledgment");
     console.log("Native exclusion integration: sync before Start/Resume, empty replacement, account guard, legacy fallback PASS");
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

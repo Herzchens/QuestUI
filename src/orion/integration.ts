@@ -215,10 +215,20 @@ type ExclusionOwner = {
     method: NonNullable<OrionCompanionSurface["setExcludedQuests"]>;
 };
 let exclusionOwner: ExclusionOwner | undefined;
+// Only periodic reconciliation may reuse an acknowledgment. Explicit Start,
+// Resume and Ignore mutations still synchronously assert the policy.
+let acknowledgedPolicy: (ExclusionOwner & {
+    session: NonNullable<ReturnType<typeof captureAccountSession>>;
+    command: unknown;
+    signature: string;
+    acknowledgedAt: number;
+}) | undefined;
+const EXCLUSION_REASSERT_MS = 30_000;
 let syncingExclusions = false;
 let revokeRequested = false;
 
 export function revokeOrionExclusions(): boolean {
+    acknowledgedPolicy = undefined;
     if (syncingExclusions) {
         revokeRequested = true;
         return false;
@@ -250,23 +260,41 @@ export function revokeOrionExclusions(): boolean {
 }
 
 /** Native exclusion requires a synchronous acknowledgment, never a Promise. */
-export function syncOrionExclusions(): boolean {
-    if (syncingExclusions || !settings.store.orionIntegration || !isIgnoredQuestStateReady()) return false;
+export function syncOrionExclusions(force = true): boolean {
+    if (syncingExclusions) return false;
+    if (!settings.store.orionIntegration || !isIgnoredQuestStateReady()) {
+        acknowledgedPolicy = undefined;
+        return false;
+    }
     syncingExclusions = true;
     try {
         const session = captureAccountSession();
-        if (!session || !isOrionCommandReady()) return false;
+        if (!session || !isOrionCommandReady()) { acknowledgedPolicy = undefined; return false; }
         const current = plugin();
-        if (!current || typeof current.setExcludedQuests !== "function") return false;
+        if (!current || typeof current.setExcludedQuests !== "function") { acknowledgedPolicy = undefined; return false; }
         const ids = [...ignoredQuestIds(session.accountId)].sort();
         const method = current.setExcludedQuests;
-        if (!isCurrentAccountSession(session) || !isIgnoredQuestStateReady() || !settings.store.orionIntegration || revokeRequested) return false;
+        if (!isCurrentAccountSession(session) || !isIgnoredQuestStateReady() || !settings.store.orionIntegration || revokeRequested) {
+            acknowledgedPolicy = undefined;
+            return false;
+        }
+        const command = getRegisteredOrionCommand(current);
+        const signature = JSON.stringify(ids);
+        const now = Date.now();
+        const prior = acknowledgedPolicy;
+        if (!force && prior && prior.plugin === current && prior.method === method
+            && prior.session === session && prior.command === command && prior.signature === signature
+            && now >= prior.acknowledgedAt && now - prior.acknowledgedAt < EXCLUSION_REASSERT_MS) return true;
+        acknowledgedPolicy = undefined;
         const accepted = method.call(current, session.accountId, ids) === true;
         if (accepted) exclusionOwner = ids.length ? { plugin: current, accountId: session.accountId, method } : undefined;
-        return accepted && !revokeRequested && isIgnoredQuestStateReady() && settings.store.orionIntegration
+        const valid = accepted && !revokeRequested && isIgnoredQuestStateReady() && settings.store.orionIntegration
             && isCurrentAccountSession(session) && plugin() === current
-            && current.started === true && isOrionEnabled() && current.setExcludedQuests === method;
-    } catch { return false; }
+            && current.started === true && isOrionEnabled() && current.setExcludedQuests === method
+            && getRegisteredOrionCommand(current) === command;
+        if (valid) acknowledgedPolicy = { plugin: current, accountId: session.accountId, method, session, command, signature, acknowledgedAt: now };
+        return valid;
+    } catch { acknowledgedPolicy = undefined; return false; }
     finally {
         syncingExclusions = false;
         const detach = revokeRequested || !settings.store.orionIntegration;
