@@ -31,7 +31,7 @@ let subscribe!: (listener: () => void) => () => void;
 let snapshot!: () => boolean;
 const motion = load(motionOutput,{
     "@webpack/common": {React:{useSyncExternalStore(sub: typeof subscribe, get: typeof snapshot) { subscribe=sub; snapshot=get; return get(); }}},
-    "../plugin/settings": {__esModule:true,default:{use:()=>({dashboardGraphicsPreference:preference})}},
+    "../plugin/appearance": {useAccountAppearance:()=>({graphics:preference})},
     "./policy": policy
 },{window:{matchMedia(query: string) { assert.equal(query,"(prefers-reduced-motion: reduce)"); return media; }}});
 assert.equal(motion.useSystemReducedMotion(),false);

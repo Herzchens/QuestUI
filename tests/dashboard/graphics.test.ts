@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readGraphicsPreference as read, writeGraphicsPreference as write, selectGraphicsQuality as select, toggleGraphicsLight as light, toggleGraphicsMotion as motion, graphicsPointerIndex as pointer, GRAPHICS_PRESETS, chooseGraphicsDetent as choose, graphicsKeyboardDetent as key, showReducedGraphicsSubtitle as subtitle } from "../../src/dashboard/graphicsLogic";
+import { supportsUltra, readGraphicsPreference as read, writeGraphicsPreference as write, selectGraphicsQuality as select, toggleGraphicsLight as light, toggleGraphicsMotion as motion, graphicsPointerIndex as pointer, GRAPHICS_PRESETS, chooseGraphicsDetent as choose, graphicsKeyboardDetent as key, showReducedGraphicsSubtitle as subtitle } from "../../src/dashboard/graphicsLogic";
 
 assert.deepEqual(read(undefined), { quality: 3, reduceMotion: false, light: false });
-for (const invalid of ["4", "4:reduced", "", "0:foo", null, 0, "constructor"]) assert.deepEqual(read(invalid), read(undefined));
+for (const invalid of ["5", "5:reduced", "", "0:foo", null, 0, "constructor"]) assert.deepEqual(read(invalid), read(undefined));
 for (let q = 0; q <= 3; q++) {
     for (const reduceMotion of [true, false]) {
         const state = { quality: q, reduceMotion, light: false };
@@ -19,7 +19,8 @@ assert.equal(write(light(light(read("3:reduced")))), "0");
 assert.deepEqual(motion(read("light")), read("0"));
 assert.deepEqual(select(read("light"), 4), read("0:reduced"));
 assert.deepEqual(select(read("light"), 0), read("0:reduced"));
-assert.equal(write({ quality: 4, reduceMotion: false, light: false }), "3");
+assert.equal(write({ quality: 4, reduceMotion: false, light: false }), "4");
+assert.deepEqual(read("4:reduced"), {quality:4,reduceMotion:true,light:false});
 assert.deepEqual([14, 82, 150, 218, 286].map(x => pointer(x, 300)), [0,1,2,3,4]);
 assert.equal(pointer(-10, 300), 0);
 assert.equal(pointer(500, 300), 4);
@@ -50,7 +51,7 @@ import { commitGraphicsDetent as commit } from "../../src/graphics/controller";
 for (const preference of ["0","1","2","3","0:reduced","1:reduced","2:reduced","3:reduced","light",undefined,"4","constructor"]) {
     const state = read(preference);
     const p = quality(preference);
-    assert.equal(p.id, ["low","medium","high","max"][state.quality]);
+    assert.equal(p.id, ["low","medium","high","max"][Math.min(3,state.quality)]);
     assert.equal(reduced(preference, false), state.reduceMotion);
     assert.equal(reduced(preference, true), true);
     assert.equal(classes(preference, false).includes("quest-ui-reduced-motion"), state.reduceMotion);
@@ -73,3 +74,20 @@ assert.deepEqual(artworkPrewarmUrls([null,"a","a","b","c"], value => { resolved+
 assert.equal(resolved, 4);
 assert.deepEqual(artworkPrewarmUrls(["a"], () => { throw Error("disabled prewarm did work"); }, 0), []);
 console.log("Applied graphics policy, locked preview, motion precedence and bounded prewarm: PASS");
+
+assert.deepEqual(commit(read("3"),4,true),read("4"));
+assert.deepEqual(commit(read("3:reduced"),4,true),read("4"));
+assert.deepEqual(commit(read("light"),4,true),read("4"));
+assert.equal(quality("4",true).id,"ultra");
+assert.equal(quality("4",false).id,"max");
+assert.equal(write(motion(read("4"),true)),"4");
+assert.equal(write(motion(read("4:reduced"),true)),"4");
+assert.equal(write(motion(read("4"),false)),"4:reduced");
+assert.deepEqual(classes("4:reduced",false,true),["quest-ui-quality-ultra"]);
+assert.deepEqual(classes("4:reduced",false,false),["quest-ui-quality-max","quest-ui-reduced-motion"]);
+assert.equal(reduced("4:reduced",false,true),false);
+assert.equal(reduced("4",true,true),true);
+assert.equal(classes("4",true,true)[0],"quest-ui-quality-ultra");
+
+for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami"]) assert.equal(supportsUltra(theme), true, theme + " Ultra must remain available");
+assert.equal(supportsUltra("unknown"), false);

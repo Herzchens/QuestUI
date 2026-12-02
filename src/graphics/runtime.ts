@@ -1,6 +1,6 @@
 import { React } from "@webpack/common";
 
-import settings from "../plugin/settings";
+import { useAccountAppearance } from "../plugin/appearance";
 import { effectiveReducedMotion, graphicsQualityPolicy, graphicsRootClasses } from "./policy";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
@@ -27,19 +27,19 @@ export function useSystemReducedMotion(): boolean {
     return React.useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-export function useGraphicsQualityPolicy() {
-    const { dashboardGraphicsPreference } = settings.use(["dashboardGraphicsPreference"]);
-    return graphicsQualityPolicy(dashboardGraphicsPreference);
+export function useGraphicsQualityPolicy(ultraAvailable = false) {
+    const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
+    return graphicsQualityPolicy(dashboardGraphicsPreference, ultraAvailable);
 }
 
-export function useEffectiveReducedMotion(): boolean {
-    const { dashboardGraphicsPreference } = settings.use(["dashboardGraphicsPreference"]);
+export function useEffectiveReducedMotion(ultraAvailable = false): boolean {
+    const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
     const system = useSystemReducedMotion();
-    return effectiveReducedMotion(dashboardGraphicsPreference, system);
+    return effectiveReducedMotion(dashboardGraphicsPreference, system, ultraAvailable);
 }
 
-export function useGraphicsRootClasses(): string[] {
-    const { dashboardGraphicsPreference } = settings.use(["dashboardGraphicsPreference"]);
+export function useGraphicsRootClasses(ultraAvailable = false): string[] {
+    const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
     const system = useSystemReducedMotion();
-    return graphicsRootClasses(dashboardGraphicsPreference, system);
+    return graphicsRootClasses(dashboardGraphicsPreference, system, ultraAvailable);
 }

@@ -1,4 +1,4 @@
-import { readGraphicsPreference, writeGraphicsPreference } from "../dashboard/graphicsLogic";
+import { normalizeGraphicsMotion, readGraphicsPreference, supportsUltra, writeGraphicsPreference } from "../dashboard/graphicsLogic";
 import type { AccountSession } from "./accountSessionState";
 
 export type Appearance = Readonly<{ theme: string; graphics: string; }>;
@@ -7,9 +7,10 @@ const MAX_ACCOUNTS = 128;
 const validId = (id: unknown): id is string => typeof id === "string" && /^[0-9]{1,32}$/.test(id);
 function normalize(value: unknown): Appearance {
     const raw = value as Partial<Appearance> | null;
+    const theme = typeof raw?.theme === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(raw.theme) ? raw.theme : "default";
     return Object.freeze({
-        theme: typeof raw?.theme === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(raw.theme) ? raw.theme : "default",
-        graphics: writeGraphicsPreference(readGraphicsPreference(raw?.graphics))
+        theme,
+        graphics: writeGraphicsPreference(normalizeGraphicsMotion(readGraphicsPreference(raw?.graphics), supportsUltra(theme)))
     });
 }
 function decode(raw: string): Map<string, Appearance> {
