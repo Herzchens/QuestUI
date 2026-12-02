@@ -188,3 +188,28 @@ export async function dominantThumbnailColorAsync(pixels: ArrayLike<number>, can
         }
     }
 }
+
+/** Run the exact same area vote in a worker; the bitmap is owned by this job. */
+function sampleOffscreenThumbnail(bitmap: ImageBitmap): OrigamiRgb | null {
+    try {
+        if (!bitmap.width || !bitmap.height) return null;
+        const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
+        const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) throw Error("Offscreen 2D unavailable");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return dominantThumbnailColor(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+    } finally { bitmap.close(); }
+}
+if (typeof document === "undefined" && typeof OffscreenCanvas !== "undefined" && typeof globalThis.postMessage === "function") {
+    const worker = globalThis as unknown as {
+        onmessage: ((event: MessageEvent<{ id: number; input: ImageBitmap }>) => void) | null;
+        postMessage(message: { id: number; value?: OrigamiRgb | null }): void;
+    };
+    worker.onmessage = event => {
+        const { id, input } = event.data;
+        try { worker.postMessage({ id, value: sampleOffscreenThumbnail(input) }); }
+        catch { worker.postMessage({ id }); }
+    };
+}

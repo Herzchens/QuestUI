@@ -3,6 +3,10 @@ import { safeQuestArtworkUrl } from "../../quests/presentationLogic";
 import { createArtworkColorPool } from "../artworkColorPool";
 
 import { dominantThumbnailColorAsync, type OrigamiRgb } from "./thumbnailColor";
+import colorWorkerSource from "file://./thumbnailColor.ts?minify";
+import { createOffscreenWorker } from "../../graphics/offscreenWorker";
+
+const colorWorker = createOffscreenWorker<ImageBitmap, OrigamiRgb | null>(colorWorkerSource, 4);
 
 const SAMPLE_LIMIT = 256;
 const CACHE_LIMIT = 256;
@@ -25,6 +29,21 @@ function loadColor(url: string, signal: AbortSignal): Promise<OrigamiRgb | null>
         signal.addEventListener("abort", abort, { once: true });
         image.crossOrigin = "anonymous";
         image.onload = () => {
+            void sample();
+        };
+        async function sample() {
+            if (colorWorker.available() && typeof createImageBitmap === "function") {
+                let bitmap: ImageBitmap | undefined;
+                try {
+                    bitmap = await createImageBitmap(image);
+                    if (settled || signal.aborted) return;
+                    const value = await colorWorker.request(bitmap, signal, [bitmap]);
+                    if (settled || signal.aborted) return;
+                    if (value !== undefined) return finish(value);
+                } catch { /* Same exact cooperative fallback below. */ }
+                finally { try { bitmap?.close(); } catch { /* Transferred bitmap. */ } }
+            }
+            if (settled || signal.aborted) return;
             try {
                 const { naturalWidth: width, naturalHeight: height } = image;
                 if (!width || !height) return finish(null);
@@ -43,7 +62,7 @@ function loadColor(url: string, signal: AbortSignal): Promise<OrigamiRgb | null>
                 // Tainted canvas, failed decoding and other client errors are cosmetic.
                 finish(null);
             }
-        };
+        }
         image.onerror = () => finish(null);
         try { image.src = url; } catch { finish(null); }
     });
@@ -56,7 +75,10 @@ export function preloadOrigamiArtworkColors(owner: object, urls: Iterable<string
 }
 
 export const startOrigamiArtwork = pool.start;
-export const stopOrigamiArtwork = pool.stop;
+export function stopOrigamiArtwork(): void {
+    pool.stop();
+    colorWorker.stop();
+}
 
 export function useOrigamiArtworkColor(active: boolean, source: string | null): OrigamiRgb | null {
     const url = active && safeQuestArtworkUrl(source) ? source : null;
