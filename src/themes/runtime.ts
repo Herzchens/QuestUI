@@ -4,8 +4,9 @@ import { React } from "@webpack/common";
 import { createThemePluginLifecycle } from "./lifecycle";
 import { createDashboardThemeController } from "./controller";
 import { useEffectiveReducedMotion, useGraphicsQualityPolicy, useGraphicsRootClasses } from "../graphics/runtime";
-import { createThemeRendering, type ThemeSurface } from "./rendering";
+import { afterSurfacePaint, createThemeRendering, type ThemeSurface } from "./rendering";
 import { createThemeSDK } from "./sdk";
+import { supportsUltra } from "../dashboard/graphicsLogic";
 import { prepareScopedThemeCSS } from "./scope";
 import type { ThemeStyleAdapter } from "./controller";
 import { getAccountAppearance, refreshAccountAppearance, subscribeAccountAppearance, updateAccountAppearance } from "../plugin/appearance";
@@ -108,14 +109,20 @@ export function selectDashboardTheme(preference: unknown): string {
 export function useThemeRenderingSurface(surface: ThemeSurface) {
     const root = React.useRef<HTMLDivElement>(null);
     const id = useDashboardThemeId();
-    const graphics = useGraphicsQualityPolicy();
-    const reducedMotion = useEffectiveReducedMotion();
+    const graphics = useGraphicsQualityPolicy(surface === "dashboard" && supportsUltra(id));
+    const reducedMotion = useEffectiveReducedMotion(surface === "dashboard" && supportsUltra(id));
     const epoch = React.useSyncExternalStore(rendering.subscribe, rendering.getEpoch, rendering.getEpoch);
     React.useEffect(() => {
         const element = root.current;
-        const render = DASHBOARD_THEMES.find(theme => theme.id === id)?.render;
+        const theme = DASHBOARD_THEMES.find(theme => theme.id === id);
+        const render = graphics.id === "ultra" ? theme?.ultraRender ?? theme?.render : theme?.render;
         if (!element || !render || controller.getActiveThemeId() !== id) return;
-        return rendering.attach(render, { root: element, surface, graphics, reducedMotion });
+        const mount = () => {
+            if (!element.isConnected || rendering.getEpoch() !== epoch || controller.getActiveThemeId() !== id) return;
+            return rendering.attach(render, { root: element, surface, graphics, reducedMotion });
+        };
+        const win = element.ownerDocument.defaultView;
+        return graphics.id === "ultra" && win ? afterSurfacePaint(win, mount) : mount();
     }, [id, surface, graphics, reducedMotion, epoch]);
     return root;
 }
@@ -146,7 +153,7 @@ export const QUESTUI_THEME_ROOT_CLASS = "quest-ui-theme";
 
 export function useDashboardThemeClassName(...classNames: Array<string | false | null | undefined>): string {
     const id = useDashboardThemeId();
-    const graphicsClasses = useGraphicsRootClasses();
+    const graphicsClasses = useGraphicsRootClasses(supportsUltra(id) && (classNames.includes("quest-ui-dashboard-shell") || classNames.includes("quest-ui-ultra-secondary")));
     return [QUESTUI_THEME_ROOT_CLASS, QUESTUI_THEME_ROOT_CLASS + "-" + id, ...graphicsClasses, ...classNames]
         .filter((value): value is string => typeof value === "string" && value.length > 0)
         .join(" ");

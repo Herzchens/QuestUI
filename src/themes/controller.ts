@@ -7,6 +7,8 @@ export interface DashboardTheme {
     /** Trusted built-in services, owned for the plugin session, not each selection. */
     services?: readonly { start(): void; stop(): void; }[];
     render?: ThemeRenderer;
+    /** Optional optical renderer for an approved Ultra-capable theme. */
+    ultraRender?: ThemeRenderer;
 }
 
 export type DashboardThemeOption = Readonly<{ value: string; label: string; }>;

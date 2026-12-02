@@ -1,6 +1,8 @@
+import { withSeasonalThemePreviews } from "../../src/themes/seasonalPreviews";
 import { createThemeSDK } from "../../src/themes/sdk";
 import { createThemeRendering } from "../../src/themes/rendering";
 import { graphicsQualityPolicy } from "../../src/graphics/policy";
+import { supportsUltra } from "../../src/dashboard/graphicsLogic";
 import { createArtworkColorPool } from "../../src/themes/artworkColorPool";
 import { ORIGAMI_ANIMALS, origamiScene, normalizeOrigamiProgress } from "../../src/themes/origami/scene";
 import { dominantThumbnailColor, dominantThumbnailColorAsync } from "../../src/themes/origami/thumbnailColor";
@@ -611,7 +613,8 @@ import * as appearanceTS from "typescript";
         "@webpack/common":{React:{useSyncExternalStore:(_:unknown,read:()=>unknown)=>read()}},
         "./lifecycle":{createThemePluginLifecycle},
         "./controller":{createDashboardThemeController},
-        "../graphics/runtime":{useGraphicsRootClasses:()=>[],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},
+        "../graphics/runtime":{useGraphicsRootClasses:(ultraAvailable=false)=>["quest-ui-quality-"+graphicsQualityPolicy(appearance.getSnapshot().graphics,ultraAvailable).id],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},
+        "../dashboard/graphicsLogic":{supportsUltra},
         "./rendering":{createThemeRendering},"./sdk":{createThemeSDK},
         "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css},
         "../plugin/appearance":{
@@ -621,7 +624,7 @@ import * as appearanceTS from "typescript";
         "../plugin/accountSession":{isCurrentAccountSession:(session:unknown)=>session===account},
         "./registry":{
             DEFAULT_DASHBOARD_THEME_ID:"default",
-            DASHBOARD_THEMES:["default","sakura","terminal"].map(id=>({id,label:id,styles:[id]}))
+            DASHBOARD_THEMES:["default","liquid-glass","sakura","terminal"].map(id=>({id,label:id,styles:[id]}))
         }
     };
     // The real SDK resolves document in its own module scope; temporarily supply
@@ -643,6 +646,25 @@ import * as appearanceTS from "typescript";
         assert.throws(()=>runtime.chooseAccountTheme(stale,"default"),/account changed/);
         runtime.chooseAccountTheme(account,"default");
         assert.deepEqual([...activeStyles],["default"]);
+        assert.ok(appearance.update(account,{graphics:"4"}));
+        const qualityClass=(...names:string[])=>runtime.useDashboardThemeClassName(...names).split(" ").filter((name:string)=>name.startsWith("quest-ui-quality-"));
+        assert.deepEqual(qualityClass("quest-ui-dashboard-shell"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-update-panel","quest-ui-ultra-secondary"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-update-panel"),["quest-ui-quality-max"]);
+        assert.deepEqual(qualityClass("quest-ui-home-enhanced"),["quest-ui-quality-max"]);
+        runtime.chooseAccountTheme(account,"liquid-glass");
+        assert.deepEqual(qualityClass("quest-ui-dashboard-shell"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-update-panel","quest-ui-ultra-secondary"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-home-enhanced"),["quest-ui-quality-max"]);
+        runtime.chooseAccountTheme(account,"terminal");
+        assert.deepEqual(qualityClass("quest-ui-dashboard-shell"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-update-panel","quest-ui-ultra-secondary"),["quest-ui-quality-ultra"]);
+        assert.deepEqual(qualityClass("quest-ui-update-panel"),["quest-ui-quality-max"]);
+        assert.deepEqual(qualityClass("quest-ui-home-enhanced"),["quest-ui-quality-max"]);
+        assert.equal(appearance.getSnapshot().graphics,"4");
+        runtime.chooseAccountTheme(account,"default");
+        assert.deepEqual(qualityClass("quest-ui-dashboard-shell"),["quest-ui-quality-ultra"]);
+        assert.ok(appearance.update(account,{graphics:"light"}));
         move("1");assert.deepEqual([...activeStyles],["sakura"]);
         move("3");assert.deepEqual([...activeStyles],["default"]);
         const remove=runtime.themeSDK.register({apiVersion:1,id:"custom-preview",label:"Preview",css:":scope { color: red; }"});
@@ -663,4 +685,22 @@ import * as appearanceTS from "typescript";
         else Reflect.deleteProperty(globalThis,"document");
     }
     console.log("Account theme runtime: migration, isolation, SDK restore, reentrant switch and teardown PASS");
+}
+
+{
+    const catalogue = controller.getCatalogue();
+    const active = controller.getActiveThemeId();
+    const previews = withSeasonalThemePreviews(catalogue);
+    assert.deepEqual(previews.slice(0, catalogue.length), catalogue);
+    assert.deepEqual(previews.slice(-2), [
+        { value: "christmas", label: "Christmas", disabled: true },
+        { value: "fireworks", label: "Fireworks", disabled: true }
+    ]);
+    assert.equal(controller.getCatalogue(), catalogue);
+    assert.equal(controller.getActiveThemeId(), active);
+    assert.ok(!catalogue.some(option => option.value === "christmas" || option.value === "fireworks"));
+    const future = [...catalogue, { value: "christmas", label: "Christmas" }];
+    assert.equal(withSeasonalThemePreviews(future).filter(option => option.value === "christmas").length, 1);
+    assert.deepEqual(withSeasonalThemePreviews(future).find(option => option.value === "christmas"), future.at(-1));
+    console.log("Seasonal theme previews: display only, no registry mutation or duplicate entries PASS");
 }
