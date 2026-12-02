@@ -113,7 +113,7 @@
     font-size: 13.5px;
 }
 .quest-ui-update-panel-heading span,
-.quest-ui-update-card-heading span {
+.quest-ui-update-card-heading > .quest-ui-update-channel {
     color: var(--text-muted);
     font-size: 10.5px;
 }
@@ -228,6 +228,13 @@
 }
 .quest-ui-update-card-heading strong {
     font-size: 11.5px;
+}
+.quest-ui-update-card-versions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
 }
 .quest-ui-update-channel {
     background: color-mix(in srgb, var(--status-positive, #23a55a) 10%, transparent);
@@ -1138,4 +1145,57 @@
     to {
         transform: rotate(360deg);
     }
+}
+
+
+
+/* Preflight / installation: semantic markup, material owned by origami.
+ * Scrollbar appearance belongs to this theme's canonical scrollbar.css. */
+.quest-ui-update-preflight { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.quest-ui-update-flight-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; color:var(--quest-ui-theme-text-strong,var(--text-normal)); font-size:13px; }
+.quest-ui-update-flight-heading > strong { font-size:14px; font-weight:750; }
+.quest-ui-update-flight-heading > button { flex-shrink:0; }
+.quest-ui-update-flight-heading > span { font-size:12px; color:var(--quest-ui-theme-text-muted,var(--text-muted)); }
+.quest-ui-update-flight-meter { display:flex; flex-direction:column; gap:6px; margin:3px 0 5px; }
+.quest-ui-update-flight-scale { display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--quest-ui-theme-text-muted,var(--text-muted)); font-variant-numeric:tabular-nums; }
+.quest-ui-update-flight-scale > strong { font-size:14px; color:var(--quest-ui-theme-text-strong,var(--text-normal)); }
+.quest-ui-update-flight-track { height:12px; border-radius:999px; overflow:hidden; background:color-mix(in srgb,var(--quest-ui-theme-text-strong) 13%,transparent); }
+.quest-ui-update-flight-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--quest-ui-update-routine),color-mix(in srgb,var(--quest-ui-update-routine) 75%,white)); transition:width 280ms ease-out; }
+.quest-ui-update-flight-meter[data-status="pass"] .quest-ui-update-flight-fill { background:var(--status-positive, #23a55a); }
+.quest-ui-update-flight-meter[data-status="warning"] .quest-ui-update-flight-fill { background:var(--status-warning, #f0b232); }
+.quest-ui-update-flight-meter[data-status="fail"] .quest-ui-update-flight-fill { background:var(--status-danger, #f23f42); }
+.quest-ui-update-flight-scroll { display:flex; flex-direction:column; gap:7px; min-width:0; max-height:min(350px,42vh); overflow-y:auto; overflow-x:hidden; padding:2px; }
+.quest-ui-update-flight-category { border: 1px solid color-mix(in srgb,var(--quest-ui-theme-text-strong) 16%,transparent); background: var(--quest-ui-update-product-surface); clip-path: polygon(0 7px,7px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%); flex-shrink:0; min-width:0; overflow:hidden; }
+.quest-ui-update-flight-category-head { display:grid; grid-template-columns:minmax(110px,1.1fr) minmax(0,1fr) 21px 13px; gap:7px; align-items:center; width:100%; min-height:57px; padding:10px; text-align:left; font:inherit; color:var(--quest-ui-theme-text-strong,var(--text-normal)); background:transparent; border:0; cursor:pointer; }
+.quest-ui-update-flight-category-head:hover { background:color-mix(in srgb,var(--quest-ui-theme-text-strong) 5%,transparent); }
+.quest-ui-update-flight-category-head:focus-visible { outline:1px solid currentColor; outline-offset:-4px; }
+.quest-ui-update-flight-category-name { min-width:0; font-size:13px; line-height:1.3; font-weight:700; overflow-wrap:anywhere; }
+.quest-ui-update-flight-category-name > small { display:block; font-size:11px; font-weight:500; margin-top:4px; color:var(--quest-ui-theme-text-muted,var(--text-muted)); font-variant-numeric:tabular-nums; }
+.quest-ui-update-flight-roll { display:block; position:relative; height:24px; overflow:hidden; min-width:0; mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent); font-size:12px; color:var(--quest-ui-theme-text-muted,var(--text-muted)); }
+.quest-ui-update-flight-roll > span { position:absolute; inset:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; text-align:right; line-height:24px; }
+.quest-ui-update-flight-in { animation:quest-ui-update-flight-in 320ms cubic-bezier(.2,.75,.25,1) both; }
+.quest-ui-update-flight-out { animation:quest-ui-update-flight-out 320ms cubic-bezier(.2,.75,.25,1) both; pointer-events:none; }
+@keyframes quest-ui-update-flight-in { from { transform:translateY(100%); opacity:0; } to { transform:translateY(0); opacity:1; } }
+@keyframes quest-ui-update-flight-out { from { transform:translateY(0); opacity:1; } to { transform:translateY(-100%); opacity:0; } }
+.quest-ui-update-flight-icon { display:block; flex-shrink:0; width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--quest-ui-theme-text-muted,var(--text-muted)); }
+.quest-ui-update-flight-chevron { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.quest-ui-update-flight-details { display:flex; flex-direction:column; padding:0 10px 6px; min-width:0; }
+.quest-ui-update-flight-row { display:flex; align-items:center; gap:9px; min-width:0; padding:10px 0; border-top:1px solid color-mix(in srgb,var(--quest-ui-theme-text-strong) 10%,transparent); }
+.quest-ui-update-flight-row > .quest-ui-update-flight-icon { width:18px; height:18px; }
+.quest-ui-update-flight-row-copy { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
+.quest-ui-update-flight-row-copy > strong { font-size:13px; line-height:1.35; color:var(--quest-ui-theme-text-strong,var(--text-normal)); }
+.quest-ui-update-flight-row-copy > span { font-size:12px; line-height:1.4; color:var(--quest-ui-theme-text-muted,var(--text-muted)); }
+.quest-ui-update-flight-tag { flex-shrink:0; font-size:10px; color:var(--quest-ui-theme-text-muted,var(--text-muted)); font-weight:650; }
+.quest-ui-update-flight-stage { border: 1px solid color-mix(in srgb,var(--quest-ui-theme-text-strong) 16%,transparent); background: var(--quest-ui-update-product-surface); clip-path: polygon(0 7px,7px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%); padding:10px; flex-shrink:0; }
+:is(.quest-ui-update-flight-tag,.quest-ui-update-flight-icon)[data-status="pass"] { color:var(--status-positive, #23a55a); }
+:is(.quest-ui-update-flight-tag,.quest-ui-update-flight-icon)[data-status="warning"] { color:var(--status-warning, #f0b232); }
+:is(.quest-ui-update-flight-tag,.quest-ui-update-flight-icon)[data-status="fail"] { color:var(--status-danger, #f23f42); }
+:is(.quest-ui-update-flight-tag,.quest-ui-update-flight-icon)[data-status="checking"] { color:var(--quest-ui-update-routine); }
+.quest-ui-reduced-motion :is(.quest-ui-update-flight-in,.quest-ui-update-flight-out,.quest-ui-update-flight-icon) { animation:none !important; }
+.quest-ui-reduced-motion .quest-ui-update-flight-out { display:none; }
+.quest-ui-reduced-motion .quest-ui-update-flight-fill { transition:none; }
+@media(prefers-reduced-motion:reduce) {
+    :is(.quest-ui-update-flight-in,.quest-ui-update-flight-out,.quest-ui-update-flight-icon) { animation:none !important; }
+    .quest-ui-update-flight-out { display:none; }
+    .quest-ui-update-flight-fill { transition:none; }
 }

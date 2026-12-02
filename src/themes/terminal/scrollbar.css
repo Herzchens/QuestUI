@@ -10,7 +10,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 ) {
     scrollbar-color: auto !important;
     scrollbar-width: auto !important;
@@ -21,7 +22,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar {
     width: 8px !important;
     height: 8px !important;
@@ -32,7 +34,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-track {
     background: transparent !important;
 }
@@ -42,7 +45,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-thumb {
     -webkit-appearance: none !important;
     appearance: none !important;
@@ -61,7 +65,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-thumb:hover {
     background: var(--interactive-normal, #a5d5bc) !important;
     background-image: none !important;
@@ -75,7 +80,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-thumb:active {
     background: var(--interactive-active, #d5f7e4) !important;
     background-image: none !important;
@@ -89,7 +95,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-corner {
     background: transparent !important;
 }
@@ -99,119 +106,136 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:single-button,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:double-button,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:start,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:end,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:start,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:end,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:start:decrement,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:start:increment,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:end:decrement,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:vertical:end:increment,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:start:decrement,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:start:increment,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:end:decrement,
 :is(
     .quest-ui-dashboard-content,
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-scrollbar-button:horizontal:end:increment {
     -webkit-appearance: none !important;
     appearance: none !important;
@@ -234,7 +258,8 @@
     .quest-ui-event-log-panel.quest-ui-event-log-panel .quest-ui-event-list,
     .quest-ui-event-detail.quest-ui-event-detail,
     .quest-ui-event-detail.quest-ui-event-detail pre,
-    .quest-ui-notification-center-list
+    .quest-ui-notification-center-list,
+    .quest-ui-update-flight-scroll
 )::-webkit-resizer {
     display: none !important;
 }
