@@ -207,7 +207,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "QUEST_CLAIM_ALL_STOPPED") {
         return {
-            title: event.severity === "warning" ? "Claim All needs attention" : "Claim All failed",
+            title: event.severity === "warning" ? "Claim All needs attention" : "Claim All stopped",
             description: eventDescription(event),
             kind: "problem",
             tone: event.severity === "warning" ? "warning" : "error"

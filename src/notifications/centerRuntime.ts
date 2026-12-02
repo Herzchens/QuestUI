@@ -26,20 +26,23 @@ async function loadState(): Promise<NotificationCenterState> {
     if (cachedState) return cachedState;
     if (loadPromise) return loadPromise;
 
-    loadPromise = DataStore.get(DATA_STORE_KEY)
-        .then(value => normalizeNotificationCenterState(value))
-        .catch(() => normalizeNotificationCenterState(null))
-        .then(state => {
+    // An unavailable database is not an empty account history.
+    // A later event/view can retry without inventing a read baseline.
+    const pending = Promise.resolve().then(() => DataStore.get(DATA_STORE_KEY))
+        .then(value => {
+            const state = normalizeNotificationCenterState(value);
             cachedState = state;
-            loadPromise = null;
             notify();
             return state;
         });
-    return loadPromise;
+    loadPromise = pending;
+    const release = () => { if (loadPromise === pending) loadPromise = null; };
+    void pending.then(release, release);
+    return pending;
 }
 
 export function preloadNotificationCenterState(): void {
-    void loadState();
+    void loadState().catch(() => { /* A future view/event retries. */ });
 }
 
 export function subscribeNotificationCenterState(listener: () => void): () => void {
@@ -56,18 +59,19 @@ async function persistMutation(mutator: (value: unknown) => NotificationCenterSt
     await loadState();
 
     writeChain = writeChain.catch(() => { }).then(async () => {
-        cachedState = mutator(cachedState);
-        notify();
-
+        let committed: NotificationCenterState | undefined;
         try {
-            await DataStore.update<NotificationCenterState>(DATA_STORE_KEY, stored => mutator(stored));
-            cachedState = normalizeNotificationCenterState(await DataStore.get(DATA_STORE_KEY));
+            // Vencord resolves update only after the transaction completes.
+            // A redundant read-back can fail after a successful commit.
+            await DataStore.update<NotificationCenterState>(DATA_STORE_KEY, stored => {
+                committed = mutator(stored);
+                return committed;
+            });
+            if (!committed) throw Error("Notification Center transaction returned no state.");
         } catch {
-            try { cachedState = normalizeNotificationCenterState(await DataStore.get(DATA_STORE_KEY)); }
-            catch { cachedState = normalizeNotificationCenterState(null); }
-            notify();
             throw new Error("QuestUI could not persist Notification Center state.");
         }
+        cachedState = committed;
         notify();
     });
 

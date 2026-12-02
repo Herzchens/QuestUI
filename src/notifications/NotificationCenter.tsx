@@ -39,7 +39,8 @@ const centerRefresh = createSharedRefresh<AccountSession, EventLogEvent[]>(async
         accountId: session.accountId,
         includeLegacy: false,
         sort: "newest",
-        limit: CENTER_QUERY_LIMIT
+        limit: CENTER_QUERY_LIMIT,
+        notificationFilter: "center"
     });
     return result.events;
 }, isCurrentAccountSession);
@@ -285,7 +286,7 @@ function ActionButton({ children, icon, disabled, danger, onClick }: {
     );
 }
 
-export function NotificationCenterPanel({ feed }: { feed: NotificationCenterFeed; }) {
+export function NotificationCenterPanel({ feed, dashboardSurface = false }: { feed: NotificationCenterFeed; dashboardSurface?: boolean; }) {
     const { receivesBoost } = useQuestOrbMultiplierState();
     const [now, setNow] = useState(Date.now());
     const [busy, setBusy] = useState(false);
@@ -320,7 +321,7 @@ export function NotificationCenterPanel({ feed }: { feed: NotificationCenterFeed
     };
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-notification-center-panel")} role="dialog" aria-label="Notification Center">
+        <div className={useDashboardThemeClassName("quest-ui-notification-center-panel", dashboardSurface && "quest-ui-ultra-secondary")} role="dialog" aria-label="Notification Center">
             <div className="quest-ui-notification-center-header">
                 <div>
                     <strong>Notification Center</strong>

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import * as ts from "typescript";
+import * as centerLogic from "../../src/notifications/centerLogic";
 import assert from "node:assert/strict";
 
 import {
@@ -91,6 +94,8 @@ assert.equal(notificationCenterPresentation(event({
     summary: "Claim all stopped for Discord verification",
     detail: { message: "Discord verification required." }
 }))?.title, "Claim All needs attention");
+
+assert.equal(notificationCenterPresentation(event({ severity: "error", eventCode: "QUEST_CLAIM_ALL_STOPPED", detail: { httpStatus: 429 } }))?.title, "Claim All stopped");
 
 assert.equal(notificationCenterPresentation(event({
     severity: "error",
@@ -201,3 +206,63 @@ assert.equal(availableUpdateNoticeVersion({ ...available, suppression: "skipped"
 assert.equal(availableUpdateNoticeVersion({ ...available, suppression: "snoozed" }), null);
 
 console.log("QuestUI Notification Center logic tests - PASS");
+
+async function testCenterPersistence() {
+    let stored = centerLogic.ensureNotificationCenterAccount(null, "acct-a", 100);
+    let reads = 0, writes = 0, failRead = true, failWrite = false, blockWrite = false;
+    let releaseWrite: () => void = () => {};
+    const source = readFileSync(new URL("../../src/notifications/centerRuntime.ts", import.meta.url), "utf8");
+    const js = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
+    }).outputText;
+    const modules: Record<string, unknown> = {
+        "./centerLogic": centerLogic,
+        "@api/DataStore": {
+            get: async () => { reads++; if (failRead) throw Error("read failed"); return structuredClone(stored); },
+            update: async (_key: string, update: (value: unknown) => typeof stored) => {
+                writes++;
+                const next = update(structuredClone(stored));
+                if (blockWrite) await new Promise<void>(resolve => { releaseWrite = resolve; });
+                if (failWrite) throw Error("aborted");
+                stored = next;
+            }
+        }
+    };
+    const mod = { exports: {} as typeof import("../../src/notifications/centerRuntime") };
+    new Function("require", "module", "exports", js)(
+        (name: string) => { assert.ok(Object.hasOwn(modules, name)); return modules[name]; }, mod, mod.exports
+    );
+    const r = mod.exports;
+    const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+    r.preloadNotificationCenterState();
+    await flush();
+    assert.equal(reads, 1);
+    assert.equal(r.getNotificationCenterAccountState("acct-a"), null);
+    await assert.rejects(r.ensureNotificationCenterAccountState("acct-a", 900), /read failed/);
+    assert.equal(writes, 0);
+    failRead = false;
+    await Promise.all([r.ensureNotificationCenterAccountState("acct-a", 900), r.ensureNotificationCenterAccountState("acct-a", 900)]);
+    assert.equal(reads, 3);
+    assert.equal(writes, 0);
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.readThrough, 100);
+    blockWrite = true;
+    failRead = true;
+    const mark = r.markNotificationCenterAllRead("acct-a", 200);
+    await flush();
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.readThrough, 100);
+    blockWrite = false;
+    releaseWrite();
+    await mark;
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.readThrough, 200);
+    assert.equal(reads, 3);
+    failWrite = true;
+    await assert.rejects(r.clearNotificationCenter("acct-a", 300), /persist/);
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.clearedThrough, 0);
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.readThrough, 200);
+    failWrite = false;
+    await r.clearNotificationCenter("acct-a", 400);
+    assert.equal(r.getNotificationCenterAccountState("acct-a")?.clearedThrough, 400);
+    assert.deepEqual(r.getNotificationCenterAccountState("acct-a"), stored.accounts["acct-a"]);
+    console.log("Notification Center durable state regression - PASS");
+}
+void testCenterPersistence().catch(error => { console.error(error); process.exitCode = 1; });

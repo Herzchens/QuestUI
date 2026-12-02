@@ -104,7 +104,7 @@ export function DashboardNoticeLane({ compact = false, homeReveal = false }: { c
             shouldShow={open}
             onRequestClose={() => setOpen(false)}
             targetElementRef={buttonRef}
-            renderPopout={() => <NotificationCenterPanel feed={feed} />}
+            renderPopout={() => <NotificationCenterPanel feed={feed} dashboardSurface={!homeReveal && !compact} />}
         >
             {(_, { isShown }) => (
                 <>
