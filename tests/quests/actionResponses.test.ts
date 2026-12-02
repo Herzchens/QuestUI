@@ -5,6 +5,7 @@ import {
     assessEnrollResponse,
     isExplicitRewardCodeConfig,
     isQuestVerificationError,
+    questActionDiagnostics,
     selectClaimTarget
 } from "../../src/quests/actions/responses";
 
@@ -61,3 +62,10 @@ assert.deepEqual(questRateLimit({response:{status:429,headers:{"Retry-After":"4"
 assert.deepEqual(questRateLimit({status:429,body:{retry_after:-1}}),{retryAfterMs:null});
 assert.equal(questRateLimit({message:"rate limited",status:400}),null);
 assert.equal(questRateLimit({body:{retry_after:2}}),null);
+
+assert.deepEqual(questActionDiagnostics({ status: 404, body: { code: 10008, token: "synthetic" } }), { httpStatus: 404, upstreamCode: 10008 });
+assert.deepEqual(questActionDiagnostics({ response: { statusCode: "429", data: { code: "20028" } } }), { httpStatus: 429, upstreamCode: 20028 });
+assert.deepEqual(questActionDiagnostics({ body: { code: "not-a-numeric-code" }, status: 999 }), { httpStatus: null, upstreamCode: null });
+assert.deepEqual(questActionDiagnostics(new Error("Unknown Message")), { httpStatus: null, upstreamCode: null });
+assert.deepEqual(questActionDiagnostics({ get status() { throw Error("bad status"); }, body: { code: 10008 } }), { httpStatus: null, upstreamCode: 10008 });
+assert.deepEqual(questActionDiagnostics({ status: 403, get body() { throw Error("bad body"); } }), { httpStatus: 403, upstreamCode: null });

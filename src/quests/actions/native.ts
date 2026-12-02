@@ -9,6 +9,7 @@ import {
     isExplicitRewardCodeConfig,
     isQuestVerificationError,
     questRateLimit,
+    questActionDiagnostics,
     selectClaimTarget
 } from "./responses";
 import {
@@ -152,6 +153,7 @@ export interface QuestActionResult {
 }
 
 export class QuestActionError extends Error {
+    readonly diagnostics: ReturnType<typeof questActionDiagnostics>;
     constructor(
         message: string,
         public readonly cause?: unknown,
@@ -160,6 +162,8 @@ export class QuestActionError extends Error {
     ) {
         super(message);
         this.name = "QuestActionError";
+        this.diagnostics = questActionDiagnostics(cause);
+        if (code === "HTTP_RATE_LIMITED") this.diagnostics.httpStatus = 429;
     }
 }
 
@@ -180,18 +184,6 @@ function requireAccountSession(): AccountSession {
 
 function actionKey(kind: QuestActionKind, userId: string, questId: string): string {
     return `${kind}:${userId}:${questId}`;
-}
-
-export function hasPendingClaimAction(userId = currentUserId()): boolean {
-    if (!userId) return false;
-    const prefix = `claim:${userId}:`;
-    for (const key of inFlightActions) {
-        if (key.startsWith(prefix)) return true;
-    }
-    for (const key of submittedActions) {
-        if (key.startsWith(prefix)) return true;
-    }
-    return false;
 }
 
 function beginAction(kind: QuestActionKind, userId: string, questId: string, batchGeneration?: number): string {
@@ -224,7 +216,7 @@ function rateLimitError(userId: string, value: unknown): QuestActionError | null
     cooldowns.set(userId, Math.max(cooldowns.get(userId) ?? 0, Date.now() + wait));
     scheduleCooldownExpiry();
     notifyActions();
-    return new QuestActionError("Discord rate limited this Quest action. Batch stopped; wait before trying again.", undefined, wait, "HTTP_RATE_LIMITED");
+    return new QuestActionError("Discord rate limited this Quest action. Batch stopped; wait before trying again.", value, wait, "HTTP_RATE_LIMITED");
 }
 
 function currentQuest(questId: string): any | null {
@@ -461,14 +453,15 @@ function uncertainEnrollError(
     assessment: "in-flight" | "failure" | "invalid",
     userId: string,
     questId: string,
-    predicate: (rawQuest: any) => boolean
+    predicate: (rawQuest: any) => boolean,
+    response?: unknown
 ): QuestActionError {
     const message = assessment === "in-flight"
         ? "Discord is already processing an enrollment for this Quest. Please wait for Quest state to refresh."
         : assessment === "failure"
             ? "Discord could not confirm the Quest enrollment. Open Quest Home to verify the result."
             : "Discord returned an unrecognized enrollment result. Open Quest Home to verify the Quest state.";
-    return holdAfterPossiblySubmittedFailure("enroll", userId, questId, predicate, message);
+    return holdAfterPossiblySubmittedFailure("enroll", userId, questId, predicate, message, response);
 }
 
 export async function enrollQuest(quest: NormalizedQuest, batchGeneration?: number): Promise<QuestActionResult> {
@@ -511,7 +504,7 @@ export async function enrollQuest(quest: NormalizedQuest, batchGeneration?: numb
         if (rate) throw rate;
         const assessment = assessEnrollResponse(response);
         if (assessment === "verification") {
-            throw new QuestActionError("Discord verification was required or cancelled. Open Quest Home if you still need to accept the Quest.", undefined, null, "NATIVE_VERIFICATION_REQUIRED");
+            throw new QuestActionError("Discord verification was required or cancelled. Open Quest Home if you still need to accept the Quest.", response, null, "NATIVE_VERIFICATION_REQUIRED");
         }
 
         const storeResult = await waitForStoreState(rawQuest.id, session, predicate, batchGeneration === undefined ? STORE_CONFIRM_TIMEOUT_MS : 20_000);
@@ -520,7 +513,7 @@ export async function enrollQuest(quest: NormalizedQuest, batchGeneration?: numb
         }
         if (storeResult === "confirmed") return { storeConfirmed: true, resubmitAfterMs: null };
 
-        if (assessment !== "success") throw uncertainEnrollError(assessment, userId, rawQuest.id, predicate);
+        if (assessment !== "success") throw uncertainEnrollError(assessment, userId, rawQuest.id, predicate, response);
 
         holdSubmittedAction("enroll", userId, rawQuest.id, predicate);
         return { storeConfirmed: false, resubmitAfterMs: SUBMITTED_ACTION_HOLD_MS };
@@ -608,7 +601,7 @@ export async function claimQuestReward(quest: NormalizedQuest, batchGeneration?:
 
         const rate = rateLimitError(userId, response);
         if (rate) throw rate;
-        if (isQuestVerificationError(response)) throw new QuestActionError("Discord verification was required or cancelled.", undefined, null, "NATIVE_VERIFICATION_REQUIRED");
+        if (isQuestVerificationError(response)) throw new QuestActionError("Discord verification was required or cancelled.", response, null, "NATIVE_VERIFICATION_REQUIRED");
         const assessment = assessClaimResponse(response);
         const storeResult = await waitForStoreState(rawQuest.id, session, predicate, batchGeneration === undefined ? STORE_CONFIRM_TIMEOUT_MS : 20_000);
         if (storeResult === "account-changed") {
@@ -617,14 +610,14 @@ export async function claimQuestReward(quest: NormalizedQuest, batchGeneration?:
         if (storeResult === "confirmed") return { storeConfirmed: true, resubmitAfterMs: null };
 
         if (assessment === "reward-errors") {
-            throw new QuestActionError("Discord returned reward errors and the claim was not confirmed. Open Quest Home for details.");
+            throw new QuestActionError("Discord returned reward errors and the claim was not confirmed. Open Quest Home for details.", response);
         }
 
         holdSubmittedAction("claim", userId, rawQuest.id, predicate);
         if (assessment === "invalid") {
             throw new QuestActionError(
                 "Discord did not return a recognizable claim result. Open Quest Home to verify the reward state.",
-                undefined,
+                response,
                 SUBMITTED_ACTION_HOLD_MS,
                 "NATIVE_RESPONSE_INVALID"
             );

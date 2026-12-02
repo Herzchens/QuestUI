@@ -34,7 +34,24 @@ const enroll=async(id:string)=>{
 };
 const modules:Record<string,any>={
     "../ignored/runtime":{ignoredQuestIds:()=>ignored,isIgnoredQuestStateReady:()=>ready},
-    "@webpack":{findByCodeLazy:(marker:string)=>marker==="QUESTS_ENROLL_BEGIN"?enroll:()=>{},mapMangledModuleLazy:()=>({claimQuestReward:claim})},
+    "@webpack":{findByCodeLazy:(marker:string)=>marker==="QUESTS_ENROLL_BEGIN"?enroll:()=>{},mapMangledModuleLazy:(_markers:unknown,mappers:{claimQuestReward:(value:unknown)=>boolean})=>{
+        const matches=mappers.claimQuestReward;
+        const markers='["QUESTS_CLAIM_REWARD_BEGIN","QUESTS_CLAIM_REWARD_SUCCESS","QUESTS_CLAIM_REWARD_FAILURE","traffic_metadata_sealed"]';
+        // Source-shape fixtures only; never invoke a Discord action.
+        const direct3=Function("return async function(a,b,c){return "+markers+"}")();
+        const direct4=Function("return async function(a,b,c,d){if(null==d){return "+markers+"}}")();
+        const requiredFourth=Function("return async function(a,b,c,d){return "+markers+"}")();
+        const wrongGuard=Function("return async function(a,b,c,d){if(null==c){return "+markers+"}}")();
+        const wrapper3=Function("return function(a,b,c){let x=m.get(a);if(null!=x)return x;m.set(a,b);}")();
+        const wrapper4=Function("return function(a,b,c,d){let x=m.get(a);if(null!=x)return x;m.set(a,b);}")();
+        assert.equal(matches(direct3),true);
+        assert.equal(matches(direct4),true);
+        assert.equal(matches(wrapper3),true);
+        assert.equal(matches(requiredFourth),false);
+        assert.equal(matches(wrongGuard),false);
+        assert.equal(matches(wrapper4),false);
+        return {claimQuestReward:claim};
+    }},
     "@webpack/common":{UserStore:{getCurrentUser:()=>({id:account.accountId})},useEffect(){},useState(){}},
     "./claimAllState":batch,"./responses":responses,"./safety":safety,
     "../../plugin/stores":{QuestsStore:{getQuest:(id:string)=>quests.get(id),addChangeListener:(fn:()=>void)=>listeners.add(fn),removeChangeListener:(fn:()=>void)=>listeners.delete(fn)}},
@@ -67,16 +84,16 @@ async function main(){
     batch.endClaimAllRuntime(generation);
     assert.equal(blocked("a"),false);
     claimMode="rate";
-    await assert.rejects(c(q4),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===4000);
+    await assert.rejects(c(q4),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===4000&&err.diagnostics.httpStatus===429);
     assert.equal(blocked("a"),true);
     assert.equal(mod.exports.questActionStatus("claim","a","q4"),"cooldown");
     await assert.rejects(e(q3),(err:any)=>err.code==="LOCAL_RATE_LIMIT_COOLDOWN");
     assert.deepEqual(calls,["claim:q1","claim:q2","claim:q4"]);
     advance(3999);assert.equal(blocked("a"),true);advance(1);assert.equal(blocked("a"),false);
     claimMode="thrown-rate";
-    await assert.rejects(c(q4),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===5000);
+    await assert.rejects(c(q4),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===5000&&err.diagnostics.httpStatus===429);
     account={accountId:"b"};assert.equal(blocked("b"),false);assert.equal(blocked("a"),true);
-    enrollMode="rate";await assert.rejects(e(q3),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===3000);
+    enrollMode="rate";await assert.rejects(e(q3),(err:any)=>err.code==="HTTP_RATE_LIMITED"&&err.resubmitAfterMs===3000&&err.diagnostics.httpStatus===429);
     advance(5000);assert.equal(blocked("a"),false);assert.equal(blocked("b"),false);
     enrollMode="confirmed";assert.deepEqual(await e(q3),{storeConfirmed:true,resubmitAfterMs:null});
     claimMode="pending";

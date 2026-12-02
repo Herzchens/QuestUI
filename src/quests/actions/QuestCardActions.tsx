@@ -21,7 +21,7 @@ import {
     hasPendingQuestAction,
     useNativeQuestRewardOpener
 } from "./native";
-import { isExplicitRewardCodeConfig } from "./responses";
+import { isExplicitRewardCodeConfig, questActionDiagnostics } from "./responses";
 import { getClaimAllRuntimeState } from "./claimAllState";
 import type { NormalizedQuest } from "../data";
 import { captureQuestEventRef } from "../presentation";
@@ -164,7 +164,7 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
                     message,
                     actionCode: error instanceof QuestActionError ? error.code : "UNKNOWN_ACTION_ERROR",
                     retryAfterMs: error instanceof QuestActionError ? error.resubmitAfterMs : null,
-                    httpStatus: error instanceof QuestActionError && error.code === "HTTP_RATE_LIMITED" ? 429 : null,
+                    ...(error instanceof QuestActionError ? error.diagnostics : questActionDiagnostics(error)),
                     reason: error instanceof QuestActionError && error.cause instanceof Error ? error.cause.message : null,
                     stack: error instanceof Error ? error.stack ?? null : null
                 }

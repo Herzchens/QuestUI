@@ -56,6 +56,22 @@ function responseBody(value: unknown): Record<string, unknown> | null {
     return isPlainRecord(value) ? value : null;
 }
 
+/** Retain only validated scalar diagnostics, never raw response bodies or headers. */
+export function questActionDiagnostics(value: unknown): { httpStatus: number | null; upstreamCode: number | null; } {
+    let httpStatus: number | null = null;
+    let upstreamCode: number | null = null;
+    try {
+        const status = responseStatus(value);
+        if (status != null && status >= 100 && status <= 599) httpStatus = status;
+    } catch { /* malformed diagnostic must not mask the original action error */ }
+    try {
+        const code = responseBody(value)?.code;
+        const numeric = typeof code === "number" ? code : typeof code === "string" && /^\d{1,10}$/.test(code) ? Number(code) : NaN;
+        if (Number.isSafeInteger(numeric) && numeric >= 0 && numeric <= 9_999_999_999) upstreamCode = numeric;
+    } catch { /* no usable upstream code */ }
+    return { httpStatus, upstreamCode };
+}
+
 function hasTimestamp(value: unknown): boolean {
     if (typeof value !== "string" && typeof value !== "number" && !(value instanceof Date)) return false;
     return Number.isFinite(new Date(value).getTime());
