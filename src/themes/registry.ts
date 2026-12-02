@@ -86,12 +86,15 @@ import graphics from "./default/graphics.css?managed";
 import glassGraphics from "./liquid-glass/graphics.css?managed";
 import obsidianGraphics from "./obsidian/graphics.css?managed";
 import sakuraGraphics from "./sakura/graphics.css?managed";
+import sakuraUltraMaterials from "./sakura/ultra/materials.css?managed";
+import sakuraUltraComponentMaterials from "./sakura/ultra/component-materials.css?managed";
 import terminalGraphics from "./terminal/graphics.css?managed";
 import origamiGraphics from "./origami/graphics.css?managed";
 import type { DashboardTheme } from "./controller";
 import { renderDefaultUltra } from "./default/ultra/renderer";
 import { renderLiquidUltra } from "./liquid-glass/ultra/renderer";
 import { renderObsidianUltra } from "./obsidian/ultra/renderer";
+import { renderSakuraUltra } from "./sakura/ultra/renderer";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
@@ -171,6 +174,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
     {
         id: "sakura",
         label: "Sakura",
+        ultraRender: renderSakuraUltra,
         styles: [
             sakuraTokens,
             sakuraDashboardComponents,
@@ -186,6 +190,8 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             sakuraOrnaments,
             sakuraArtDirection,
             sakuraGraphics,
+            sakuraUltraMaterials,
+            sakuraUltraComponentMaterials,
         ]
     },
     {
