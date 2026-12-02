@@ -3,6 +3,7 @@ import {
     dashboardRewardKindsForPreset,
     normalizeDashboardRewardPreset,
     REWARD_DETAIL_KINDS,
+    rewardMatchesSelection,
     type RewardFilter,
     type RewardKind
 } from "./rewardFilters";
@@ -193,7 +194,7 @@ export function readRawQuests(store: QuestCatalogueStore | null | undefined): an
 }
 
 
-function questStatus(quest: any, now: number): QuestStatus {
+export function questStatus(quest: any, now: number): QuestStatus {
     const expiresAt = readDate(quest?.config?.expiresAt);
     const userStatus = quest?.userStatus;
 
@@ -204,7 +205,7 @@ function questStatus(quest: any, now: number): QuestStatus {
     return "available";
 }
 
-function rewardInfo(quest: any, ports: QuestReadPorts): NormalizedReward {
+export function normalizeQuestReward(quest: any, ports: QuestReadPorts = {}): NormalizedReward {
     const rewards = Array.isArray(quest?.config?.rewardsConfig?.rewards)
         ? quest.config.rewardsConfig.rewards
         : [];
@@ -267,6 +268,11 @@ function selectedTaskEntries(quest: any): Array<[string, any]> {
     const current = taskEntries(quest?.config?.taskConfigV2?.tasks);
     if (current.length > 0) return current;
     return taskEntries(quest?.config?.taskConfig?.tasks);
+}
+
+/** Classify configured task alternatives without invoking native hooks. */
+export function questConfiguredTaskTypes(quest: any): QuestTaskType[] {
+    return [...new Set(selectedTaskEntries(quest).map(([key, task]) => taskTypeForKey(String(task?.type ?? key))))];
 }
 
 function progressEntries(progress: any): Array<[string, any]> {
@@ -431,7 +437,7 @@ export function normalizeQuest(quest: any, now: number, ports: QuestReadPorts = 
             ?? `Quest ${id}`,
         status: questStatus(quest, now),
         expiresAt: readDate(quest?.config?.expiresAt),
-        reward: rewardInfo(quest, ports),
+        reward: normalizeQuestReward(quest, ports),
         tasks,
         primaryTask,
         progress,
@@ -452,11 +458,7 @@ export function filterQuests(quests: NormalizedQuest[], scope: QuestScope): Norm
             if (ageMs > scope.expiredAgeDays * 86_400_000) return false;
         }
 
-        if (scope.rewards !== "all") {
-            if (scope.rewards.length === 0) return false;
-            const rewardKinds = quest.reward.kinds?.length > 0 ? quest.reward.kinds : [quest.reward.kind];
-            if (!rewardKinds.some(kind => scope.rewards !== "all" && scope.rewards.includes(kind))) return false;
-        }
+        if (!rewardMatchesSelection(quest.reward, scope.rewards)) return false;
 
         const taskTypes = quest.tasks.length > 0
             ? quest.tasks.map(task => task.type)

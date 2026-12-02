@@ -6,7 +6,7 @@ import { sameQuestShortcutSnapshot } from "./shortcut";
 import { findQuestByIdentity } from "./presentationLogic";
 import type { EventLogQuestRef } from "../eventLog/types";
 import { QuestsStore } from "../plugin/stores";
-import { normalizeQuest, readRawQuests, type DiscordTaskDetails, type NormalizedQuest, type QuestReadPorts, type QuestSnapshotMode } from "./model";
+import { normalizeQuest, normalizeQuestReward, readRawQuests, type DiscordTaskDetails, type NormalizedQuest, type QuestReadPorts, type QuestSnapshotMode } from "./model";
 
 export * from "./model";
 
@@ -29,6 +29,11 @@ const readPorts: QuestReadPorts = {
     selectedTaskDetails: quest => getDiscordSelectedTaskDetails(quest),
     productsForSku: skuId => StorefrontProductStore?.getProductsForSku?.(skuId)
 };
+
+/** Same native collectible metadata as the visual reward filter. */
+export function readQuestReward(quest: unknown) {
+    return normalizeQuestReward(quest, readPorts);
+}
 
 // This is only a Dashboard/live-progress render clock. Shortcut surfaces use a
 // store-driven subscription so their interactive Header Bar target is not forced
@@ -56,7 +61,8 @@ function readSnapshot(): NormalizedQuest[] {
 
 // A single store binding normalizes each event once, even when the dashboard
 // and a shortcut are both mounted. The live fallback remains 250 ms.
-const snapshotSource = createSnapshotSource(readSnapshot, () => QuestsStore, SHORTCUT_REFRESH_FALLBACK_MS);
+const snapshotSource = createSnapshotSource(readSnapshot, () => QuestsStore, SHORTCUT_REFRESH_FALLBACK_MS,
+    error => console.warn("[QuestUI] Quest snapshot read failed; retaining the last valid snapshot", error));
 let liveConsumers = 0;
 
 export function startQuestSnapshotSources(): void {

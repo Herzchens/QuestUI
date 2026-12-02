@@ -136,3 +136,9 @@ export function legacyDashboardRewardSelection(value: unknown): {
 
     return { preset: "all", customKinds: [...REWARD_DETAIL_KINDS] };
 }
+
+/** Identical reward inclusion semantics for the visual filter and Auto-ignore. */
+export function rewardMatchesSelection(reward: { kind: RewardKind; kinds?: readonly RewardKind[]; }, selection: RewardFilter): boolean {
+    if (selection === "all") return true;
+    return (reward.kinds?.length ? reward.kinds : [reward.kind]).some(kind => selection.includes(kind));
+}

@@ -2,15 +2,25 @@ import * as DataStore from "@api/DataStore";
 import { React, UserStore, useStateFromStores } from "@webpack/common";
 
 import {
-    IgnoredQuestCapacityError,
+    IgnoredQuestPreferenceError,
     terminalIgnoredQuestIds,
     normalizeIgnoredQuestState,
     pruneIgnoredQuestState,
-    updateIgnoredQuestState,
+    pruneIgnoreExceptions,
+    updateEffectiveIgnore,
+    matchingAutoIgnoredQuestIds,
+    autoIgnorePolicyForAccount,
+    policyAllowedRewards,
+    hasAutoIgnoreExclusions,
+    sameAutoIgnorePolicy,
+    replaceAccountAutoIgnorePolicy,
+    type AutoIgnoreRewardPolicy,
     type IgnoredQuestState
 } from "./logic";
 import { QuestsStore } from "../../plugin/stores";
-import { captureAccountSession, isCurrentAccountSession } from "../../plugin/accountSession";
+import { readQuestReward } from "../data";
+import { rewardMatchesSelection } from "../rewardFilters";
+import { captureAccountSession, isCurrentAccountSession, type AccountSession } from "../../plugin/accountSession";
 
 const DATA_STORE_KEY = "QuestUI:ignored-quests:v1";
 const RETRY_MS = 2000;
@@ -32,8 +42,8 @@ let sweepQueued = false;
 
 // Only the active account needs terminal masking. Cache one shared snapshot rather
 // than scanning the entire catalogue from every card, action and Orion reconciliation.
-let snapshot: { accountId: string | null; ids: ReadonlySet<string>; ready: boolean; } =
-    { accountId: null, ids: EMPTY_IDS, ready: false };
+type IgnoreSnapshot = { session: AccountSession | null; accountId: string | null; ids: ReadonlySet<string>; ready: boolean; storageReady: boolean; autoIgnorePolicy: AutoIgnoreRewardPolicy | null; autoIgnoredIds: ReadonlySet<string>; };
+let snapshot: IgnoreSnapshot = { session: null, accountId: null, ids: EMPTY_IDS, ready: false, storageReady: false, autoIgnorePolicy: null, autoIgnoredIds: EMPTY_IDS };
 
 function currentAccountId(): string | null {
     try {
@@ -58,14 +68,58 @@ function terminalIds(ids: Iterable<string>): ReadonlySet<string> {
     return terminalIgnoredQuestIds(quests);
 }
 
+function exceptionsFor(accountId: string | null): readonly string[] {
+    return accountId && cachedState?.autoIgnoreExceptions && Object.hasOwn(cachedState.autoIgnoreExceptions, accountId)
+        ? cachedState.autoIgnoreExceptions[accountId] : [];
+}
+function* autoIgnoreCatalogue(): Iterable<unknown> {
+    const quests = QuestsStore?.quests;
+    if (!quests) throw new Error("Quest catalogue unavailable.");
+    const values = Array.isArray(quests) ? quests : typeof quests.values === "function" ? quests.values()
+        : typeof quests === "object" ? Object.values(quests) : null;
+    if (!values) throw new Error("Invalid Quest catalogue.");
+    for (const quest of values) {
+        const id = quest?.id ?? quest?.config?.id;
+        // Use the same authoritative getQuest preference as Dashboard snapshots.
+        const current = typeof id === "string" ? QuestsStore?.getQuest?.(id) : null;
+        yield current && String(current.id ?? current.config?.id) === id ? current : quest;
+    }
+}
+
+function equalIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+    return a.size === b.size && [...a].every(id => b.has(id));
+}
+
 function refreshSnapshot(): void {
     const accountId = currentAccountId();
+    const owner = captureAccountSession();
     const stored = persistedIds(accountId);
+    const policy = autoIgnorePolicyForAccount(cachedState, accountId);
+    const exceptions = new Set(exceptionsFor(accountId));
     const terminal = terminalIds(stored);
-    const ids = stored.filter(id => !terminal.has(id));
-    if (snapshot.accountId === accountId && snapshot.ready === ready
-        && snapshot.ids.size === ids.length && ids.every(id => snapshot.ids.has(id))) return;
-    snapshot = { accountId, ready, ids: ids.length ? new Set(ids) : EMPTY_IDS };
+    let autoIds: ReadonlySet<string> = EMPTY_IDS;
+    let policyReady = true;
+    if (hasAutoIgnoreExclusions(policy)) {
+        const sameAccount = snapshot.accountId === accountId;
+        try {
+            const previous = sameAccount ? snapshot.autoIgnoredIds : EMPTY_IDS;
+            autoIds = matchingAutoIgnoredQuestIds(policy, autoIgnoreCatalogue(), readQuestReward, Date.now(), previous);
+        } catch {
+            policyReady = false;
+            if (sameAccount) autoIds = snapshot.autoIgnoredIds;
+        }
+    }
+    const ids = new Set(stored.filter(id => !terminal.has(id)));
+    const autoTerminal = terminalIds(autoIds);
+    for (const id of autoIds) if (!exceptions.has(id) && !autoTerminal.has(id)) ids.add(id);
+    // Native store reads may synchronously publish an account change. Never publish
+    // the outer evaluation for a session that lost ownership during those reads.
+    if (currentAccountId() !== accountId || (owner && !isCurrentAccountSession(owner))) return;
+    const effectiveReady = ready && policyReady && !!owner && owner.accountId === accountId;
+    if (snapshot.session === owner && snapshot.accountId === accountId && snapshot.ready === effectiveReady && snapshot.storageReady === ready
+        && sameAutoIgnorePolicy(snapshot.autoIgnorePolicy, policy) && equalIds(snapshot.ids, ids) && equalIds(snapshot.autoIgnoredIds, autoIds)) return;
+    snapshot = { session: owner, accountId, ready: effectiveReady, storageReady: ready, ids: ids.size ? ids : EMPTY_IDS,
+        autoIgnorePolicy: policy && Object.freeze({ ...policy }), autoIgnoredIds: autoIds };
     for (const listener of [...listeners]) {
         try { listener(); } catch { }
     }
@@ -135,12 +189,12 @@ export function ignoredQuestIds(accountId = currentAccountId()): ReadonlySet<str
 }
 
 export function isIgnoredQuestStateReady(): boolean {
-    return lifecycleStarted && ready && snapshot.accountId === currentAccountId();
+    return lifecycleStarted && snapshot.ready && snapshot.accountId === currentAccountId() && isCurrentAccountSession(snapshot.session);
 }
 
 async function persist(mutate: (stored: unknown) => IgnoredQuestState, ownsMutation: () => boolean): Promise<void> {
     let committed: IgnoredQuestState | undefined;
-    let capacityError: IgnoredQuestCapacityError | undefined;
+    let preferenceError: IgnoredQuestPreferenceError | undefined;
     try {
         // Vencord DataStore.update resolves only when the IndexedDB transaction
         // completes. Capture the exact written value; a redundant read-back could
@@ -149,14 +203,14 @@ async function persist(mutate: (stored: unknown) => IgnoredQuestState, ownsMutat
             if (!ownsMutation()) throw new Error("Ignore transaction owner changed.");
             try { committed = mutate(stored); }
             catch (error) {
-                if (error instanceof IgnoredQuestCapacityError) capacityError = error;
+                if (error instanceof IgnoredQuestPreferenceError) preferenceError = error;
                 throw error;
             }
             return committed;
         });
         if (!committed) throw new Error("Ignore transaction did not provide a committed value.");
     } catch {
-        if (capacityError) throw capacityError;
+        if (preferenceError) throw preferenceError;
         unavailable();
         throw new Error("QuestUI could not persist the ignored Quest preference.");
     }
@@ -173,8 +227,37 @@ export async function setQuestIgnored(accountId: string, questId: string, ignore
         if (!lifecycleStarted || epoch !== lifecycleGeneration || !isCurrentAccountSession(session)) throw new Error("Discord account changed before Ignore.");
         if (!isIgnoredQuestStateReady()) throw new Error("Ignored Quests are still loading. Try again shortly.");
         if (ignored && terminalIds([questId]).has(questId)) throw new Error("This Quest has already been claimed or expired.");
-        await persist(stored => updateIgnoredQuestState(stored, accountId, questId, ignored),
+        await persist(stored => {
+            const current = normalizeIgnoredQuestState(stored);
+            const policy = autoIgnorePolicyForAccount(current, accountId);
+            let matched = false;
+            if (!ignored && hasAutoIgnoreExclusions(policy)) {
+                const quest = QuestsStore?.getQuest?.(questId);
+                if (quest && String(quest.id ?? quest.config?.id) === questId) matched = !rewardMatchesSelection(readQuestReward(quest), policyAllowedRewards(policy));
+                else if (sameAutoIgnorePolicy(policy, snapshot.autoIgnorePolicy)) matched = snapshot.autoIgnoredIds.has(questId);
+                else throw new IgnoredQuestPreferenceError("Auto-ignore changed. Refresh and try again.");
+            }
+            return updateEffectiveIgnore(current, accountId, questId, ignored, matched);
+        },
             () => lifecycleStarted && epoch === lifecycleGeneration && isCurrentAccountSession(session));
+        queueSweep();
+    });
+    writeChain = work;
+    return work;
+}
+
+export async function setAutoIgnorePolicy(session: AccountSession | null, expected: AutoIgnoreRewardPolicy | null, proposed: AutoIgnoreRewardPolicy | null): Promise<void> {
+    if (!session || !isCurrentAccountSession(session)) throw new Error("Discord account changed before editing Auto-ignore.");
+    const accountId = session.accountId;
+    const epoch = lifecycleGeneration;
+    const previous = expected && { ...expected };
+    const next = proposed && { ...proposed };
+    await loadState();
+    const work = writeChain.catch(() => {}).then(async () => {
+        const owns = () => lifecycleStarted && epoch === lifecycleGeneration && isCurrentAccountSession(session);
+        if (!owns()) throw new Error("Discord account changed before editing Auto-ignore.");
+        if (!ready) throw new Error("Ignored Quests are still loading.");
+        await persist(stored => replaceAccountAutoIgnorePolicy(stored, accountId, previous, next), owns);
         queueSweep();
     });
     writeChain = work;
@@ -187,14 +270,18 @@ export async function pruneExpiredIgnoredQuests(
 ): Promise<void> {
     if (!accountId || !isIgnoredQuestStateReady() || accountId !== currentAccountId()) return;
     const epoch = expectedGeneration ?? lifecycleGeneration;
-    if (!terminalIds(persistedIds(accountId)).size) return;
+    if (!terminalIds([...persistedIds(accountId), ...exceptionsFor(accountId)]).size) return;
     const work = writeChain.catch(() => {}).then(async () => {
         if (!lifecycleStarted || epoch !== lifecycleGeneration || !isIgnoredQuestStateReady() || accountId !== currentAccountId()) return;
-        const terminal = terminalIds(persistedIds(accountId));
+        const terminal = terminalIds([...persistedIds(accountId), ...exceptionsFor(accountId)]);
         if (!terminal.size) return;
         const session = captureAccountSession();
         if (!session || session.accountId !== accountId) return;
-        await persist(stored => pruneIgnoredQuestState(stored, accountId, terminalIds(persistedIds(accountId))),
+        await persist(stored => {
+            const current = normalizeIgnoredQuestState(stored);
+            const latestTerminal = terminalIds([...(current.accounts[accountId] ?? []), ...(current.autoIgnoreExceptions?.[accountId] ?? [])]);
+            return pruneIgnoreExceptions(pruneIgnoredQuestState(current, accountId, latestTerminal), accountId, latestTerminal);
+        },
             () => lifecycleStarted && epoch === lifecycleGeneration && isCurrentAccountSession(session));
     });
     writeChain = work;
@@ -270,13 +357,9 @@ export function stopIgnoredQuestLifecycle(): void {
     if (failures.length) throw new AggregateError(failures, "Ignore lifecycle cleanup failed.");
 }
 
-export function useIgnoredQuests(): {
-    accountId: string | null;
-    ready: boolean;
-    ids: ReadonlySet<string>;
-} {
+export function useIgnoredQuests(): IgnoreSnapshot {
     const accountId = useStateFromStores([UserStore], currentAccountId);
     const shared = React.useSyncExternalStore(subscribeIgnoredQuests, () => snapshot, () => snapshot);
-    if (shared.accountId === accountId) return shared;
-    return { accountId, ready: false, ids: EMPTY_IDS };
+    if (shared.accountId === accountId && (shared.session === null || isCurrentAccountSession(shared.session))) return shared;
+    return { session: null, accountId, ready: false, storageReady: false, ids: EMPTY_IDS, autoIgnorePolicy: null, autoIgnoredIds: EMPTY_IDS };
 }

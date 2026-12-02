@@ -4,6 +4,7 @@ import { findByCodeLazy, findComponentByCodeLazy } from "@webpack";
 import { NavigationRouter, Popout, Tooltip, useEffect, useRef, useState } from "@webpack/common";
 
 import { useIgnoredQuests } from "../quests/ignored/runtime";
+import { effectiveRewardSelection } from "../quests/ignored/logic";
 import { QuestDashboardShell } from "./QuestDashboardShell";
 import {
     attentionCounts,
@@ -203,7 +204,7 @@ export function QuestButton({ type }: { type: "top-bar" | "settings-bar"; }) {
     ]);
 
     const allQuests = useQuestSnapshot("shortcut");
-    const { ready: ignoredReady, ids: ignoredIds } = useIgnoredQuests();
+    const { ready: ignoredReady, ids: ignoredIds, autoIgnorePolicy } = useIgnoredQuests();
     const buttonRef = useRef<HTMLButtonElement | null>(null);
     const dashboardMode = settings.store.dashboardMode;
     const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -229,7 +230,7 @@ export function QuestButton({ type }: { type: "top-bar" | "settings-bar"; }) {
         ? allQuests.filter(quest => !ignoredIds.has(quest.id))
         : [];
     const statusQuests = detailed
-        ? filterQuests(nonIgnoredQuests, detailedScopeFromSettings(settings.store))
+        ? filterQuests(nonIgnoredQuests, detailedScopeFromSettings({ ...settings.store, ...effectiveRewardSelection(settings.store, autoIgnorePolicy) }))
         : nonIgnoredQuests;
     const attentionQuests = statusQuests.filter(quest =>
         quest.status === "in-progress" || quest.status === "claimable" || quest.status === "available"

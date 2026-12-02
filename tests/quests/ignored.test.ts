@@ -99,3 +99,48 @@ assert.deepEqual([...terminalIgnoredQuestIds([
     {id:"invalid",userStatus:{claimedAt:"bad"}},
     {id:"future",config:{expiresAt:"2030-01-01"}}
 ],Date.parse("2026-02-01"))],["claimed","expired"]);
+
+
+import { matchingAutoIgnoredQuestIds, replaceAccountAutoIgnorePolicy, updateEffectiveIgnore, pruneIgnoreExceptions, effectiveRewardSelection } from "../../src/quests/ignored/logic";
+import { normalizeQuestReward } from "../../src/quests/model";
+{
+    const policy = { preset:"orbs", customKinds:"orbs" } as const;
+    let state = replaceAccountAutoIgnorePolicy(null,"A",null,policy);
+    const candidates = [
+        {id:"orb",config:{rewardsConfig:{rewards:[{type:4,orbQuantity:100}]}}},
+        {id:"gift",config:{rewardsConfig:{rewards:[{type:1}]}}},
+        {id:"mixed",config:{rewardsConfig:{rewards:[{type:4,orbQuantity:100},{type:1}]}}},
+        {id:"unknown",config:{}},
+        {id:"expired",config:{expiresAt:"2000-01-01"}},
+        {id:"claimed",config:{},userStatus:{claimedAt:"2026-01-01"}}
+    ];
+    assert.deepEqual([...matchingAutoIgnoredQuestIds(policy,candidates,normalizeQuestReward)],["gift","unknown"]);
+    assert.deepEqual([...matchingAutoIgnoredQuestIds(policy,[],normalizeQuestReward,Date.now(),new Set(["gift"]))],["gift"]);
+    assert.equal(matchingAutoIgnoredQuestIds({...policy,preset:"all"},[],normalizeQuestReward,Date.now(),new Set(["gift"])).size,0);
+    assert.throws(()=>replaceAccountAutoIgnorePolicy(state,"A",null,null),/changed/);
+    assert.throws(()=>replaceAccountAutoIgnorePolicy(state,"A",policy,{preset:"custom",customKinds:"invalid"}),/Invalid/);
+    assert.throws(()=>replaceAccountAutoIgnorePolicy(null,"__proto__",null,policy),/Invalid Ignore account/);
+    state = updateEffectiveIgnore(state,"A","gift",false,true);
+    assert.deepEqual(state.autoIgnoreExceptions?.A,["gift"]);
+    state = updateEffectiveIgnore(state,"A","unknown",true,true);
+    state = updateEffectiveIgnore(state,"A","gift",true,true);
+    assert.equal(state.autoIgnoreExceptions,undefined);
+    state = replaceAccountAutoIgnorePolicy(state,"A",policy,null);
+    assert.deepEqual(state.accounts.A,["unknown","gift"]);
+    state = updateEffectiveIgnore(state,"B","gift",false,true);
+    state = pruneIgnoreExceptions(state,"B",["gift"]);
+    assert.equal(state.autoIgnoreExceptions,undefined);
+    assert.deepEqual(effectiveRewardSelection({dashboardRewardPreset:"all",dashboardRewardCustomKinds:""},policy),{dashboardRewardPreset:"orbs",dashboardRewardCustomKinds:"orbs"});
+    assert.deepEqual(normalizeIgnoredQuestState({accounts:{A:["manual"]},ruleAccounts:{A:[{kind:"name-contains",value:"Dune"}]},ruleExceptions:{A:["legacy"]}}),{version:1,accounts:{A:["manual"]}});
+}
+
+import { REWARD_DETAIL_KINDS, serializeDashboardRewardKinds } from "../../src/quests/rewardFilters";
+{
+    const all = { preset:"custom", customKinds:serializeDashboardRewardKinds(REWARD_DETAIL_KINDS) } as const;
+    const broken = function*(){throw Error("catalogue must not be read");};
+    assert.equal(matchingAutoIgnoredQuestIds(all,broken(),normalizeQuestReward).size,0);
+    const policy = {preset:"custom",customKinds:""} as const;
+    assert.deepEqual([...matchingAutoIgnoredQuestIds(policy,[{id:"a",config:{}}],normalizeQuestReward)],["a"]);
+    assert.throws(()=>matchingAutoIgnoredQuestIds(policy,[{id:"a",config:{}},{id:"a",config:{}}],normalizeQuestReward),/Duplicate/);
+    assert.throws(()=>matchingAutoIgnoredQuestIds(policy,[{id:"a"}],normalizeQuestReward),/Incomplete/);
+}

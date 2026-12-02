@@ -11,6 +11,7 @@ import { QUESTUI_VERSION } from "../plugin/version";
 import settings from "../plugin/settings";
 import { useClaimAllBatchActive } from "../quests/actions/ClaimAllControl";
 import { useIgnoredQuests } from "../quests/ignored/runtime";
+import { effectiveRewardSelection } from "../quests/ignored/logic";
 import { dashboardScopeFromSettings, filterQuests, questStatusCounts, useQuestSnapshot } from "../quests/data";
 import type { NormalizedQuest } from "../quests/data";
 import { resolveQuestArtwork } from "../quests/presentation";
@@ -121,9 +122,10 @@ function EmptyStateIllustration() {
 
 export function useDashboardCatalogue() {
     useEffect(() => { ensureDashboardV16FilterDefaults(); }, []);
-    const dashboardSettings = settings.use([...DASHBOARD_SETTING_KEYS]);
+    const baseSettings = settings.use([...DASHBOARD_SETTING_KEYS]);
     const quests = useQuestSnapshot();
-    const { ids: ignoredIds } = useIgnoredQuests();
+    const { ids: ignoredIds, autoIgnorePolicy } = useIgnoredQuests();
+    const dashboardSettings = { ...baseSettings, ...effectiveRewardSelection(baseSettings, autoIgnorePolicy) };
     const partition = partitionIgnored(quests, ignoredIds);
     const filteredNormal = filterQuests(partition.normal, dashboardScopeFromSettings(dashboardSettings));
     const visibleNormalIds = new Set(filteredNormal.map(quest => quest.id));
@@ -339,7 +341,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
                             <div className="quest-ui-dashboard-empty-actions">
                                 {hiddenCount > 0 && (
                                     <button type="button" className="quest-ui-dashboard-primary-action" onClick={clearDashboardFilters}>
-                                        Clear Filters
+                                        Clear Display Filters
                                     </button>
                                 )}
                                 {ignoredCount > 0 && dashboardSettings.dashboardShowIgnored !== true && (

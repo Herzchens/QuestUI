@@ -1,10 +1,12 @@
 import { plugins } from "@api/PluginManager";
 import { openPluginModal } from "@components/settings";
-import { NavigationRouter, Popout, useRef, useState } from "@webpack/common";
+import { NavigationRouter, Popout, showToast, useRef, useState } from "@webpack/common";
 
 import settings from "../plugin/settings";
+import { isCurrentAccountSession } from "../plugin/accountSession";
 import { useDashboardThemeClassName } from "../themes/runtime";
-import { useIgnoredQuests } from "../quests/ignored/runtime";
+import { setAutoIgnorePolicy, useIgnoredQuests } from "../quests/ignored/runtime";
+import { effectiveRewardSelection, type AutoIgnoreRewardPolicy } from "../quests/ignored/logic";
 import { useQuestSnapshot } from "../quests/data";
 import {
     DASHBOARD_REWARD_PRESET_OPTIONS,
@@ -125,10 +127,11 @@ function SortIcon() {
     );
 }
 
-function FilterCheckRow({ checked, label, tone, onClick }: {
+function FilterCheckRow({ checked, label, tone, onClick, disabled }: {
     checked: boolean;
     label: string;
     tone?: "available" | "ready" | "progress" | "claimed" | "expired" | "ignored";
+    disabled?: boolean;
     onClick: () => void;
 }) {
     return (
@@ -136,6 +139,7 @@ function FilterCheckRow({ checked, label, tone, onClick }: {
             type="button"
             className={`quest-ui-filter-list-row${checked ? " is-checked" : ""}${tone ? ` is-${tone}` : ""}`}
             aria-pressed={checked}
+            disabled={disabled}
             onClick={onClick}
         >
             <span className="quest-ui-filter-list-box" aria-hidden="true">
@@ -150,9 +154,10 @@ function FilterCheckRow({ checked, label, tone, onClick }: {
     );
 }
 
-function FilterRadioRow({ checked, label, onClick }: {
+function FilterRadioRow({ checked, label, onClick, disabled }: {
     checked: boolean;
     label: string;
+    disabled?: boolean;
     onClick: () => void;
 }) {
     return (
@@ -161,6 +166,7 @@ function FilterRadioRow({ checked, label, onClick }: {
             className={`quest-ui-filter-list-row is-radio${checked ? " is-checked" : ""}`}
             role="radio"
             aria-checked={checked}
+            disabled={disabled}
             onClick={onClick}
         >
             <span className="quest-ui-filter-list-box" aria-hidden="true">
@@ -276,23 +282,43 @@ function ExpiredHistorySteps({ value, onChange }: {
 }
 
 function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
+    settings.use([...DASHBOARD_SETTING_KEYS]);
     const store = settings.store;
+    const ignore = useIgnoredQuests();
+    const policy = ignore.autoIgnorePolicy;
+    const [saving, setSaving] = useState(false);
+    const pending = useRef(false);
+    const disabled = saving || !ignore.storageReady || !ignore.session;
+    const selection = effectiveRewardSelection(store, policy);
     const expiredAgeDays = Math.max(0, Math.floor(Number(store.dashboardExpiredAgeDays ?? 0)) || 0);
-    const rewardPreset = normalizeDashboardRewardPreset(store.dashboardRewardPreset);
-    const activeRewardKinds = dashboardRewardKindsForPreset(rewardPreset, store.dashboardRewardCustomKinds);
+    const rewardPreset = normalizeDashboardRewardPreset(selection.dashboardRewardPreset);
+    const activeRewardKinds = dashboardRewardKindsForPreset(rewardPreset, selection.dashboardRewardCustomKinds);
     const activeRewardKindSet = new Set(activeRewardKinds);
 
+    async function savePolicy(next: AutoIgnoreRewardPolicy | null) {
+        if (disabled || pending.current || !isCurrentAccountSession(ignore.session)) return;
+        pending.current = true;
+        setSaving(true);
+        try { await setAutoIgnorePolicy(ignore.session, policy, next); }
+        catch (error) { showToast({ text: error instanceof Error ? error.message : "Could not save Auto-ignore.", variant: "critical" }); }
+        finally { pending.current = false; setSaving(false); }
+    }
     const selectRewardPreset = (preset: DashboardRewardPreset) => {
-        store.dashboardRewardPreset = preset;
+        if (disabled || pending.current || !isCurrentAccountSession(ignore.session)) return;
+        if (policy) void savePolicy({ ...policy, preset });
+        else store.dashboardRewardPreset = preset;
     };
-
     const toggleRewardKind = (kind: RewardKind) => {
+        if (disabled || pending.current || !isCurrentAccountSession(ignore.session)) return;
         const next = new Set(activeRewardKinds);
         if (next.has(kind)) next.delete(kind);
         else next.add(kind);
-
-        store.dashboardRewardCustomKinds = serializeDashboardRewardKinds(Array.from(next));
-        store.dashboardRewardPreset = "custom";
+        const customKinds = serializeDashboardRewardKinds([...next]);
+        if (policy) void savePolicy({ preset: "custom", customKinds });
+        else {
+            store.dashboardRewardCustomKinds = customKinds;
+            store.dashboardRewardPreset = "custom";
+        }
     };
 
     const expiredAgeSliderIndex = expiredHistoryOptionIndex(expiredAgeDays);
@@ -338,6 +364,7 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
                                     key={option.value}
                                     checked={rewardPreset === option.value}
                                     label={option.label}
+                                    disabled={disabled}
                                     onClick={() => selectRewardPreset(option.value)}
                                 />
                             ))}
@@ -349,10 +376,16 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
                                     key={option.value}
                                     checked={activeRewardKindSet.has(option.value)}
                                     label={option.label}
+                                    disabled={disabled}
                                     onClick={() => toggleRewardKind(option.value)}
                                 />
                             ))}
                         </div>
+                        <div className="quest-ui-reward-detail-divider" aria-hidden="true" />
+                        <FilterCheckRow checked={policy !== null} disabled={disabled}
+                            label="Auto-ignore excluded rewards"
+                            onClick={() => void savePolicy(policy ? null : { preset: rewardPreset,
+                                customKinds: serializeDashboardRewardKinds(activeRewardKinds) })} />
                     </div>
                 </section>
 
@@ -375,10 +408,10 @@ function DashboardFilters({ ignoredCount }: { ignoredCount: number; }) {
 export function QuestDashboardFilterSortControls() {
     const dashboardSettings = settings.use([...DASHBOARD_SETTING_KEYS]);
     const quests = useQuestSnapshot();
-    const { ids: ignoredIds } = useIgnoredQuests();
+    const { ids: ignoredIds, autoIgnorePolicy } = useIgnoredQuests();
     const partition = partitionIgnored(quests, ignoredIds);
     const ignoredCount = partition.ignored.length;
-    const activeFilterCount = dashboardFilterCount(dashboardSettings);
+    const activeFilterCount = dashboardFilterCount({ ...dashboardSettings, ...effectiveRewardSelection(dashboardSettings, autoIgnorePolicy) }) + Number(autoIgnorePolicy !== null);
     const sortMode = normalizeDashboardSortMode(dashboardSettings.dashboardSortMode);
     const filterButtonRef = useRef<HTMLButtonElement | null>(null);
     const sortButtonRef = useRef<HTMLButtonElement | null>(null);
