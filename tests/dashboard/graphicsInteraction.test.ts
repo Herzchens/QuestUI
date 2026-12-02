@@ -191,3 +191,53 @@ key("End");assert.equal(preference,"4");
 click("Light mode");assert.equal(preference,"light");index("light");close();
 console.log("Ultra motion lock, locked theme fallback, OS accessibility and Light escape PASS");
 
+// Exercise the actual Dashboard -> QuestCard -> TerminalPanorama expressions
+// against production graphics policy. This is not a Discord React mount.
+{
+    const parse = (path: string) => ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const dashboard = parse("../../src/dashboard/QuestDashboard.tsx");
+    const card = parse("../../src/dashboard/QuestCard.tsx");
+    const panorama = parse("../../src/themes/terminal/TerminalPanorama.tsx");
+    function all(root: ts.Node, predicate: (node: ts.Node) => boolean): ts.Node[] {
+        const matches: ts.Node[] = [];
+        function visit(node: ts.Node) { if (predicate(node)) matches.push(node); ts.forEachChild(node, visit); }
+        visit(root);
+        return matches;
+    }
+    function initializer(root: ts.Node, name: string): ts.Expression {
+        const matches = all(root, n => ts.isVariableDeclaration(n) && n.name.getText() === name && !!n.initializer);
+        assert.equal(matches.length, 1, "Expected one declaration of " + name);
+        return (matches[0] as ts.VariableDeclaration).initializer!;
+    }
+    function prop(root: ts.Node, component: string, name: string): ts.Expression {
+        const elements = all(root, n => (ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) && n.tagName.getText() === component);
+        assert.equal(elements.length, 1, "Expected one " + component);
+        const attr = (elements[0] as ts.JsxSelfClosingElement).attributes.properties.find(n => ts.isJsxAttribute(n) && n.name.getText() === name);
+        assert.ok(attr && ts.isJsxAttribute(attr) && attr.initializer && ts.isJsxExpression(attr.initializer) && attr.initializer.expression);
+        return attr.initializer.expression;
+    }
+    const policyExpression = initializer(dashboard, "graphics");
+    const cardExpression = prop(dashboard, "QuestCard", "graphics");
+    const analogExpression = prop(card, "TerminalPanorama", "analog");
+    const evaluate = (expression: ts.Expression, env: Record<string, unknown>) =>
+        new Function(...Object.keys(env), "return (" + expression.getText() + ");")(...Object.values(env));
+    for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "unsupported-test-theme"]) {
+        for (const preference of ["0", "1", "2", "3", "4", "4:reduced", "light"]) {
+            const available = logic.supportsUltra(theme);
+            const policy = evaluate(policyExpression, {
+                dashboardThemeId: theme,
+                supportsUltra: logic.supportsUltra,
+                useGraphicsQualityPolicy: (enabled = false) => graphicsQualityPolicy(preference, enabled)
+            });
+            const forwarded = evaluate(cardExpression, { graphics: policy });
+            assert.equal(forwarded, policy, "QuestCard must receive the applied Dashboard policy");
+            assert.equal(policy, graphicsQualityPolicy(preference, available), theme + " / " + preference);
+            assert.equal(evaluate(analogExpression, { graphics: forwarded }), policy.id === "ultra");
+            assert.ok(graphicsRootClasses(preference, false, available).includes("quest-ui-quality-" + policy.id));
+        }
+    }
+    const key = initializer(panorama, "key");
+    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", analog: true }), "analog:data:image/png;base64,AA");
+    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", analog: false }), "data:image/png;base64,AA");
+    console.log("Dashboard policy -> QuestCard -> Terminal analog variant, all six themes and locked fallback PASS");
+}

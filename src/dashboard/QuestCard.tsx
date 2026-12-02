@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import type { OrionControlSnapshot } from "../orion/companion";
 import { orionQuestProgressSource, orionQuestTagState, storedQuestTaskProgress, type OrionQuestTagState } from "../orion/controls";
 import { effectiveOrbRewardAmount, formatQuestRewardLabel } from "../orbs/rewards";
-import { resolveQuestArtwork, type QuestTheme } from "../quests/presentation";
+import { resolveQuestArtwork } from "../quests/presentation";
 import { QuestQuickOpenTitle } from "../quests/QuickOpenTitle";
 import { QuestOrbIcon } from "../orbs/QuestOrbIcon";
 import { QuestCardActions } from "../quests/actions/QuestCardActions";
@@ -409,7 +409,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
             {graphics.sakuraOrnaments && dashboardThemeId === "sakura" && sakuraOrnamentVariant != null && (
                 <span className="quest-ui-sakura-card-art" aria-hidden="true" />
             )}
-            {terminal && graphics.terminalPanorama && <TerminalPanorama source={terminalPixel?.png ?? null} />}
+            {terminal && graphics.terminalPanorama && <TerminalPanorama source={terminalPixel?.png ?? null} analog={graphics.id === "ultra"} />}
             {origami && <>
                 <span className="quest-ui-origami-card-paper" aria-hidden="true" />
                 <span className="quest-ui-origami-card-animal" aria-hidden="true" />

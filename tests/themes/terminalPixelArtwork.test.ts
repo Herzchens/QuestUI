@@ -1,3 +1,6 @@
+import { ANALOG_PANORAMA_SIZE, ANALOG_SOURCE_SIDE } from "../../src/themes/terminal/ultra/analogRaster";
+import { TERMINAL_ARTWORK_SIZES as workerArtworkSizes } from "../../src/themes/terminal/pixelArtwork";
+import { TERMINAL_PANORAMA as workerPanoramaSize } from "../../src/themes/terminal/panoramaRaster";
 import assert from "node:assert/strict";
 import { createArtworkQueue } from "../../src/themes/terminal/artworkQueue";
 import { terminalProgressPixels, TERMINAL_PROGRESS_OUTLINE, TERMINAL_CLAIMED_GLYPH, TERMINAL_EXPIRED_GLYPH } from "../../src/themes/terminal/progressShape";
@@ -154,3 +157,6 @@ async function testQueue() {
     console.log("Terminal pixel artwork and queue tests passed");
 }
 void testQueue().catch(error => { console.error(error); process.exitCode = 1; });
+
+assert.equal(ANALOG_SOURCE_SIDE, workerArtworkSizes.dashboard);
+assert.deepEqual(ANALOG_PANORAMA_SIZE, { columns: workerPanoramaSize.columns, rows: workerPanoramaSize.rows, pitch: workerPanoramaSize.pitch });
