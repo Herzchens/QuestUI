@@ -39,3 +39,27 @@ export async function assertRegularRuntimeTree(path: string): Promise<void> {
         else if (!entry.isFile()) throw new Error("Vencord runtime contains an unsupported filesystem entry.");
     }
 }
+
+/** A clean status is insufficient with hidden index entries or a Git operation in progress. */
+export async function assertIdleManagedCheckout(git: Git): Promise<void> {
+    for (const name of ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-merge", "rebase-apply", "sequencer", "BISECT_START", "index.lock"]) {
+        const path = (await git("rev-parse", "--path-format=absolute", "--git-path", name)).trim();
+        try { await lstat(path); }
+        catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+            throw error;
+        }
+        throw new Error("A Git operation or index lock is active (" + name + "). Finish it before updating.");
+    }
+    if ((await git("ls-files", "--unmerged", "-z")).length) throw new Error("Unresolved merge conflicts are present.");
+    const entries = (await git("ls-files", "-v", "-z")).split("\0");
+    if (entries.some(entry => /^[a-zS] /.test(entry))) throw new Error("Hidden index entries or sparse checkout are unsupported by managed updates.");
+}
+
+/** Inherited Git repository overrides can redirect an otherwise correct cwd.
+ * Refuse rather than silently interpreting a caller's alternate index. */
+export function assertSafeGitExecutionEnvironment(env:NodeJS.ProcessEnv=process.env):void {
+    const unsafe=["GIT_DIR","GIT_WORK_TREE","GIT_COMMON_DIR","GIT_INDEX_FILE","GIT_OBJECT_DIRECTORY","GIT_ALTERNATE_OBJECT_DIRECTORIES","GIT_NAMESPACE","GIT_CONFIG_PARAMETERS","GIT_CONFIG_COUNT","GIT_REPLACE_REF_BASE"];
+    const present=unsafe.find(name=>env[name]!==undefined&&env[name]!==""&&!(name==="GIT_CONFIG_COUNT"&&env[name]==="0"));
+    if(present)throw Error("Managed update refused inherited Git override: "+present);
+}
