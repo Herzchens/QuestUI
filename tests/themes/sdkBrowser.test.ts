@@ -84,16 +84,17 @@ try {
     check(getComputedStyle(homePortal.firstElementChild).color === "rgb(0, 0, 255)", "Home portal followed Dashboard switch");
     dashboardSheet.remove(); homeSheet.remove();
     // Exercise the exact shipped CSS and actual popout root class combinations.
+    const defaultSources = ${JSON.stringify(defaultStyles).replace(/</g, "\\u003c")};
     const production = document.createElement("style");
-    production.textContent = scopeHomeThemeCSS(${JSON.stringify(defaultStyles).replace(/</g, "\\u003c")});
+    production.textContent = defaultSources.join("\\n");
     root.append(production);
     const rootClasses = [
-        ["quest-ui-notification-center-panel", "quest-ui-notification-center-header", 590],
-        ["quest-ui-update-panel quest-ui-update-panel-v16 quest-ui-update-surface", "quest-ui-update-panel-heading", 420],
-        ["quest-ui-event-log-panel quest-ui-event-surface", "quest-ui-event-log-header", 540],
-        ["quest-ui-event-detail quest-ui-event-surface", "quest-ui-event-detail-header", 540]
+        ["quest-ui-notification-center-panel", "quest-ui-notification-center-header"],
+        ["quest-ui-update-panel quest-ui-update-panel-v16 quest-ui-update-surface", "quest-ui-update-panel-heading"],
+        ["quest-ui-event-log-panel quest-ui-event-surface", "quest-ui-event-log-header"],
+        ["quest-ui-event-detail quest-ui-event-surface", "quest-ui-event-detail-header"]
     ];
-    for (const [classes, childClass, maxWidth] of rootClasses) {
+    const panels = rootClasses.map(([classes, childClass]) => {
         const panel = document.createElement("div");
         panel.className = "quest-ui-theme quest-ui-theme-default quest-ui-home-surface " + classes;
         const header = document.createElement("div");
@@ -101,12 +102,22 @@ try {
         header.textContent = "Title";
         panel.append(header);
         document.body.append(panel);
+        return panel;
+    });
+    const snapshot = panel => {
         const computed = getComputedStyle(panel);
-        check(computed.getPropertyValue("--quest-ui-theme-panel").trim() === "#111216", classes + ": missing root palette");
-        check(parseFloat(computed.width) > 200 && parseFloat(computed.width) <= maxWidth + 30, classes + ": incorrect root width " + computed.width);
-        check(parseFloat(computed.paddingTop) >= 8, classes + ": missing root padding");
-        check(computed.backgroundColor !== "rgba(0, 0, 0, 0)" || computed.backgroundImage !== "none", classes + ": transparent root");
-        check(getComputedStyle(header).display === "flex", classes + ": child layout missing");
+        return [computed.width, computed.paddingTop, computed.backgroundColor, computed.backgroundImage,
+            computed.borderRadius, computed.color, computed.display, computed.getPropertyValue("--quest-ui-theme-panel").trim(),
+            getComputedStyle(panel.firstElementChild).display];
+    };
+    const baseline = panels.map(snapshot);
+    for (const [i, values] of baseline.entries()) {
+        check(values[7] === "#111216", rootClasses[i][0] + ": unscoped baseline missing palette");
+        check(values[2] !== "rgba(0, 0, 0, 0)" || values[3] !== "none", rootClasses[i][0] + ": unscoped baseline transparent");
+    }
+    production.textContent = scopeHomeThemeCSS(defaultSources);
+    for (const [i, panel] of panels.entries()) {
+        check(JSON.stringify(snapshot(panel)) === JSON.stringify(baseline[i]), rootClasses[i][0] + ": scoped root differs from shipped Default: " + JSON.stringify(snapshot(panel)));
         panel.remove();
     }
     const selectorFixture = document.createElement("style");
