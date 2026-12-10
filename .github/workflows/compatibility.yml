@@ -769,8 +769,16 @@ jobs:
           if (source.split(listener).length !== 2) throw new Error("Quest Home factory instrumentation point not found");
           source = source.replace(listener, [
             "const questHomeCandidateIds = new Set<string>();",
+            "const questUIBadgeCandidates = new Set<string>();",
             listener,
             "    const identity = String(moduleId);",
+            "    const badgeSource = String(factory);",
+            "    if (!questUIBadgeCandidates.has(identity) && questUIBadgeCandidates.size < 40 && (/legacyBadgeId:|fallbackIconSrc:|UserProfileBadgeList|badge_directory_closed|PROFILE_USER_BADGES|quest_completed|orb_profile_badge/.test(badgeSource) || (badgeSource.includes(\"getBadges(\") && /useMemo|useStateFromStores/.test(badgeSource)))) {",
+            "        questUIBadgeCandidates.add(identity);",
+            "        const anchors = [...badgeSource.matchAll(/legacyBadgeId:|fallbackIconSrc:|UserProfileBadgeList|badge_directory_closed|PROFILE_USER_BADGES|quest_completed|orb_profile_badge|getBadges\\(/g)].slice(0,12);",
+            "        const excerpts = anchors.map(m => badgeSource.slice(Math.max(0, m.index! - 1200), m.index! + 1000));",
+            "        console.log(\"[PUP_DEBUG]\", \"QUESTUI_BADGE_CANDIDATE\", JSON.stringify({ moduleId: identity, excerpts }));",
+            "    }",
             '    if (!questHomeCandidateIds.has(identity) && ' + signature + '.test(String(factory))) {',
             '        questHomeCandidateIds.add(identity);',
             '        console.log("[PUP_DEBUG]", "QUESTUI_HOME_CANDIDATE_ID", JSON.stringify({ moduleId: identity }));',
@@ -850,6 +858,7 @@ jobs:
           fi
 
           grep -E "QUESTUI_HOME_(TARGET|CANDIDATE_ID|APPLIED|MISMATCH)" "$stderr_file" || true
+          grep -F "QUESTUI_BADGE_CANDIDATE" "$stderr_file" || true
           grep -A 6 -E '^- QuestUI \(' "$report_file" || true
           node "$GITHUB_WORKSPACE/questui/scripts/checkQuestUIReporter.mjs" \
             "$report_file" "$stderr_file" "$reporter_exit" --require-topbar-target --require-quest-home-target --expected-channel=${{ matrix.discord_branch }}
