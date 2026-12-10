@@ -115,9 +115,9 @@ export default definePlugin({
         },
         {
             // Filter the native computed badge list before overflow counting and chunking.
-            find: "location:\"UserProfileBadgeListRows\"",
+            find: /location:"UserProfileBadgeList(?:Rows)?"/,
             replacement: {
-                match: /(\b(\i)=)(\i\.useMemo\(\(\)=>\{[\s\S]{0,3000}?\},\[[\w$,]+\]\))(?=;if\(0===\2\.length&&!\i\)return null;let \i=\i&&!\i,\i=\i\?Math\.max\(\2\.length-6,0\):0;)/,
+                match: /(\b(\i)=)(\i\.useMemo\(\(\)=>\{[\s\S]{0,3000}?\},\[[\w$,]+\]\))(?=;if\(0===\2\.length&&!\i\)return null;let (?:\i=\i\?0:Math\.max\(\2\.length-6,0\)|\i=\i&&!\i,\i=\i\?Math\.max\(\2\.length-6,0\):0);)/,
                 replace: "$1$self.useHomeProfileBadges($3)"
             }
         },

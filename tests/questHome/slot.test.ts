@@ -60,6 +60,35 @@ assert.ok(patchedDecember.includes("ref:$,deepLinkedQuestId:ee,isLoadingQuestHom
 assert.ok(patchedDecember.includes("GridComponent:s?lx:nU"));
 assert.equal(december.replace(regex,replace.text).replace(/\$self\.renderQuestHomeSlot\(\{[^}]+\}\),/,"").replace("$self.renderQuestHomeLayout(l$,","(0,r.jsxs)(l$,"),december);
 
+// Profile badge rows moved to a new analytics location and bot-specific overflow.
+ const badgePatches: ts.ObjectLiteralExpression[] = [];
+ function findBadgePatch(node: ts.Node) {
+     if (ts.isObjectLiteralExpression(node) && property(node,"find")?.getText(index).includes("UserProfileBadgeList")) badgePatches.push(node);
+     ts.forEachChild(node,findBadgePatch);
+ }
+ findBadgePatch(index);
+ assert.equal(badgePatches.length,1);
+ const badgeFind=property(badgePatches[0],"find")!.getText(index);
+ const badgeReplacement=property(badgePatches[0],"replacement") as ts.ObjectLiteralExpression;
+ const badgeMatch=property(badgeReplacement,"match")!.getText(index);
+ const badgeReplace=property(badgeReplacement,"replace") as ts.StringLiteral;
+ const badgeRx=new RegExp(badgeMatch.slice(1,badgeMatch.lastIndexOf("/")).replaceAll("\\i","[\\w$]+"));
+ const badgeAnchor=new RegExp(badgeFind.slice(1,badgeFind.lastIndexOf("/")));
+ const badgeFixtures=[
+     'location:"UserProfileBadgeListRows";let R=r.useMemo(()=>{return S},[S]);if(0===R.length&&!f)return null;let x=T&&!f,y=x?Math.max(R.length-6,0):0;',
+     'location:"UserProfileBadgeList";let R=r.useMemo(()=>{let e=S;if(null!=A){let t=new Set(S.map(e=>e.id));e=[...S,...A.filter(e=>!t.has(e.id))]}return f?(0,d.Rr)(e,O,{pendingBadgeDisplayOrder:N,pendingBadgeHiddenBadges:C}):e},[S,A,f,O,N,C]);if(0===R.length&&!f)return null;let y=T?0:Math.max(R.length-6,0);return t=T?o===eF.d.MODAL_V2?[R]:(0,a.chunk)(R,eB[o]):[R.slice(0,6)]'
+ ];
+ for(const fixture of badgeFixtures){
+     assert.ok(badgeAnchor.test(fixture));
+     const patched=fixture.replace(badgeRx,badgeReplace.text);
+     assert.equal(patched.split("useHomeProfileBadges(").length-1,1);
+     assert.ok(patched.includes("R=$self.useHomeProfileBadges(r.useMemo("));
+     assert.ok(patched.includes("Math.max(R.length-6,0)"));
+     assert.ok(!badgeRx.test(fixture.replace("R.length-6","R.length-12")));
+ }
+ assert.equal(badgeAnchor.test('location:"BadgeDirectoryPanel"'),false);
+
+
 type Node = {type:any;props:Record<string,any>;key?:any};
 const jsx=(type:any,props:Record<string,any>,key?:any):Node=>({type,props,key});
 let session={accountId:"1",generation:1},raw="{}",writes=0;
