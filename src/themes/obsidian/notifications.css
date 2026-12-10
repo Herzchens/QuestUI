@@ -565,7 +565,7 @@
     justify-content: space-between;
     gap: 6px 10px;
     padding: 7px 2px;
-    border-bottom: 1px solid var(--quest-ui-theme-border-soft);
+    border-bottom: 1px solid var(--quest-ui-theme-border-control);
     font-size: 12px;
 }
 .quest-ui-notification-center-preference-options {
