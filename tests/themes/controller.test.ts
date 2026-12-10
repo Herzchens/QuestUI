@@ -1,6 +1,6 @@
 import { withSeasonalThemePreviews } from "../../src/themes/seasonalPreviews";
 import { createThemeSDK } from "../../src/themes/sdk";
-import { scopeDashboardThemeCSS, scopeHomeThemeCSS } from "../../src/themes/scope";
+import { scopeDashboardThemeCSS } from "../../src/themes/scope";
 import { createThemeRendering } from "../../src/themes/rendering";
 import { graphicsQualityPolicy } from "../../src/graphics/policy";
 import { supportsUltra } from "../../src/dashboard/graphicsLogic";
@@ -626,7 +626,7 @@ import * as appearanceTS from "typescript";
         "../graphics/runtime":{useGraphicsRootClasses:(ultraAvailable=false)=>["quest-ui-quality-"+graphicsQualityPolicy(appearance.getSnapshot().graphics,ultraAvailable).id],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},
         "../dashboard/graphicsLogic":{supportsUltra},
         "./rendering":{createThemeRendering},"./sdk":{createThemeSDK},
-        "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css,scopeDashboardThemeCSS,scopeHomeThemeCSS},
+        "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css,scopeDashboardThemeCSS,scopeHomeThemeCSS:(sources:readonly string[])=>sources.join("\n")},
         "../plugin/appearance":{
             getAccountAppearance:appearance.getSnapshot,subscribeAccountAppearance:appearance.subscribe,
             refreshAccountAppearance:appearance.refresh,updateAccountAppearance:appearance.update

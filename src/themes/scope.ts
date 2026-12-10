@@ -25,5 +25,50 @@ export function scopeHomeThemeCSS(sources: readonly string[]): string {
     // Rename the Default copy, including references across stylesheet files.
     const names = new Set([...css.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/g)].map(match => match[1]));
     const isolated = css.replace(/[\w-]+/g, token => names.has(token) ? "questui-home-" + token : token);
-    return "@scope (.quest-ui-home-surface) {\n" + isolated + "\n}";
+    // Match the surface root itself as well as its descendants. An implicit
+    // descendant selector inside @scope cannot reliably style its root across
+    // Chromium versions. Keep original ancestor selectors and specificity.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(isolated);
+    function isolate(rules: CSSRuleList): void {
+        for (const rule of rules) {
+            if (rule instanceof CSSStyleRule) {
+                const selector = homeSelectors(rule.selectorText);
+                rule.selectorText = selector;
+                if (!rule.selectorText.includes(HOME_GUARD)) throw new Error("Could not isolate Home selector: " + selector);
+            } else if (rule instanceof CSSGroupingRule) {
+                isolate(rule.cssRules);
+            }
+        }
+    }
+    isolate(sheet.cssRules);
+    return Array.from(sheet.cssRules, rule => rule.cssText).join("\n");
+
+}
+
+// Zero specificity, including the root itself. Pseudo-elements must follow
+// the guard, and commas inside functional selectors are not list separators.
+const HOME_GUARD = ":where(.quest-ui-home-surface, .quest-ui-home-surface *)";
+function homeSelectors(source: string): string {
+    const result: string[] = [];
+    let start = 0, pseudo = -1, depth = 0, quote = "";
+    const finish = (end: number) => {
+        const at = pseudo < 0 ? end : pseudo;
+        result.push(source.slice(start, at).trimEnd() + HOME_GUARD + source.slice(at, end));
+        start = end + 1;
+        pseudo = -1;
+    };
+    for (let i = 0; i < source.length; i++) {
+        const c = source[i];
+        if (c === "\\") { i++; continue; }
+        if (quote) { if (c === quote) quote = ""; continue; }
+        if (c === '"' || c === "'") { quote = c; continue; }
+        if (c === "(" || c === "[") { depth++; continue; }
+        if (c === ")" || c === "]") { depth--; continue; }
+        if (depth) continue;
+        if (c === ",") { finish(i); continue; }
+        if (c === ":" && pseudo < 0 && (source[i + 1] === ":" || /^:(?:before|after|first-line|first-letter)(?![\w-])/i.test(source.slice(i)))) pseudo = i;
+    }
+    finish(source.length);
+    return result.join(", ");
 }

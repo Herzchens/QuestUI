@@ -14,6 +14,7 @@ function load(name: string): string {
     });
     return "(function(){const exports={};" + outputText + ";return exports;})()";
 }
+const defaultStyles = ["tokens","dashboard-components","scrollbar","quest-actions","quest-reload","notifications","update-center","event-log","orion","dashboard","graphics"].map(name => readFileSync(new URL("../../src/themes/default/" + name + ".css", import.meta.url), "utf8"));
 const script = `
 const { createDashboardThemeController } = ${load("controller")};
 const { createThemeSDK } = ${load("sdk")};
@@ -82,6 +83,44 @@ try {
     check(getComputedStyle(dashboard.firstElementChild).color === "rgb(0, 255, 0)", "Dashboard switch failed");
     check(getComputedStyle(homePortal.firstElementChild).color === "rgb(0, 0, 255)", "Home portal followed Dashboard switch");
     dashboardSheet.remove(); homeSheet.remove();
+    // Exercise the exact shipped CSS and actual popout root class combinations.
+    const production = document.createElement("style");
+    production.textContent = scopeHomeThemeCSS(${JSON.stringify(defaultStyles).replace(/</g, "\\u003c")});
+    root.append(production);
+    const rootClasses = [
+        ["quest-ui-notification-center-panel", "quest-ui-notification-center-header", 590],
+        ["quest-ui-update-panel quest-ui-update-panel-v16 quest-ui-update-surface", "quest-ui-update-panel-heading", 420],
+        ["quest-ui-event-log-panel quest-ui-event-surface", "quest-ui-event-log-header", 540],
+        ["quest-ui-event-detail quest-ui-event-surface", "quest-ui-event-detail-header", 540]
+    ];
+    for (const [classes, childClass, maxWidth] of rootClasses) {
+        const panel = document.createElement("div");
+        panel.className = "quest-ui-theme quest-ui-theme-default quest-ui-home-surface " + classes;
+        const header = document.createElement("div");
+        header.className = childClass;
+        header.textContent = "Title";
+        panel.append(header);
+        document.body.append(panel);
+        const computed = getComputedStyle(panel);
+        check(computed.getPropertyValue("--quest-ui-theme-panel").trim() === "#111216", classes + ": missing root palette");
+        check(parseFloat(computed.width) > 200 && parseFloat(computed.width) <= maxWidth + 30, classes + ": incorrect root width " + computed.width);
+        check(parseFloat(computed.paddingTop) >= 8, classes + ": missing root padding");
+        check(computed.backgroundColor !== "rgba(0, 0, 0, 0)" || computed.backgroundImage !== "none", classes + ": transparent root");
+        check(getComputedStyle(header).display === "flex", classes + ": child layout missing");
+        panel.remove();
+    }
+    const selectorFixture = document.createElement("style");
+    selectorFixture.textContent = scopeHomeThemeCSS(['.shared:is(.a,.b), .shared[data-copy="a,b"]::before { color: rgb(1, 2, 3); content: "test"; } @media (min-width: 1px) { .shared.a { padding: 5px; } }']);
+    root.append(selectorFixture);
+    for (const surface of [home, dashboard]) {
+        surface.firstElementChild.className = "shared a";
+        surface.firstElementChild.dataset.copy = "a,b";
+    }
+    check(getComputedStyle(home.firstElementChild).color === "rgb(1, 2, 3)", "functional selector lost");
+    check(getComputedStyle(home.firstElementChild, "::before").content === '"test"', "pseudo-element guard lost");
+    check(getComputedStyle(home.firstElementChild).paddingTop === "5px", "nested media rule lost");
+    check(getComputedStyle(dashboard.firstElementChild).color !== "rgb(1, 2, 3)", "Home selectors leaked");
+    selectorFixture.remove(); production.remove();
     document.body.dataset.result = "pass";
 } catch (error) {
     document.body.dataset.result = "fail";
