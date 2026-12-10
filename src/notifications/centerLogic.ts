@@ -4,10 +4,71 @@ import type { EventLogEvent } from "../eventLog/types";
 export type NotificationCenterTone = "info" | "success" | "warning" | "error";
 export type NotificationCenterKind = "quest" | "reward" | "problem" | "update";
 
+export const NOTIFICATION_CENTER_TYPES = [
+    { id: "newQuest", label: "New quest available" },
+    { id: "accepted", label: "Quest accepted" },
+    { id: "reward", label: "Reward claimed" },
+    { id: "acceptFailed", label: "Quest accept failed" },
+    { id: "claimFailed", label: "Claim failed" },
+    { id: "batchStopped", label: "Claim All stopped / needs attention" },
+    { id: "taskFailed", label: "Quest failed" },
+    { id: "blocked", label: "Quest blocked" },
+    { id: "startFailed", label: "Quest start failed" },
+    { id: "claimAttention", label: "Claim needs attention" },
+    { id: "updateAvailable", label: "Update available" },
+    { id: "updateSucceeded", label: "Update completed" },
+    { id: "updateFailed", label: "Update failed" }
+] as const;
+export type NotificationCenterType = typeof NOTIFICATION_CENTER_TYPES[number]["id"];
+export type NotificationCenterMode = "notify" | "silent" | "disabled";
+type ModeChange = { at: number; mode: NotificationCenterMode; };
+type ModeHistory = Partial<Record<NotificationCenterType, ModeChange[]>>;
+
+function validMode(value: unknown): value is NotificationCenterMode {
+    return value === "notify" || value === "silent" || value === "disabled";
+}
+
+function normalizeModes(value: unknown): ModeHistory {
+    const result: ModeHistory = {};
+    if (!value || typeof value !== "object") return result;
+    const raw = value as Record<string, unknown>;
+    for (const { id } of NOTIFICATION_CENTER_TYPES) {
+        const list = raw[id];
+        if (!Array.isArray(list)) continue;
+        const changes = new Map<number, NotificationCenterMode>();
+        for (const entry of list) {
+            if (!entry || typeof entry !== "object" || !validMode(entry.mode)) continue;
+            const at = finiteStoredTimestamp(entry.at);
+            if (at != null) changes.set(at, entry.mode);
+        }
+        const sorted = [...changes].sort(([a], [b]) => a - b);
+        let previous: NotificationCenterMode = "notify";
+        const history: ModeChange[] = [];
+        for (const [at, mode] of sorted) {
+            if (mode === previous) continue;
+            history.push({ at, mode });
+            previous = mode;
+        }
+        if (history.length) result[id] = history;
+    }
+    return result;
+}
+
+// Center is an Event Log projection, so time-scoped preferences preserve prior
+// inbox history and never resurrect events skipped while a type was disabled.
+export function notificationCenterMode(account: NotificationCenterAccountState | null | undefined, type: NotificationCenterType, at = Infinity): NotificationCenterMode {
+    const changes = account?.modes?.[type] ?? [];
+    for (let i = changes.length - 1; i >= 0; i--) {
+        if (changes[i].at <= at) return changes[i].mode;
+    }
+    return "notify";
+}
+
 export interface NotificationCenterAccountState {
     initializedAt: number;
     readThrough: number;
     clearedThrough: number;
+    modes?: ModeHistory;
 }
 
 export interface NotificationCenterState {
@@ -19,6 +80,7 @@ export interface NotificationCenterItem {
     id: string;
     timestamp: number;
     read: boolean;
+    silent?: boolean;
     tone: NotificationCenterTone;
     kind: NotificationCenterKind;
     title: string;
@@ -45,7 +107,9 @@ function safeAccountId(value: unknown): string {
 function normalizeAccountState(value: unknown): NotificationCenterAccountState | null {
     if (!value || typeof value !== "object") return null;
     const record = value as Record<string, unknown>;
+    const modes = normalizeModes(record.modes);
     return {
+        ...(Object.keys(modes).length ? { modes } : {}),
         initializedAt: safeTimestamp(record.initializedAt),
         readThrough: safeTimestamp(record.readThrough),
         clearedThrough: safeTimestamp(record.clearedThrough)
@@ -120,6 +184,18 @@ export function notificationCenterAccountState(
     return normalizeNotificationCenterState(value).accounts[id] ?? null;
 }
 
+export function setNotificationCenterMode(value: unknown, accountId: string, type: NotificationCenterType, mode: NotificationCenterMode, now = Date.now()): NotificationCenterState {
+    const id = safeAccountId(accountId);
+    const state = normalizeNotificationCenterState(value);
+    if (!id || !NOTIFICATION_CENTER_TYPES.some(entry => entry.id === type) || !validMode(mode)) return state;
+    const account = ensureNotificationCenterAccount(state, id, now).accounts[id];
+    if (notificationCenterMode(account, type) === mode) return { ...state, accounts: { ...state.accounts, [id]: account } };
+    const previous = account.modes?.[type] ?? [];
+    const at = Math.max(safeTimestamp(now), previous.at(-1)?.at ?? 0);
+    const modes = normalizeModes({ ...account.modes, [type]: [...previous, { at, mode }] });
+    return { ...state, accounts: { ...state.accounts, [id]: { ...account, modes } } };
+}
+
 function normalizedCode(value: unknown): string {
     return String(value ?? "").trim().replace(/[.\-]+/g, "_").toUpperCase();
 }
@@ -135,6 +211,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
     description: string;
     kind: NotificationCenterKind;
     tone: NotificationCenterTone;
+    type: NotificationCenterType;
 } | null {
     const code = normalizedCode(event.eventCode);
     if (!code) return null;
@@ -147,6 +224,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
             title: label + (outcome === "AVAILABLE" ? " update available" : outcome === "SUCCEEDED" ? " update completed" : " update failed"),
             description: outcome === "FAILED" ? eventDescription(event)
                 : outcome === "SUCCEEDED" && event.detail?.restartRequired === true ? "Restart Discord to apply the update." : "",
+            type: outcome === "AVAILABLE" ? "updateAvailable" : outcome === "SUCCEEDED" ? "updateSucceeded" : "updateFailed",
             kind: "update",
             tone: outcome === "AVAILABLE" ? "info" : outcome === "SUCCEEDED" ? "success" : "error"
         };
@@ -157,6 +235,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
     // Quest/claim failures are admitted here.
     if (code === "QUEST_NEW_AVAILABLE") {
         return {
+            type: "newQuest",
             title: "New quest available",
             description: String(event.summary ?? ""),
             kind: "quest",
@@ -167,6 +246,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
     if (code === "QUEST_ACCEPT_SUCCEEDED") {
         if (event.detail?.storeConfirmed === false) return null;
         return {
+            type: "accepted",
             title: "Quest accepted",
             description: String(event.summary ?? ""),
             kind: "quest",
@@ -177,6 +257,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
     if (code === "QUEST_CLAIM_SUCCEEDED" || code === "ORION_CLAIM_SUCCEEDED" || code === "CLAIM_SUCCEEDED") {
         if (event.detail?.storeConfirmed === false) return null;
         return {
+            type: "reward",
             title: "Reward claimed",
             description: String(event.summary ?? ""),
             kind: "reward",
@@ -189,6 +270,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "QUEST_ACCEPT_FAILED") {
         return {
+            type: "acceptFailed",
             title: "Quest accept failed",
             description: eventDescription(event),
             kind: "problem",
@@ -198,6 +280,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "QUEST_CLAIM_FAILED" || code === "ORION_CLAIM_FAILED" || code === "CLAIM_FAILED") {
         return {
+            type: "claimFailed",
             title: "Claim failed",
             description: eventDescription(event),
             kind: "problem",
@@ -207,6 +290,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "QUEST_CLAIM_ALL_STOPPED") {
         return {
+            type: "batchStopped",
             title: event.severity === "warning" ? "Claim All needs attention" : "Claim All stopped",
             description: eventDescription(event),
             kind: "problem",
@@ -216,6 +300,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "ORION_TASK_FAILED" || code === "TASK_FAILED" || code === "ORION_TASK_ABORTED" || code === "ORION_HEARTBEAT_TIMEOUT") {
         return {
+            type: "taskFailed",
             title: "Quest failed",
             description: eventDescription(event),
             kind: "problem",
@@ -225,6 +310,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "ORION_QUEST_BLOCKED" || code === "QUEST_BLOCKED") {
         return {
+            type: "blocked",
             title: "Quest blocked",
             description: eventDescription(event),
             kind: "problem",
@@ -234,6 +320,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "ORION_AUTO_START_FAILED") {
         return {
+            type: "startFailed",
             title: "Quest start failed",
             description: eventDescription(event),
             kind: "problem",
@@ -243,6 +330,7 @@ export function notificationCenterPresentation(event: EventLogEvent): {
 
     if (code === "ORION_CLAIM_CAPTCHA_REQUIRED" || code === "CLAIM_ACTION_REQUIRED") {
         return {
+            type: "claimAttention",
             title: "Claim needs attention",
             description: eventDescription(event),
             kind: "problem",
@@ -268,11 +356,14 @@ export function notificationCenterItems(
         if (safeTimestamp(event.timestamp) <= accountState.clearedThrough) continue;
         const presentation = notificationCenterPresentation(event);
         if (!presentation) continue;
+        const mode = notificationCenterMode(accountState, presentation.type, event.timestamp);
+        if (mode === "disabled") continue;
 
         items.push({
             id: event.id,
             timestamp: event.timestamp,
-            read: event.timestamp <= accountState.readThrough,
+            read: mode === "silent" || event.timestamp <= accountState.readThrough,
+            ...(mode === "silent" ? { silent: true } : {}),
             tone: presentation.tone,
             kind: presentation.kind,
             title: presentation.title,

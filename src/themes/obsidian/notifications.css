@@ -527,3 +527,65 @@
     }
 }
 
+
+/* Notification preferences use this theme's existing action material. */
+.quest-ui-notification-center-header > .quest-ui-notification-center-header-controls {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+.quest-ui-notification-center-action.quest-ui-notification-center-settings-toggle {
+    min-height: 28px;
+    width: 28px;
+    padding: 0;
+}
+.quest-ui-notification-center-preferences {
+    margin-top: 12px;
+    color: var(--quest-ui-theme-text-normal);
+}
+.quest-ui-notification-center-preferences-heading {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.quest-ui-notification-center-preferences-heading > span {
+    color: var(--quest-ui-theme-text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.quest-ui-notification-center-preferences-list {
+    max-height: min(410px, calc(100vh - 260px));
+    overflow-y: auto;
+}
+.quest-ui-notification-center-preference-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 7px 2px;
+    border-bottom: 1px solid var(--quest-ui-theme-border-soft);
+    font-size: 12px;
+}
+.quest-ui-notification-center-preference-options {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.quest-ui-notification-center-action.quest-ui-notification-center-preference-option {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+.quest-ui-notification-center-preference-option[aria-pressed="true"] {
+    outline: 1px solid var(--quest-ui-theme-accent);
+    outline-offset: -2px;
+    opacity: 1;
+    color: var(--quest-ui-theme-text-strong);
+}
+.quest-ui-notification-center-settings-toggle:focus-visible,
+.quest-ui-notification-center-preference-option:focus-visible {
+    outline: 2px solid var(--quest-ui-theme-accent);
+    outline-offset: 2px;
+}
