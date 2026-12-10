@@ -14,7 +14,9 @@ function compile(file: string) {
 
 const presentation = JSON.stringify(compile("nativePresentation.ts")).replace(/</g, "\\u003c");
 const logic = JSON.stringify(compile("presentationLogic.ts")).replace(/</g, "\\u003c");
+const nativeLabels = JSON.stringify(compile("nativeLabels.ts")).replace(/</g, "\\u003c");
 const script = [
+    "const nativeLabelsSource=" + nativeLabels + ";",
     "const presentationSource=" + presentation + ";",
     "const logicSource=" + logic + ";",
     "const check=(ok,message)=>{if(!ok)throw Error(message);};",
@@ -27,7 +29,8 @@ const script = [
     "window.requestAnimationFrame=cb=>{const id=++frameId;frames.set(id,cb);return id;};window.cancelAnimationFrame=id=>frames.delete(id);",
     "function load(code,modules){const module={exports:{}};new Function('require','module','exports',code)(name=>{if(!(name in modules))throw Error(name);return modules[name];},module,module.exports);return module.exports;}",
     "const logic=load(logicSource,{});",
-    "const mod=load(presentationSource,{'@webpack/common':{useEffect:fn=>{release=fn();}},'../plugin/settings':{__esModule:true,default:{use:()=>({orionIntegration:true})}},'../plugin/accountSession':{isCurrentAccountSession:()=>owns},'../orion/integration':{getOrionControlSnapshot:()=>({tag}),getOrionIntegrationHealth:()=>({kind:'connected'}),subscribeOrionControlState:cb=>{notify=cb;return ()=>{notify=undefined;};}},'../orion/controls':{orionQuestTagState:s=>s?.tag??null},'./presentationLogic':logic});",
+    "const localized=load(nativeLabelsSource,{}).createHomeNativeLabelMatcher((key,values)=>({Jt6u7B:'Empfohlen',kUQLMJ:'Quest annehmen',cfY4PE:'Belohnung abholen',LLLLPD:'Mehr erfahren',DEoVWZ:'Weitere Optionen',gBfXPZ:'Vorgeschlagen'})[key]??(key==='CEfkXl'?'Filter: '+values.numSelectedFilters:undefined));",
+    "const mod=load(presentationSource,{'@webpack/common':{useEffect:fn=>{release=fn();}},'../plugin/settings':{__esModule:true,default:{use:()=>({orionIntegration:true})}},'../plugin/accountSession':{isCurrentAccountSession:()=>owns},'../orion/integration':{getOrionControlSnapshot:()=>({tag}),getOrionIntegrationHealth:()=>({kind:'connected'}),subscribeOrionControlState:cb=>{notify=cb;return ()=>{notify=undefined;};}},'../orion/controls':{orionQuestTagState:s=>s?.tag??null},'./presentationLogic':logic,'./nativeLabelsRuntime':{getHomeNativeLabels:()=>localized}});",
     "async function drain(){for(let i=0;i<16;i++){await Promise.resolve();if(!frames.size){await Promise.resolve();if(!frames.size)return;}const pending=[...frames.values()];frames.clear();for(const cb of pending)cb(0);}throw Error('observer did not settle');}",
     "function tile(state,id){const node=document.createElement('article');node.className='quest-ui-home-tile quest-ui-home-tile-'+state;node.dataset.questuiHomeCardState=state;node.dataset.questuiHomeTask='Watching';node.dataset.questuiHomeOrionId=id;node.innerHTML='<div><span>Featured</span><button aria-label=\"More Options\">...</button></div><div><span class=\"progress\">10%</span><button class=\"nitro\">Unlock 1.2x</button></div><div class=\"actions\"><button>Play Now</button><button>Claim Reward</button></div>';return node;}",
     "(async()=>{try{",
@@ -58,6 +61,8 @@ const script = [
     "video.dataset.questuiHomeRealState='in-progress';video.dataset.questuiHomeTask='Playing';video.querySelector('.actions').innerHTML='<button disabled>Quest Accepted</button>';await drain();check(video.querySelector('.quest-ui-home-native-secondary-action')?.textContent==='Quest Accepted','accepted acknowledgement is redundant');check(mounts.length===1&&!mounts[0].hasNativePrimary&&mounts[0].target.parentElement===video.querySelector('.actions'),'executing readout must use the native action row');",
     "video.querySelector('.actions').innerHTML='<button>Learn More</button><button>See Code</button>';video.dataset.questuiHomeRealState='claimed';await drain();check(video.querySelector('.quest-ui-home-native-primary-action')?.textContent==='See Code','preserve native reward action');check(mounts.length===0&&!video.querySelector('.quest-ui-home-card-actions-host'),'claimed transition must dispose injected actions');video.remove();await drain();",
 
+    "const localizedTile=tile('available','42');localizedTile.dataset.questuiHomeQuestId='42';localizedTile.dataset.questuiHomeRealState='available';localizedTile.querySelector('.actions').innerHTML='<button>Mehr erfahren</button><button class=\"quest-ui-native-home-enroll\">30 Sekunden ansehen</button>';localizedTile.querySelector('span').textContent='Empfohlen';localizedTile.querySelector('button').setAttribute('aria-label','Weitere Optionen');grid.append(localizedTile);await drain();",
+    "check(localizedTile.querySelector('.quest-ui-home-native-primary-action')?.textContent==='30 Sekunden ansehen','semantic native CTA wins over localized duration text');check(localizedTile.querySelector('.quest-ui-home-native-secondary-action')?.textContent==='Mehr erfahren','localized promo recognized');check(localizedTile.querySelector('.quest-ui-home-tile-featured-replaced'),'localized featured badge recognized');check(localizedTile.querySelector('.quest-ui-home-native-overflow-menu'),'localized menu recognized');localizedTile.remove();await drain();",
     "const row=second.querySelector('.quest-ui-home-tile-chips');row.remove();await drain();",
     "check(second.contains(row),'native removal of chip row must recover the same node');",
     "const third=tile('claimable','3');grid.append(third);await drain();",

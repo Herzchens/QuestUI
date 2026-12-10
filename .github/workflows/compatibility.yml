@@ -808,61 +808,6 @@ jobs:
           fs.writeFileSync(path, source);
           NODE
 
-      - name: Inspect Quest Home native localization identities
-        working-directory: vencord
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs = require("fs");
-          const path = "scripts/generateReport.ts";
-          let source = fs.readFileSync(path, "utf8");
-          const marker = 'case "Finished test":\n                        await browser.close();';
-          if (source.split(marker).length !== 2) throw new Error("Reporter localization inspection point not found");
-          const probe = [
-            'case "Finished test":',
-            '                        try {',
-            '                            const rows = await page.evaluate(() => {',
-            '                                const webpack = Vencord.Webpack;',
-            '                                const { i18n } = webpack.Common;',
-            "                                const modules = webpack.wreq.m;",
-            "                                const interesting = [\"862253\",\"201805\",\"452411\",\"651892\",\"957664\"];",
-            "                                const excerpts: unknown[] = [];",
-            "                                for (const id of interesting) {",
-            "                                    const code = String(modules[id] ?? \"\");",
-            "                                    const anchors = /questNameHeadingId|lPlIMo|Jt6u7B|9KoPyB|umdNin|kUQLMJ|questContentCTA|orbMultiplier|selectedSort|filterCount|selectedFilter|filtersCount|numFilters|showFilters|FilterIcon|MoreHorizontalIcon|B\\.WM/g;",
-            "                                    const hits = [...code.matchAll(anchors)];",
-            "                                    const chunks = hits.filter((m,i)=>i===0 || m.index!-hits[i-1].index!>800).slice(0,18).map(m=>({at:m.index,code:code.slice(Math.max(0,m.index!-450),m.index!+1200)}));",
-            "                                    excerpts.push({id,length:code.length,imports:code.slice(0,2200),chunks});",
-            "                                }",
-            "                                const allRows: unknown[] = [];",
-            "                                for (const [id, factory] of Object.entries(modules)) {",
-            "                                    const code = String(factory);",
-            "                                    if (!/quest|orbMultiplier|QUEST_HOME/i.test(code) || !/\\.intl\\.(?:string|format)/.test(code)) continue;",
-            "                                    for (const m of code.matchAll(/\\.intl\\.(string|formatToPlainString|format)\\([\\w$]+\\.t(?:\\.([\\w$]+)|\\[\"([^\"]+)\"\\])(?:,\\{([^{}]{0,260})\\})?/g)) {",
-            "                                        const key=m[2]??m[3];",
-            "                                        const context=code.slice(Math.max(0,m.index!-90),m.index!+190);",
-            "                                        if (!interesting.includes(id) && !/quest|nitro|duration|filter|reward|watch|boost|orb/i.test(context)) continue;",
-            "                                        const vals: Record<string,unknown> = {};",
-            "                                        for (const arg of (m[4]??\"\").split(\",\")) {",
-            "                                            const n=arg.match(/^\\s*([\\w$]+):?/)?.[1]; if(!n)continue;",
-            "                                            vals[n]=/name|title|label|sort|time|duration|unit|platform|text/i.test(n)?\"QUESTUI_SAMPLE\":1234567;",
-            "                                        }",
-            "                                        try {",
-            "                                            const text=m[1]===\"string\"?i18n.intl.string(i18n.t[key]):i18n.intl.formatToPlainString(i18n.t[key],vals);",
-            "                                            if(typeof text===\"string\" && /^(?:filters?|sort|suggested|watch|resume|start video|launch|unlock|more options|featured|accept quest|quest accepted|claim reward|see code|view reward|play now|learn more|download)/i.test(text.trim()) && !allRows.some((x:any)=>x.key===key&&x.id===id)) allRows.push({id,key,text,values:vals,context});",
-            "                                        } catch {}",
-            "                                    }",
-            "                                }",
-            "                                return {excerpts,allRows:allRows.slice(0,150)};",
-            '                            });',
-            '                            for (const row of rows.allRows) logStderr("QUESTUI_LOCALE_CANDIDATE", JSON.stringify(row));',
-            '                            for (const excerpt of rows.excerpts) logStderr("QUESTUI_LOCALE_EXCERPT", JSON.stringify(excerpt));',
-            '                        } catch (error) { logStderr("QUESTUI_LOCALE_PROBE_ERROR", String(error)); }',
-            '                        await browser.close();'
-          ].join("\n");
-          fs.writeFileSync(path, source.replace(marker, probe));
-          NODE
-
       - name: Build reporter
         working-directory: vencord
         run: pnpm buildReporter
@@ -905,7 +850,6 @@ jobs:
           fi
 
           grep -E "QUESTUI_HOME_(TARGET|CANDIDATE_ID|APPLIED|MISMATCH)" "$stderr_file" || true
-          grep -E "QUESTUI_LOCALE_(CANDIDATE|EXCERPT|PROBE_ERROR)" "$stderr_file" || true
           grep -A 6 -E '^- QuestUI \(' "$report_file" || true
           node "$GITHUB_WORKSPACE/questui/scripts/checkQuestUIReporter.mjs" \
             "$report_file" "$stderr_file" "$reporter_exit" --require-topbar-target --require-quest-home-target --expected-channel=${{ matrix.discord_branch }}

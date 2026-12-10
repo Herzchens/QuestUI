@@ -9,6 +9,7 @@ import { ignoredQuestIds, isIgnoredQuestStateReady } from "../quests/ignored/run
 import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
 import type { HomeCardMount } from "./nativePresentation";
 import { homeExecutionProgress, isHomeNativeAcceptControl } from "./presentationLogic";
+import { getHomeNativeLabels } from "./nativeLabelsRuntime";
 import settings from "../plugin/settings";
 import { getOrionControlSnapshot, isOrionCommandReady, subscribeOrionControlState } from "../orion/integration";
 import { orionQuestProgressSource, orionQuestTagState, storedQuestTaskProgress } from "../orion/controls";
@@ -23,7 +24,7 @@ export function blockIgnoredHomeAccept(event: MouseEvent<HTMLDivElement>, sessio
     const id = tile?.getAttribute("data-questui-home-quest-id");
     if (!control || !id || tile?.getAttribute("data-questui-home-real-state") !== "available") return;
     const label = (control.textContent?.trim() || control.getAttribute("aria-label") || "").trim();
-    if (!isHomeNativeAcceptControl(tile.getAttribute("data-questui-home-task") ?? "", label)) return;
+    if (!control.classList.contains("quest-ui-native-home-enroll") && !isHomeNativeAcceptControl(tile.getAttribute("data-questui-home-task") ?? "", label, getHomeNativeLabels())) return;
     if (!isCurrentAccountSession(session) || !isIgnoredQuestStateReady() || ignoredQuestIds(session.accountId).has(id)) {
         event.preventDefault();
         event.stopPropagation();
