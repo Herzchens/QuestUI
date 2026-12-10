@@ -217,8 +217,9 @@ function testArtworkLifecycle() {
     type Node = { type: unknown; props: Record<string, any>; };
     const jsx = (type: unknown, props: Record<string, any>): Node => ({ type, props });
     let status = "loading";
-    const render = new Function("require", "useState", "NotificationFallbackIcon", code + "\nreturn NotificationArtworkImage;")(
+    const render = new Function("require", "exports", "useState", "NotificationFallbackIcon", code + "\nreturn NotificationArtworkImage;")(
         () => ({ jsx, jsxs: jsx, Fragment: "fragment" }),
+        {},
         () => [status, (value: string) => { status = value; }],
         "fallback-icon"
     ) as (props: { displayUrl: string | null; pixel: boolean; item: unknown; }) => Node;
