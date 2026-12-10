@@ -92,7 +92,11 @@ try {
         ["quest-ui-notification-center-panel", "quest-ui-notification-center-header"],
         ["quest-ui-update-panel quest-ui-update-panel-v16 quest-ui-update-surface", "quest-ui-update-panel-heading"],
         ["quest-ui-event-log-panel quest-ui-event-surface", "quest-ui-event-log-header"],
-        ["quest-ui-event-detail quest-ui-event-surface", "quest-ui-event-detail-header"]
+        ["quest-ui-event-detail quest-ui-event-surface", "quest-ui-event-detail-header"],
+        ["quest-ui-filter-list quest-ui-dashboard-menu-surface", "quest-ui-filter-list-row"],
+        ["quest-ui-dashboard-choice-list quest-ui-dashboard-menu-surface", "quest-ui-dashboard-choice-row"],
+        ["quest-ui-event-sort-menu quest-ui-event-menu-surface", "quest-ui-event-sort-list-title"],
+        ["quest-ui-event-filter-menu quest-ui-event-menu-surface", "quest-ui-event-filter-list-section"]
     ];
     const panels = rootClasses.map(([classes, childClass]) => {
         const panel = document.createElement("div");
