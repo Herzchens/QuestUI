@@ -4,7 +4,7 @@ import { NavigationRouter, Popout, showToast, useRef, useState } from "@webpack/
 
 import settings from "../plugin/settings";
 import { isCurrentAccountSession } from "../plugin/accountSession";
-import { useDashboardThemeClassName } from "../themes/runtime";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import { setAutoIgnorePolicy, useIgnoredQuests } from "../quests/ignored/runtime";
 import { effectiveRewardSelection, type AutoIgnoreRewardPolicy } from "../quests/ignored/logic";
 import { useQuestSnapshot } from "../quests/data";
@@ -345,7 +345,7 @@ export function DashboardFilters({ ignoredCount, display }: {
     const expiredAgeSliderIndex = expiredHistoryOptionIndex(expiredAgeDays);
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-filter-list", "quest-ui-dashboard-menu-surface", !display && "quest-ui-ultra-secondary")} role="group" aria-label="Quest filters">
+        <div className={useSurfaceThemeClassName(!!display, "quest-ui-filter-list", "quest-ui-dashboard-menu-surface", !display && "quest-ui-ultra-secondary")} role="group" aria-label="Quest filters">
             <div className="quest-ui-filter-list-scroll">
                 <section className="quest-ui-filter-list-section">
                     <h3>Status</h3>

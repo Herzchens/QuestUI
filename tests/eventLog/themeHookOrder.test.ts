@@ -18,7 +18,7 @@ assert.ok(panel?.body, "EventLogPanel must have a body");
 const themeCalls: ts.CallExpression[] = [];
 function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
-        && node.expression.text === "useDashboardThemeClassName") themeCalls.push(node);
+        && node.expression.text === "useSurfaceThemeClassName") themeCalls.push(node);
     ts.forEachChild(node, visit);
 }
 visit(panel.body);

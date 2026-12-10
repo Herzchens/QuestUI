@@ -20,6 +20,7 @@ import { PreviewFeatureBadge } from "./PreviewFeatureBadge";
 import { HomeClaimedHistory } from "./HomeClaimedHistory";
 import { HomeBatchControls, type NativeHomeScope } from "./BatchControls";
 import "./home.css";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import { renderHomeSettings } from "./SettingsEditor";
 import { questHomeProgress, sameHomePreferences, chooseHomePreset, editHomePreference, type HomePreferences, HOME_STATUS_FILTERS, homeStatusLabel, homeStatusCounts, type HomeStatusCounts, type HomeStatusFilter, homeStatusMatches, homeCatalogueSelection, type HomeCatalogueFilters, DEFAULT_HOME_CATALOGUE_FILTERS, DEFAULT_HOME_DISPLAY_FILTERS } from "./logic";
 
@@ -177,6 +178,7 @@ function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<
         : undefined;
     const visible = edit?.draft ?? value;
     const enabled = visible.enabled;
+    const hostClassName = useSurfaceThemeClassName(true, "quest-ui-home-host", enabled && "quest-ui-home-enhanced");
     useHomeNativePresentation(host, enabled, session, value.enabled ? setCardMounts : undefined);
     const trigger = <HomeSettingsTrigger session={session} editing={!!edit} homeReveal={enabled && !edit} onToggle={() => {
         if (isCurrentAccountSession(session)) setEdit(current => current ? null : { base: value, draft: value });
@@ -214,7 +216,7 @@ function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<
     const header = enabled ? splitHomeHeader(extendedHeader ?? native.header) : { header: native.header, search: null };
     const Ctx = layoutContext();
     return <Ctx.Provider value={{ edit, setEdit, drawer, search: header.search, statusFilter: filter, cardMounts, fallbackNavigation, categoryResults, nativeCategoryFallback }}>
-        <div ref={setHost} onClickCapture={enabled && value.enabled ? event => blockIgnoredHomeAccept(event, session) : undefined} className={enabled ? "quest-ui-home-host quest-ui-home-enhanced" : "quest-ui-home-host"} data-questui-home-status={enabled ? filter : "all"} data-questui-home-density={enabled && filter !== "claimed" ? visible.density ?? "compact" : "comfortable"} data-questui-home-card-tint={visible.cardTint !== false} data-questui-home-task-badge={visible.taskBadge !== false} data-questui-home-orion-badge={visible.orionBadge !== false} data-questui-home-hide-nitro={visible.hideNitroUpsell === true} data-questui-home-less-clutter={visible.lessClutter === true}>
+        <div ref={setHost} onClickCapture={enabled && value.enabled ? event => blockIgnoredHomeAccept(event, session) : undefined} className={hostClassName} data-questui-home-status={enabled ? filter : "all"} data-questui-home-density={enabled && filter !== "claimed" ? visible.density ?? "compact" : "comfortable"} data-questui-home-card-tint={visible.cardTint !== false} data-questui-home-task-badge={visible.taskBadge !== false} data-questui-home-orion-badge={visible.orionBadge !== false} data-questui-home-hide-nitro={visible.hideNitroUpsell === true} data-questui-home-less-clutter={visible.lessClutter === true}>
             <div className="quest-ui-home-native-layout"><Layout {...native} children={children} header={addHomeHeaderToggle(header.header, tools, !enabled || visible.orbBalance !== false)} banner={banner} backdrop={!enabled || visible.hero === "native" ? native.backdrop : null} /></div>
             <div ref={setDrawer} className={edit ? "quest-ui-home-drawer-host quest-ui-home-drawer-open" : "quest-ui-home-drawer-host"} />
             {enabled && value.enabled && scope && <ErrorBoundary noop><HomeClaimedHistory session={session} onCount={setClaimedHistoryCount} /></ErrorBoundary>}

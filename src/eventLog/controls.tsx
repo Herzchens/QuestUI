@@ -1,4 +1,4 @@
-import { useDashboardThemeClassName } from "../themes/runtime";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import type { EventLogAccountScope, EventLogCategory, EventLogSeverity, EventLogSort, EventLogSource } from "./types";
 
 export const EVENT_LOG_SORT_OPTIONS: ReadonlyArray<{ value: EventLogSort; label: string; }> = [
@@ -108,9 +108,9 @@ export function CloseIcon() {
     );
 }
 
-export function EventLogSortMenu({ mode, onChange, dashboardSurface = false }: { mode: EventLogSort; onChange: (mode: EventLogSort) => void; dashboardSurface?: boolean; }) {
+export function EventLogSortMenu({ mode, onChange, dashboardSurface = false, homeSurface = false }: { mode: EventLogSort; onChange: (mode: EventLogSort) => void; dashboardSurface?: boolean; homeSurface?: boolean; }) {
     return (
-        <div className={useDashboardThemeClassName("quest-ui-event-sort-menu", "quest-ui-event-menu-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="menu" aria-label="Sort Event Log">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-event-sort-menu", "quest-ui-event-menu-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="menu" aria-label="Sort Event Log">
             <span className="quest-ui-event-sort-list-title">Sort by</span>
             {EVENT_LOG_SORT_OPTIONS.map(option => {
                 const selected = option.value === mode;
@@ -183,6 +183,7 @@ function EventLogFilterRadioRow({ checked, label, tone = "neutral", onClick }: {
 
 export function EventLogCombinedFilterMenu({
     dashboardSurface = false,
+    homeSurface = false,
     source,
     accountScopes,
     severities,
@@ -193,6 +194,7 @@ export function EventLogCombinedFilterMenu({
     onCategoryToggle
 }: {
     dashboardSurface?: boolean;
+    homeSurface?: boolean;
     source: "all" | EventLogSource;
     accountScopes: readonly EventLogAccountScope[];
     severities: readonly EventLogSeverity[];
@@ -203,7 +205,7 @@ export function EventLogCombinedFilterMenu({
     onCategoryToggle: (value: EventLogCategory) => void;
 }) {
     return (
-        <div className={useDashboardThemeClassName("quest-ui-event-filter-menu", "quest-ui-event-menu-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Filter Event Log">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-event-filter-menu", "quest-ui-event-menu-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Filter Event Log">
             <section className="quest-ui-event-filter-list-section">
                 <h3>Source</h3>
                 <div className="quest-ui-event-filter-list-options is-radio-options" role="radiogroup" aria-label="Event source">

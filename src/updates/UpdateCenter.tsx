@@ -7,7 +7,7 @@ import { checkForUpdates, getInstalledRelease, getUpdateSnapshot, subscribeUpdat
 import { managedNative as Native, runManagedReleaseUpdate, runOrionUpdateDecision, recordOfficialPreflight, saveSkippedUpdate, saveUpdateReminder, toastFailure, type AvailableUpdateState, type ManagedReleaseUpdateResult, type UpdatePendingAction } from "./managed";
 import { UpdateCenterIcon, UpdateProductStatus, availableUpdate, combinedAvailabilityCopy, formatCompactTimestamp, healthForProduct, productLabel, safeOpenRelease, updateProductTone, visibleReleaseVersion, visibleUpdate } from "./status";
 import { pushDashboardNotice } from "../dashboard/notifications";
-import { useDashboardThemeClassName } from "../themes/runtime";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import { useEffectiveReducedMotion } from "../graphics/runtime";
 import { versionChannelClass } from "./channel";
 import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
@@ -469,7 +469,7 @@ function conciseProductState(state: PluginUpdateState, healthError: string | nul
     return "Unknown";
 }
 
-function UpdateCenterPanel({ snapshot, dashboardSurface = false }: { snapshot: UpdateSnapshot; dashboardSurface?: boolean; }) {
+function UpdateCenterPanel({ snapshot, dashboardSurface = false, homeSurface = false }: { snapshot: UpdateSnapshot; dashboardSurface?: boolean; homeSurface?: boolean; }) {
     const reducedMotion = useEffectiveReducedMotion();
     const { session } = useAccountAppearance();
     const preview = IS_DEV ? parseUpdatePreview(document.documentElement.dataset.questuiUpdatePreview) ?? undefined : undefined;
@@ -524,7 +524,7 @@ function UpdateCenterPanel({ snapshot, dashboardSurface = false }: { snapshot: U
                 : "OrionQuest and QuestUI are up to date.";
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-update-panel", "quest-ui-update-panel-v16", "quest-ui-update-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Plugin updates">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-update-panel", "quest-ui-update-panel-v16", "quest-ui-update-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Plugin updates">
             <header className="quest-ui-update-panel-heading">
                 <div className="quest-ui-update-panel-title">
                     <span className="quest-ui-update-panel-title-icon"><UpdateCenterIcon /></span>
@@ -703,7 +703,7 @@ export function UpdateCenterIndicator({ homeReveal = false }: { homeReveal?: boo
             shouldShow={open}
             onRequestClose={() => setOpen(false)}
             targetElementRef={buttonRef}
-            renderPopout={() => <UpdateCenterPanel snapshot={snapshot} dashboardSurface={!homeReveal} />}
+            renderPopout={() => <UpdateCenterPanel snapshot={snapshot} dashboardSurface={!homeReveal} homeSurface={homeReveal} />}
         >
             {(_, { isShown }) => (
                 <button

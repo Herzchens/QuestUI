@@ -107,7 +107,7 @@ function CatalogueWithToolbar({ props, nativeIds, featuredIds }: { props: Catego
             {props.sectionHeadings !== false && <strong>{HOME_STATUS_LABELS[filter]} Quests</strong>}
             <div className="quest-ui-home-catalogue-tools" ref={contrast} role="group" aria-label="Quest sorting and filters">
                 <Popout position="bottom" align="right" animation={Popout.Animation.NONE} shouldShow={showSort && !editing} onRequestClose={() => setShowSort(false)} targetElementRef={sortRef}
-                    renderPopout={() => <DashboardChoiceMenu title="Sort by" ariaLabel="Sort quests" options={sortOptions} selectedValue={filters.sort} onSelect={sort => { if (!editing) onFilters({ ...filters, sort }); setShowSort(false); }} />}>
+                    renderPopout={() => <DashboardChoiceMenu homeSurface title="Sort by" ariaLabel="Sort quests" options={sortOptions} selectedValue={filters.sort} onSelect={sort => { if (!editing) onFilters({ ...filters, sort }); setShowSort(false); }} />}>
                     {(_, { isShown }) => <button ref={sortRef} type="button" className="quest-ui-home-catalogue-sort" disabled={editing} aria-expanded={isShown} aria-label={"Sort quests: " + sortLabel} onClick={() => { setShowFilters(false); setShowSort(open => !open); }}>
                         <span>{sortLabel}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
                     </button>}

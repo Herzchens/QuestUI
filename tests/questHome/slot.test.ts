@@ -131,6 +131,7 @@ const modules: Record<string,any> = {
     "./HomeClaimedHistory":{HomeClaimedHistory:"claimed-history"},
     "./CategoryResults":{HomeCategoryResults:"category-results"},
     "./home.css":{},
+    "../themes/runtime":{useSurfaceThemeClassName:(_home:boolean,...classes:unknown[])=>classes.filter(Boolean).join(" ")},
     "./logic":logic
 };
 const editorSource=readFileSync(new URL("../../src/questHome/SettingsEditor.tsx",import.meta.url),"utf8");

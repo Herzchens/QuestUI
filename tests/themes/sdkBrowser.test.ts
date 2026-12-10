@@ -17,7 +17,7 @@ function load(name: string): string {
 const script = `
 const { createDashboardThemeController } = ${load("controller")};
 const { createThemeSDK } = ${load("sdk")};
-const { prepareScopedThemeCSS } = ${load("scope")};
+const { prepareScopedThemeCSS, scopeDashboardThemeCSS, scopeHomeThemeCSS } = ${load("scope")};
 const check = (condition, message) => { if (!condition) throw Error(message); };
 try {
     const root = document.getElementById("styles");
@@ -57,6 +57,31 @@ try {
     let rejected = false;
     try { sdk.styles.validate(styleKey); } catch { rejected = true; }
     check(rejected, "style ownership not released");
+    // Two simultaneous surfaces, including an independently mounted portal.
+    const dashboard = document.createElement("div");
+    dashboard.className = "quest-ui-theme-terminal";
+    const home = document.createElement("div");
+    home.className = "quest-ui-theme-default quest-ui-home-surface";
+    const homePortal = home.cloneNode();
+    for (const surface of [dashboard, home, homePortal]) {
+        surface.innerHTML = '<span class="shared">item</span>';
+        document.body.append(surface);
+    }
+    const dashboardSheet = document.createElement("style");
+    dashboardSheet.textContent = scopeDashboardThemeCSS('.shared { color: rgb(255, 0, 0); animation: same-pulse 2s infinite; } @keyframes same-pulse { to { opacity: .5; } }');
+    const homeSheet = document.createElement("style");
+    homeSheet.textContent = scopeHomeThemeCSS(['.shared { color: rgb(0, 0, 255); animation: same-pulse 2s infinite; }', '@keyframes same-pulse { to { opacity: .9; } }']);
+    root.append(dashboardSheet, homeSheet);
+    check(getComputedStyle(dashboard.firstElementChild).color === "rgb(255, 0, 0)", "Dashboard lost selected style");
+    for (const surface of [home, homePortal]) {
+        check(getComputedStyle(surface.firstElementChild).color === "rgb(0, 0, 255)", "Dashboard CSS leaked into Home");
+        check(getComputedStyle(surface.firstElementChild).animationName === "questui-home-same-pulse", "Home animation collided");
+    }
+    check(getComputedStyle(dashboard.firstElementChild).animationName === "same-pulse", "Dashboard animation changed");
+    dashboardSheet.textContent = scopeDashboardThemeCSS('.shared { color: rgb(0, 255, 0); }');
+    check(getComputedStyle(dashboard.firstElementChild).color === "rgb(0, 255, 0)", "Dashboard switch failed");
+    check(getComputedStyle(homePortal.firstElementChild).color === "rgb(0, 0, 255)", "Home portal followed Dashboard switch");
+    dashboardSheet.remove(); homeSheet.remove();
     document.body.dataset.result = "pass";
 } catch (error) {
     document.body.dataset.result = "fail";
