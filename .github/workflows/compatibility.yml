@@ -782,7 +782,7 @@ jobs:
             '        if (patch.plugin === "QuestUI" && String(patch.find).includes("matchingQuestIds:")) {',
             '            const anchor = /children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/g;',
             '            const anchorCount = [...originalFactoryCode.matchAll(anchor)].length;',
-            '            const nativeLayout = originalFactoryCode.includes("selectedTab:") && originalFactoryCode.includes("onSelectTab:") && originalFactoryCode.includes("banner:") && originalFactoryCode.includes("backdrop:");',
+            '            const nativeLayout = /(?:backdrop:[\\s\\S]{0,250}?)?header:\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{selectedTab:[\\s\\S]{0,2400}?banner:[\\s\\S]{0,2400}?children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/.test(originalFactoryCode) && originalFactoryCode.includes("onSelectTab:");',
             '            console.log("[PUP_DEBUG]", "QUESTUI_HOME_TARGET", JSON.stringify({ moduleId: String(moduleId), anchorCount, nativeLayout }));',
             '        }',
             needle
