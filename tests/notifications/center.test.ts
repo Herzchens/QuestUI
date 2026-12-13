@@ -205,6 +205,63 @@ assert.equal(availableUpdateNoticeVersion(available), "v1.1.0");
 assert.equal(availableUpdateNoticeVersion({ ...available, suppression: "skipped" }), null);
 assert.equal(availableUpdateNoticeVersion({ ...available, suppression: "snoozed" }), null);
 
+
+function testArtworkLifecycle() {
+    const source = readFileSync(new URL("../../src/notifications/NotificationCenter.tsx", import.meta.url), "utf8");
+    const ast = ts.createSourceFile("NotificationCenter.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const declaration = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "NotificationArtworkImage");
+    assert.ok(declaration);
+    const code = ts.transpileModule(declaration.getText(ast), {
+        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+    }).outputText;
+    type Node = { type: unknown; props: Record<string, any>; };
+    const jsx = (type: unknown, props: Record<string, any>): Node => ({ type, props });
+    let status = "loading";
+    const render = new Function("require", "exports", "useState", "NotificationFallbackIcon", code + "\nreturn NotificationArtworkImage;")(
+        () => ({ jsx, jsxs: jsx, Fragment: "fragment" }),
+        {},
+        () => [status, (value: string) => { status = value; }],
+        "fallback-icon"
+    ) as (props: { displayUrl: string | null; pixel: boolean; item: unknown; }) => Node;
+    const children = (displayUrl: string | null, pixel = false): Node[] =>
+        (render({ displayUrl, pixel, item: {} }).props.children as Node[]).filter(Boolean);
+    assert.deepEqual(children(null).map(node => node.type), ["span"]);
+    for (const pixel of [false, true]) {
+        status = "loading";
+        const loading = children("test.png", pixel);
+        assert.deepEqual(loading.map(node => node.type), ["span", "img"]);
+        assert.equal(loading[1].props.style.visibility, "hidden");
+        assert.equal(loading[1].props["data-terminal-pixel"], pixel ? "true" : undefined);
+        loading[1].props.onLoad();
+        const loaded = children("test.png", pixel);
+        assert.deepEqual(loaded.map(node => node.type), ["img"]);
+        assert.equal(loaded[0].props.style, undefined);
+        loaded[0].props.onError();
+        assert.deepEqual(children("test.png", pixel).map(node => node.type), ["span"]);
+    }
+    // URL identity remounts the child, so failed artwork cannot poison a new URL.
+    assert.ok(source.includes('key={displayUrl ?? ""} displayUrl={displayUrl}'));
+    assert.ok(source.includes("{(quest || savedTask) && ("));
+}
+testArtworkLifecycle();
+
+// Preferences are effective for future events only, not retroactive filters.
+let prefs = ensureNotificationCenterAccount(null, "acct-a", 100);
+prefs = centerLogic.setNotificationCenterMode(prefs, "acct-a", "reward", "silent", 200);
+prefs = centerLogic.setNotificationCenterMode(prefs, "acct-a", "reward", "disabled", 300);
+prefs = centerLogic.setNotificationCenterMode(prefs, "acct-a", "reward", "notify", 400);
+const claims = [150, 250, 350, 450].map(timestamp => event({ id: String(timestamp), timestamp, eventCode: "QUEST_CLAIM_SUCCEEDED" }));
+const selectedAccount = notificationCenterAccountState(prefs, "acct-a")!;
+assert.deepEqual(notificationCenterItems(claims, "acct-a", selectedAccount).map(x => [x.id, x.read]), [["450", false], ["250", true], ["150", false]]);
+assert.equal(centerLogic.notificationCenterMode(selectedAccount, "reward"), "notify");
+assert.equal(centerLogic.notificationCenterMode(selectedAccount, "accepted"), "notify");
+assert.equal(centerLogic.notificationCenterMode(notificationCenterAccountState(prefs, "acct-b"), "reward"), "notify");
+const markedUnread = updateNotificationCenterAccount(prefs, "acct-a", { readThrough: 0 });
+assert.equal(notificationCenterItems(claims, "acct-a", notificationCenterAccountState(markedUnread, "acct-a")!).find(x => x.id === "250")?.read, true);
+assert.equal(notificationCenterItems(claims, "acct-a", notificationCenterAccountState(JSON.parse(JSON.stringify(prefs)), "acct-a")!).length, 3);
+assert.equal(centerLogic.notificationCenterMode({ initializedAt: 0, readThrough: 0, clearedThrough: 0 }, "reward"), "notify");
+assert.equal(centerLogic.NOTIFICATION_CENTER_TYPES.length, new Set(centerLogic.NOTIFICATION_CENTER_TYPES.map(x => x.id)).size);
+
 console.log("QuestUI Notification Center logic tests - PASS");
 
 async function testCenterPersistence() {
@@ -263,6 +320,13 @@ async function testCenterPersistence() {
     await r.clearNotificationCenter("acct-a", 400);
     assert.equal(r.getNotificationCenterAccountState("acct-a")?.clearedThrough, 400);
     assert.deepEqual(r.getNotificationCenterAccountState("acct-a"), stored.accounts["acct-a"]);
+    await r.saveNotificationCenterMode("acct-a", "reward", "silent");
+    await r.saveNotificationCenterMode("acct-b", "reward", "disabled");
+    assert.equal(centerLogic.notificationCenterMode(r.getNotificationCenterAccountState("acct-a"), "reward"), "silent");
+    assert.equal(centerLogic.notificationCenterMode(r.getNotificationCenterAccountState("acct-b"), "reward"), "disabled");
+    failWrite = true;
+    await assert.rejects(r.saveNotificationCenterMode("acct-a", "reward", "disabled"), /persist/);
+    assert.equal(centerLogic.notificationCenterMode(r.getNotificationCenterAccountState("acct-a"), "reward"), "silent");
     console.log("Notification Center durable state regression - PASS");
 }
 void testCenterPersistence().catch(error => { console.error(error); process.exitCode = 1; });

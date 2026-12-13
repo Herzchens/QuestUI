@@ -1,14 +1,15 @@
-import { useDashboardThemeClassName } from "../themes/runtime";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 
-export function DashboardChoiceMenu<T extends string>({ title, ariaLabel, options, selectedValue, onSelect, dashboardSurface = false }: {
+export function DashboardChoiceMenu<T extends string>({ title, ariaLabel, options, selectedValue, onSelect, dashboardSurface = false, homeSurface = false }: {
     dashboardSurface?: boolean;
+    homeSurface?: boolean;
     title: string;
     ariaLabel: string;
     options: readonly { value: T; label: string; disabled?: boolean; }[];
     selectedValue: T;
     onSelect: (value: T) => void;
 }) {
-    const className = useDashboardThemeClassName("quest-ui-dashboard-choice-list", "quest-ui-dashboard-menu-surface", dashboardSurface && "quest-ui-ultra-secondary");
+    const className = useSurfaceThemeClassName(homeSurface, "quest-ui-dashboard-choice-list", "quest-ui-dashboard-menu-surface", dashboardSurface && "quest-ui-ultra-secondary");
     return (
         <div className={className} role="menu" aria-label={ariaLabel}>
             <span className="quest-ui-dashboard-choice-list-title">{title}</span>

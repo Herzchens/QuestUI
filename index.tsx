@@ -115,9 +115,9 @@ export default definePlugin({
         },
         {
             // Filter the native computed badge list before overflow counting and chunking.
-            find: "location:\"UserProfileBadgeListRows\"",
+            find: /location:"UserProfileBadgeList(?:Rows)?"/,
             replacement: {
-                match: /(\b(\i)=)(\i\.useMemo\(\(\)=>\{[\s\S]{0,3000}?\},\[[\w$,]+\]\))(?=;if\(0===\2\.length&&!\i\)return null;let \i=\i&&!\i,\i=\i\?Math\.max\(\2\.length-6,0\):0;)/,
+                match: /(\b(\i)=)(\i\.useMemo\(\(\)=>\{[\s\S]{0,3000}?\},\[[\w$,]+\]\))(?=;if\(0===\2\.length&&!\i\)return null;let (?:\i=\i\?0:Math\.max\(\2\.length-6,0\)|\i=\i&&!\i,\i=\i\?Math\.max\(\2\.length-6,0\):0);)/,
                 replace: "$1$self.useHomeProfileBadges($3)"
             }
         },
@@ -132,9 +132,25 @@ export default definePlugin({
         {
             find: /selectedTab:[\w$]+,onSelectTab:[\w$]+,tabs:[\w$]+,endContent:[\s\S]{0,2400}matchingQuestIds:/,
             replacement: {
-                match: /(\{sections:[\w$]+,isFetchingCurrentQuests:[\w$]+,getSectionIdentifierForTargetedQuest:[\w$]+\}=([\w$]+)\((?:[\w$]+)?\)[\s\S]*?)\(0,[\w$]+\.jsxs\)\(([\w$]+),(\{backdrop:[\s\S]{0,250}?header:\(0,[\w$]+\.jsx\)\([\w$]+,\{selectedTab:[\s\S]{0,2400}?children:\[)(?=([\w$]+)&&null!=([\w$]+)&&\(0,[\w$]+\.jsx\)\(([\w$]+),\{matchingQuestIds:\6\}\),([\w$]+)===([\w$]+\.[\w$]+)\.CLAIMED\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):\8===\9\.PREVIEW_TOOL\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):([\w$]+)\?(?:(?=\(0,[\w$]+\.jsx\)\([^,]{1,100},\{waitForInitialFetch:([\w$]+),)|))/,
+                match: /(\{sections:[\w$]+,isFetchingCurrentQuests:[\w$]+,getSectionIdentifierForTargetedQuest:[\w$]+\}=([\w$]+)\((?:[\w$]+)?\)[\s\S]*?)\(0,[\w$]+\.jsxs\)\(([\w$]+),(\{(?:backdrop:[\s\S]{0,250}?)?header:\(0,[\w$]+\.jsx\)\([\w$]+,\{selectedTab:[\s\S]{0,2400}?children:\[)(?=([\w$]+)&&null!=([\w$]+)&&\(0,[\w$]+\.jsx\)\(([\w$]+),\{matchingQuestIds:\6\}\),([\w$]+)===([\w$]+\.[\w$]+)\.CLAIMED\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):\8===\9\.PREVIEW_TOOL\?\(0,[\w$]+\.jsx\)\([\w$]+,\{[^{}]*\}\):([\w$]+)\?(?:(?=\(0,[\w$]+\.jsx\)\([^,]{1,100},\{waitForInitialFetch:([\w$]+),)|))/,
                 replace: "$1$self.renderQuestHomeLayout($3,$4$self.renderQuestHomeSlot({allTab:$8===$9.ALL,allTabId:$9.ALL,claimedTabId:$9.CLAIMED,searchActive:$5,matchingQuestIds:$6,useNativeSections:()=>$2($11),NativeResults:$7}),"
             }
+        },
+        {
+            // The native CTA component already distinguishes enrollment from active launch.
+            // Its computed label can contain duration or campaign-specific text.
+            find: /QUEST_ACCESS_SUSPENDED[\s\S]{0,400}?text:\i,icon:\i,iconPosition:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0/,
+            group: true,
+            replacement: [
+                {
+                    match: /(QUEST_ACCESS_SUSPENDED[\s\S]{0,400}?)(text:\i,icon:\i,iconPosition:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0)/,
+                    replace: '$1className:"quest-ui-native-home-enroll",$2'
+                },
+                {
+                    match: /(return null==\i\?\(0,\i\.jsx\)\(\i\.\$,\{size:\i,variant:"secondary",disabled:!0,text:\i,fullWidth:!0\}\):\(0,\i\.jsx\)\(\i\.\$,\{)(size:\i,variant:\(0,\i\.\i\)\(\i\),onClick:\i\?\i\.\i:\i,text:\i,icon:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0)/,
+                    replace: '$1className:"quest-ui-native-home-active",$2'
+                }
+            ]
         },
         {
             find: "questNameHeadingId",

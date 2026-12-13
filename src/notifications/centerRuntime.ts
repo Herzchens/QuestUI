@@ -5,6 +5,9 @@ import {
     normalizeNotificationCenterState,
     notificationCenterAccountState,
     updateNotificationCenterAccount,
+    setNotificationCenterMode,
+    type NotificationCenterType,
+    type NotificationCenterMode,
     type NotificationCenterAccountState,
     type NotificationCenterState
 } from "./centerLogic";
@@ -108,4 +111,10 @@ export async function clearNotificationCenter(accountId: string, now = Date.now(
         readThrough: now,
         clearedThrough: now
     }));
+}
+
+export async function saveNotificationCenterMode(accountId: string, type: NotificationCenterType, mode: NotificationCenterMode): Promise<void> {
+    const id = accountId.trim();
+    if (!id) return;
+    await persistMutation(value => setNotificationCenterMode(value, id, type, mode));
 }

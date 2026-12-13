@@ -7,10 +7,11 @@ import { checkForUpdates, getInstalledRelease, getUpdateSnapshot, subscribeUpdat
 import { managedNative as Native, runManagedReleaseUpdate, runOrionUpdateDecision, recordOfficialPreflight, saveSkippedUpdate, saveUpdateReminder, toastFailure, type AvailableUpdateState, type ManagedReleaseUpdateResult, type UpdatePendingAction } from "./managed";
 import { UpdateCenterIcon, UpdateProductStatus, availableUpdate, combinedAvailabilityCopy, formatCompactTimestamp, healthForProduct, productLabel, safeOpenRelease, updateProductTone, visibleReleaseVersion, visibleUpdate } from "./status";
 import { pushDashboardNotice } from "../dashboard/notifications";
-import { useDashboardThemeClassName } from "../themes/runtime";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import { useEffectiveReducedMotion } from "../graphics/runtime";
 import { versionChannelClass } from "./channel";
-import { isCurrentAccountSession } from "../plugin/accountSession";
+import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
+import { createPreflightCache } from "./preflightCache";
 import { useAccountAppearance } from "../plugin/appearance";
 import { parseUpdatePreview, previewInspection, previewSnapshot, type UpdatePreview } from "./preview";
 import { PreflightPanel, InstallationPanel } from "./PreflightPanel";
@@ -24,6 +25,7 @@ function useUpdateSnapshot(): UpdateSnapshot {
 }
 
 let lastDashboardUpdateNoticeSignature = "";
+const preflightCache = createPreflightCache<AccountSession, UpdateProduct, ManagedReleaseUpdateResult>();
 
 const UPDATE_REPOSITORY_URLS: Record<UpdateProduct, string> = {
     questui: "https://github.com/Herzchens/QuestUI",
@@ -222,6 +224,78 @@ function UpdateVersionChips({ installed, target }: { installed: string | null | 
     );
 }
 
+function canInstallRelease(nativeAvailable: boolean, checkoutInspectionPending: boolean, installationId: string | null, updateResult: ManagedReleaseUpdateResult | null, checkoutInspection: ManagedReleaseUpdateResult | null): boolean {
+    return nativeAvailable
+        && !checkoutInspectionPending
+        && !installationId
+        && !updateResult?.restartRequired
+        && checkoutInspection?.ok === true
+        && !!checkoutInspection.fromCommit
+        && !!checkoutInspection.preflight?.targetCommit
+        && checkoutInspection.preflight.branch !== undefined;
+}
+
+function inspectionMessage(nativeAvailable: boolean, pending: boolean, inspection: ManagedReleaseUpdateResult | null, warning: boolean) {
+    if (!nativeAvailable || pending || !inspection) return null;
+    return !inspection.ok || warning ? inspection.message : null;
+}
+
+function releasePanelVisibility(nativeAvailable: boolean, installationId: string | null, result: ManagedReleaseUpdateResult | null, awaitingDecision: boolean) {
+    const decision = result?.status === "decision-required" || result?.status === "kept";
+    return {
+        preflight: nativeAvailable && (!installationId || decision),
+        installation: !!installationId && !decision,
+        recheck: !!installationId && !!result && !result.ok && !awaitingDecision && result.status !== "rollback-failed"
+    };
+}
+
+function renderReleaseHeading(state: AvailableUpdateState, label: string, nativeAvailable: boolean, checkoutInspectionMessage: string | null | undefined) {
+    return <>
+        <div className="quest-ui-update-card-heading">
+            <div>
+                <strong>{label}</strong>
+                <div className="quest-ui-update-card-versions">
+                    <UpdateVersionChips installed={state.installed} target={state.release.tagName} />
+                </div>
+            </div>
+            <span className={`quest-ui-update-channel${state.release.prerelease ? " is-prerelease" : ""}`}>
+                {state.release.prerelease ? "Pre-release" : "Stable"}
+            </span>
+        </div>
+
+        {state.release.name && state.release.name !== state.release.tagName && (
+            <span className="quest-ui-update-release-name">{state.release.name}</span>
+        )}
+        {state.suppression === "skipped" && <span className="quest-ui-update-suppressed-copy">Skipped for this version</span>}
+        {state.suppression === "snoozed" && <span className="quest-ui-update-suppressed-copy">Reminder snoozed for 24 hours</span>}
+        {!nativeAvailable && (
+            <span className="quest-ui-update-suppressed-copy">Managed source updates require Vencord desktop. Use View release.</span>
+        )}
+        {checkoutInspectionMessage && (
+            <span className="quest-ui-update-suppressed-copy">{checkoutInspectionMessage}</span>
+        )}
+    </>;
+}
+
+function renderReleaseProgress({ panels, checkoutInspection, checkoutInspectionPending, updateResult, pending, awaitingDecision, inspectionLive, installationLive, onRecheck }: {
+    panels: ReturnType<typeof releasePanelVisibility>;
+    checkoutInspection: ManagedReleaseUpdateResult | null;
+    checkoutInspectionPending: boolean;
+    updateResult: ManagedReleaseUpdateResult | null;
+    pending: UpdatePendingAction;
+    awaitingDecision: boolean;
+    inspectionLive: ReturnType<typeof useUpdateProgress> | UpdateProgressSnapshot | null;
+    installationLive: ReturnType<typeof useUpdateProgress> | UpdateProgressSnapshot | null;
+    onRecheck: () => void;
+}) {
+    return <>
+        {panels.preflight && <PreflightPanel inspection={checkoutInspection} live={inspectionLive} pending={checkoutInspectionPending} disabled={pending !== null || awaitingDecision} onRecheck={onRecheck} />}
+        {panels.installation && <InstallationPanel live={installationLive} result={updateResult} />}
+        {panels.recheck && <button className="quest-ui-update-check-button" type="button" disabled={pending !== null} onClick={onRecheck}>Recheck</button>}
+        <UpdateResultNotice result={updateResult} />
+    </>;
+}
+
 function UpdateReleaseCard({ product, state, checkedAt, preview }: {
     product: UpdateProduct;
     state: AvailableUpdateState;
@@ -236,14 +310,15 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
     const [installationId,setInstallationId]=useState<string|null>(null);
     const [recheck,setRecheck]=useState(0);
     const [simulated,setSimulated]=useState<UpdateProgressSnapshot|null>(null);
-    const inspectionLive=useUpdateProgress(IS_DEV&&preview?null:inspectionId,checkoutInspectionPending);
-    const installationLive=useUpdateProgress(IS_DEV&&preview?null:installationId,pending==="update");
+    const devPreview = IS_DEV && preview;
+    const inspectionLive = useUpdateProgress(devPreview ? null : inspectionId, checkoutInspectionPending);
+    const installationLive = useUpdateProgress(devPreview ? null : installationId, pending === "update");
     const reducedMotion=useEffectiveReducedMotion();
     const previewTimers=useRef<Array<ReturnType<typeof setTimeout>>>([]);
     useEffect(()=>()=>{for(const timer of previewTimers.current)clearTimeout(timer);},[]);
     const { session } = useAccountAppearance();
     const accountId = session?.accountId ?? null;
-    const previewReducedMotion = IS_DEV && preview ? reducedMotion : false;
+    const previewReducedMotion = devPreview ? reducedMotion : false;
     const label = productLabel(product);
     const isPreview = IS_DEV && preview !== undefined;
     const nativeAvailable = isPreview || Native !== null;
@@ -270,7 +345,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
             timers.push(setTimeout(()=>{if(!cancelled){setCheckoutInspection(report);setCheckoutInspectionPending(false);}},Math.max(0,...delays.map(x=>x.ms))+20));
             return()=>{cancelled=true;timers.forEach(clearTimeout);};
         }
-        if (!Native || !isCurrentAccountSession(session)) {
+        if (!Native || !session || !isCurrentAccountSession(session)) {
             setInspectionId(null);
             setCheckoutInspection(Native ? {ok:false,status:"failed",message:"Discord account session is unavailable. Recheck after signing in."} : null);
             setCheckoutInspectionPending(false);
@@ -278,21 +353,19 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         }
 
         let cancelled = false;
-        const id=crypto.randomUUID();
-        setInspectionId(id);
-        setCheckoutInspection(null);
-        setCheckoutInspectionPending(true);
-        const inspect = product === "questui"
-            ? Native.inspectQuestUICheckout
-            : Native.inspectOrionCheckout;
-
-        void inspect(state.release.tagName, state.installed,id)
+        const inspect = product === "questui" ? Native.inspectQuestUICheckout : Native.inspectOrionCheckout;
+        const key = JSON.stringify([state.installed, state.release.tagName, checkedAt]);
+        const entry = preflightCache.get(session, product, key, () => crypto.randomUUID(), async id => {
+            const result = await inspect(state.release.tagName, state.installed, id);
+            if (isCurrentAccountSession(session)) recordOfficialPreflight(product, result, state.release.tagName, accountId);
+            return result;
+        });
+        setInspectionId(entry.id);
+        setCheckoutInspection(entry.result ?? null);
+        setCheckoutInspectionPending(entry.result === undefined);
+        if (entry.result === undefined) void entry.promise
             .then(result => {
-                if (!cancelled) {
-                    if (!isCurrentAccountSession(session)) return;
-                    setCheckoutInspection(result);
-                    recordOfficialPreflight(product,result,state.release.tagName,accountId);
-                }
+                if (!cancelled && isCurrentAccountSession(session)) setCheckoutInspection(result);
             })
             .catch(error => {
                 if (cancelled || !isCurrentAccountSession(session)) return;
@@ -304,7 +377,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
                 });
             })
             .finally(() => {
-                if (!cancelled) setCheckoutInspectionPending(false);
+                if (!cancelled && isCurrentAccountSession(session)) setCheckoutInspectionPending(false);
             });
 
         return () => {
@@ -312,20 +385,13 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         };
     }, [product, state.installed, state.release.tagName, checkedAt, preview?.scenario, preview?.product,recheck,session,previewReducedMotion,installationId]);
 
-    const canNativeUpdate = nativeAvailable
-        && !checkoutInspectionPending
-        && !installationId
-        && !updateResult?.restartRequired
-        && checkoutInspection?.ok === true
-        && !!checkoutInspection.fromCommit
-        && !!checkoutInspection.preflight?.targetCommit
-        && checkoutInspection.preflight.branch !== undefined;
+    const canNativeUpdate = canInstallRelease(nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
     const awaitingDecision = product === "orion"
         && updateResult?.status === "decision-required"
         && updateResult.decision != null;
     const preflightWarning = checkoutInspection?.preflight?.checks.some(check => check.status === "warning") === true;
-    const checkoutInspectionMessage = !nativeAvailable||checkoutInspectionPending||!checkoutInspection
-        ? null : !checkoutInspection.ok ? checkoutInspection.message : preflightWarning ? checkoutInspection.message : null;
+    const checkoutInspectionMessage = inspectionMessage(nativeAvailable, checkoutInspectionPending, checkoutInspection, preflightWarning);
+    const panels = releasePanelVisibility(nativeAvailable, installationId, updateResult, awaitingDecision);
 
     const simulateInstallation=()=>{
         previewTimers.current.forEach(clearTimeout);previewTimers.current=[];
@@ -367,6 +433,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         }
         const head=checkoutInspection?.fromCommit, branch=checkoutInspection?.preflight?.branch, targetCommit=checkoutInspection?.preflight?.targetCommit;
         if(!head||branch===undefined||!targetCommit)return;
+        if (session) preflightCache.invalidate(session);
         const id=crypto.randomUUID();setInstallationId(id);
         void runManagedReleaseUpdate(product, state, label, setPending, setUpdateResult, {head,branch,targetCommit},id);
     };
@@ -377,8 +444,13 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
             else setUpdateResult({ok:false,status:"kept",message:"DEV PREVIEW: Local work kept."});
             return;
         }
+        if (session) preflightCache.invalidate(session);
         const id=crypto.randomUUID();setInstallationId(id);
         void runOrionUpdateDecision(action, state, updateResult, setPending, setUpdateResult,id);
+    };
+    const recheckInspection = () => {
+        if (!isPreview && session) preflightCache.invalidate(session, product);
+        setInstallationId(null);setUpdateResult(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);
     };
     const snooze = () => {
         if (pending || (!isPreview && !isCurrentAccountSession(session))) return;
@@ -393,38 +465,9 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
 
     return (
         <div className={`quest-ui-update-card${state.suppression ? " is-suppressed" : ""}`}>
-            <div className="quest-ui-update-card-heading">
-                <div>
-                    <strong>{label}</strong>
-                    <div className="quest-ui-update-card-versions">
-                        <UpdateVersionChips installed={state.installed} target={state.release.tagName} />
-                    </div>
-                </div>
-                <span className={`quest-ui-update-channel${state.release.prerelease ? " is-prerelease" : ""}`}>
-                    {state.release.prerelease ? "Pre-release" : "Stable"}
-                </span>
-            </div>
-
-            {state.release.name && state.release.name !== state.release.tagName && (
-                <span className="quest-ui-update-release-name">{state.release.name}</span>
-            )}
-            {state.suppression === "skipped" && <span className="quest-ui-update-suppressed-copy">Skipped for this version</span>}
-            {state.suppression === "snoozed" && <span className="quest-ui-update-suppressed-copy">Reminder snoozed for 24 hours</span>}
-            {!nativeAvailable && (
-                <span className="quest-ui-update-suppressed-copy">Managed source updates require Vencord desktop. Use View release.</span>
-            )}
-            {checkoutInspectionMessage && (
-                <span className="quest-ui-update-suppressed-copy">{checkoutInspectionMessage}</span>
-            )}
-
-            {nativeAvailable&&(!installationId||updateResult?.status==="decision-required"||updateResult?.status==="kept")&&
-                <PreflightPanel inspection={checkoutInspection} live={isPreview?simulated:inspectionLive} pending={checkoutInspectionPending} disabled={pending!==null||awaitingDecision}
-                    onRecheck={()=>{setUpdateResult(null);setInstallationId(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);}}/>}
-            {installationId&&updateResult?.status!=="decision-required"&&updateResult?.status!=="kept"&&
-                <InstallationPanel live={isPreview?simulated:installationLive} result={updateResult}/>}
-            {installationId&&updateResult&&!updateResult.ok&&!awaitingDecision&&updateResult.status!=="rollback-failed"&&
-                <button className="quest-ui-update-check-button" type="button" disabled={pending!==null} onClick={()=>{setInstallationId(null);setUpdateResult(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);}}>Recheck</button>}
-            <UpdateResultNotice result={updateResult} />
+            {renderReleaseHeading(state, label, nativeAvailable, checkoutInspectionMessage)}
+            {renderReleaseProgress({ panels, checkoutInspection, checkoutInspectionPending, updateResult, pending, awaitingDecision,
+                inspectionLive: isPreview ? simulated : inspectionLive, installationLive: isPreview ? simulated : installationLive, onRecheck: recheckInspection })}
             {product === "orion" && (
                 <OrionUpdateDecisionPanel
                     result={updateResult}
@@ -463,7 +506,92 @@ function conciseProductState(state: PluginUpdateState, healthError: string | nul
     return "Unknown";
 }
 
-function UpdateCenterPanel({ snapshot, dashboardSurface = false }: { snapshot: UpdateSnapshot; dashboardSurface?: boolean; }) {
+function updateBanner(snapshot: UpdateSnapshot, visibleCount: number, hasError: boolean, availabilityCopy: string) {
+    if (snapshot.checking) return { tone: "is-checking", icon: "checking", title: "Checking releases…", detail: "Checking QuestUI and OrionQuest release feeds." } as const;
+    if (visibleCount > 0) return { tone: "has-update", icon: "available", title: `${visibleCount} ${visibleCount === 1 ? "update is" : "updates are"} available`, detail: availabilityCopy } as const;
+    if (hasError) return { tone: "has-error", icon: "error", title: "Update check needs attention", detail: "QuestUI or OrionQuest update checks need attention." } as const;
+    return { tone: "is-current", icon: "current", title: "You are up to date", detail: "OrionQuest and QuestUI are up to date." } as const;
+}
+
+function productStateIcon(state: PluginUpdateState, healthError: string | null) {
+    if (healthError || state.kind === "error") return "error" as const;
+    if (state.kind === "available") return "available" as const;
+    return state.kind === "up-to-date" ? "current" as const : "muted" as const;
+}
+
+function releaseCardKey(product: UpdateProduct, state: AvailableUpdateState, session: AccountSession | null | undefined, preview: UpdatePreview | undefined, previewRevision: number) {
+    return product + ":" + String(session?.generation ?? "no-session") + ":" + state.installed + ":" + state.release.tagName + (IS_DEV && preview ? ":" + preview.scenario + ":" + previewRevision : "");
+}
+
+function renderUpdateProduct(product: UpdateProduct, state: PluginUpdateState, snapshot: UpdateSnapshot, session: AccountSession | null | undefined, preview: UpdatePreview | undefined, previewRevision: number) {
+    const health = healthForProduct(snapshot, product);
+    if (product === "orion" && state.kind === "not-installed") return null;
+
+    const tone = updateProductTone(state, health);
+    const healthError = health.error ?? (state.kind === "error" ? state.message : null);
+    const installedRelease = getInstalledRelease(product);
+    const releaseDateCopy = formatReleaseDate(installedRelease?.publishedAt);
+    const target = state.kind === "available" ? state.release.tagName : null;
+    const stateIconKind = productStateIcon(state, healthError);
+    const previewActive = IS_DEV && !!preview;
+    return (
+        <div className={`quest-ui-update-product-entry is-${tone}`} key={product}>
+            <div className="quest-ui-update-product-row">
+                <div className="quest-ui-update-product-identity">
+                    <div>
+                        <strong>{productLabel(product)}</strong>
+                        <UpdateVersionChips installed={state.installed} target={target} />
+                    </div>
+                    <span
+                        className="quest-ui-update-product-release-date"
+                        title={installedRelease?.publishedAt ?? undefined}
+                    >
+                        {releaseDateCopy}
+                    </span>
+                </div>
+
+                <div className="quest-ui-update-product-row-meta">
+                    <strong>
+                        <span className="quest-ui-update-row-state-mark" aria-hidden="true">
+                            <UpdateStateIcon kind={stateIconKind} />
+                        </span>
+                        {conciseProductState(state, healthError)}
+                    </strong>
+                    {healthError && <span>{healthError}</span>}
+                    {state.kind === "available" && (
+                        <button
+                            type="button"
+                            className="quest-ui-update-release-link"
+                            disabled={previewActive}
+                            onClick={() => { if (!previewActive) safeOpenRelease(product, state.release); }}
+                        >
+                            <span>View release note</span>
+                            <ExternalLinkIcon />
+                        </button>
+                    )}
+                </div>
+
+                <button
+                    type="button"
+                    className="quest-ui-update-github-button"
+                    onClick={() => openUpdateRepository(product)}
+                    aria-label={`Open ${productLabel(product)} on GitHub`}
+                    title={`Open ${productLabel(product)} on GitHub`}
+                >
+                    <GitHubIcon />
+                </button>
+            </div>
+
+            {availableUpdate(state) && (
+                <div className="quest-ui-update-product-expanded">
+                    <UpdateReleaseCard key={releaseCardKey(product, state, session, preview, previewRevision)} product={product} state={state} checkedAt={snapshot.checkedAt} preview={IS_DEV ? preview : undefined} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+function UpdateCenterPanel({ snapshot, dashboardSurface = false, homeSurface = false }: { snapshot: UpdateSnapshot; dashboardSurface?: boolean; homeSurface?: boolean; }) {
     const reducedMotion = useEffectiveReducedMotion();
     const { session } = useAccountAppearance();
     const preview = IS_DEV ? parseUpdatePreview(document.documentElement.dataset.questuiUpdatePreview) ?? undefined : undefined;
@@ -495,30 +623,10 @@ function UpdateCenterPanel({ snapshot, dashboardSurface = false }: { snapshot: U
     );
     const availabilityCopy = combinedAvailabilityCopy(snapshot);
     const lastCheckAt = latestSuccessfulCheck(snapshot);
-    const bannerTone = snapshot.checking
-        ? "is-checking"
-        : visibleCount > 0
-            ? "has-update"
-            : hasError
-                ? "has-error"
-                : "is-current";
-    const bannerIconKind = snapshot.checking
-        ? "checking"
-        : visibleCount > 0
-            ? "available"
-            : hasError
-                ? "error"
-                : "current";
-    const bannerDetail = snapshot.checking
-        ? "Checking QuestUI and OrionQuest release feeds."
-        : visibleCount > 0
-            ? availabilityCopy
-            : hasError
-                ? "QuestUI or OrionQuest update checks need attention."
-                : "OrionQuest and QuestUI are up to date.";
+    const banner = updateBanner(snapshot, visibleCount, hasError, availabilityCopy);
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-update-panel", "quest-ui-update-panel-v16", "quest-ui-update-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Plugin updates">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-update-panel", "quest-ui-update-panel-v16", "quest-ui-update-surface", dashboardSurface && "quest-ui-ultra-secondary")} role="group" aria-label="Plugin updates">
             <header className="quest-ui-update-panel-heading">
                 <div className="quest-ui-update-panel-title">
                     <span className="quest-ui-update-panel-title-icon"><UpdateCenterIcon /></span>
@@ -545,98 +653,18 @@ function UpdateCenterPanel({ snapshot, dashboardSurface = false }: { snapshot: U
                 </div>
             </header>
 
-            <div className={`quest-ui-update-banner ${bannerTone}`}>
+            <div className={`quest-ui-update-banner ${banner.tone}`}>
                 <span className="quest-ui-update-banner-mark" aria-hidden="true">
-                    <UpdateStateIcon kind={bannerIconKind} />
+                    <UpdateStateIcon kind={banner.icon} />
                 </span>
                 <div>
-                    <strong>
-                        {snapshot.checking
-                            ? "Checking releases…"
-                            : visibleCount > 0
-                                ? `${visibleCount} ${visibleCount === 1 ? "update is" : "updates are"} available`
-                                : hasError
-                                    ? "Update check needs attention"
-                                    : "You are up to date"}
-                    </strong>
-                    <span>{bannerDetail}</span>
+                    <strong>{banner.title}</strong>
+                    <span>{banner.detail}</span>
                 </div>
             </div>
 
             <div className="quest-ui-update-product-list">
-                {states.map(([product, state]) => {
-                    const health = healthForProduct(snapshot, product);
-                    if (product === "orion" && state.kind === "not-installed") return null;
-
-                    const tone = updateProductTone(state, health);
-                    const healthError = health.error ?? (state.kind === "error" ? state.message : null);
-                    const installedRelease = getInstalledRelease(product);
-                    const releaseDateCopy = formatReleaseDate(installedRelease?.publishedAt);
-                    const target = state.kind === "available" ? state.release.tagName : null;
-                    const stateIconKind = healthError || state.kind === "error"
-                        ? "error"
-                        : state.kind === "available"
-                            ? "available"
-                            : state.kind === "up-to-date"
-                                ? "current"
-                                : "muted";
-
-                    return (
-                        <div className={`quest-ui-update-product-entry is-${tone}`} key={product}>
-                            <div className="quest-ui-update-product-row">
-                                <div className="quest-ui-update-product-identity">
-                                    <div>
-                                        <strong>{productLabel(product)}</strong>
-                                        <UpdateVersionChips installed={state.installed} target={target} />
-                                    </div>
-                                    <span
-                                        className="quest-ui-update-product-release-date"
-                                        title={installedRelease?.publishedAt ?? undefined}
-                                    >
-                                        {releaseDateCopy}
-                                    </span>
-                                </div>
-
-                                <div className="quest-ui-update-product-row-meta">
-                                    <strong>
-                                        <span className="quest-ui-update-row-state-mark" aria-hidden="true">
-                                            <UpdateStateIcon kind={stateIconKind} />
-                                        </span>
-                                        {conciseProductState(state, healthError)}
-                                    </strong>
-                                    {healthError && <span>{healthError}</span>}
-                                    {state.kind === "available" && (
-                                        <button
-                                            type="button"
-                                            className="quest-ui-update-release-link"
-                                            disabled={IS_DEV && !!preview}
-                                            onClick={() => { if (!(IS_DEV && preview)) safeOpenRelease(product, state.release); }}
-                                        >
-                                            <span>View release note</span>
-                                            <ExternalLinkIcon />
-                                        </button>
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="quest-ui-update-github-button"
-                                    onClick={() => openUpdateRepository(product)}
-                                    aria-label={`Open ${productLabel(product)} on GitHub`}
-                                    title={`Open ${productLabel(product)} on GitHub`}
-                                >
-                                    <GitHubIcon />
-                                </button>
-                            </div>
-
-                            {availableUpdate(state) && (
-                                <div className="quest-ui-update-product-expanded">
-                                    <UpdateReleaseCard key={product+":"+String(session?.generation??"no-session")+":"+state.installed+":"+state.release.tagName+(IS_DEV && preview ? ":"+preview.scenario+":"+previewRevision : "")} product={product} state={state} checkedAt={snapshot.checkedAt} preview={IS_DEV ? preview : undefined} />
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
+                {states.map(([product, state]) => renderUpdateProduct(product, state, snapshot, session, preview, previewRevision))}
             </div>
 
             {!snapshot.automaticChecksEnabled && (
@@ -697,7 +725,7 @@ export function UpdateCenterIndicator({ homeReveal = false }: { homeReveal?: boo
             shouldShow={open}
             onRequestClose={() => setOpen(false)}
             targetElementRef={buttonRef}
-            renderPopout={() => <UpdateCenterPanel snapshot={snapshot} dashboardSurface={!homeReveal} />}
+            renderPopout={() => <UpdateCenterPanel snapshot={snapshot} dashboardSurface={!homeReveal} homeSurface={homeReveal} />}
         >
             {(_, { isShown }) => (
                 <button

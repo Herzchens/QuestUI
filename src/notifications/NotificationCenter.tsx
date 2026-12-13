@@ -9,11 +9,15 @@ import { resolveQuestArtwork, type QuestTheme } from "../quests/presentation";
 import { findQuestByIdentity, safeQuestArtworkUrl, taskTypeForKey } from "../quests/presentationLogic";
 import { useQuestOrbMultiplierState } from "../orbs/multiplier";
 import { formatQuestRewardLabel } from "../orbs/rewards";
-import { useDashboardThemeClassName, useDashboardThemeId } from "../themes/runtime";
+import { useSurfaceThemeClassName, useSurfaceThemeId } from "../themes/runtime";
 import { terminalArtworkGrid, useTerminalArtwork } from "../themes/terminal/useArtwork";
 import { UpdateCenterIcon } from "../updates/status";
 import {
     notificationCenterItems,
+    notificationCenterMode,
+    NOTIFICATION_CENTER_TYPES,
+    type NotificationCenterAccountState,
+    type NotificationCenterMode,
     notificationQuestMeta,
     unreadNotificationCenterCount,
     type NotificationCenterItem
@@ -25,7 +29,8 @@ import {
     markNotificationCenterAllRead,
     markNotificationCenterAllUnread,
     preloadNotificationCenterState,
-    subscribeNotificationCenterState
+    subscribeNotificationCenterState,
+    saveNotificationCenterMode
 } from "./centerRuntime";
 
 const CENTER_QUERY_LIMIT = 300;
@@ -49,6 +54,7 @@ export interface NotificationCenterFeed {
     accountId: string | null;
     currentUser: any | null;
     ready: boolean;
+    accountState?: NotificationCenterAccountState | null;
     items: NotificationCenterItem[];
     unreadCount: number;
     quests: NormalizedQuest[];
@@ -114,6 +120,7 @@ export function useNotificationCenterFeed(): NotificationCenterFeed {
         accountId,
         currentUser: user,
         ready: accountState != null,
+        accountState,
         items,
         unreadCount: unreadNotificationCenterCount(items),
         quests
@@ -219,7 +226,37 @@ function NotificationFallbackIcon({ item }: { item: NotificationCenterItem; }) {
     return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m8.5 12 2.2 2.2 4.8-4.8" /></svg>;
 }
 
-function NotificationQuestArtwork({ item, quest }: {
+// A keyed child owns exactly one image request. Never paint a fallback glyph
+// underneath a loaded image, including transparent and Terminal pixel artwork.
+function NotificationArtworkImage({ displayUrl, pixel, item }: {
+    displayUrl: string | null | undefined;
+    pixel: boolean;
+    item: NotificationCenterItem;
+}) {
+    const [status, setStatus] = useState<"loading" | "loaded" | "failed">("loading");
+    return <>
+        {status !== "loaded" && (
+            <span className="quest-ui-notification-center-row-artwork-fallback">
+                <NotificationFallbackIcon item={item} />
+            </span>
+        )}
+        {displayUrl && status !== "failed" && (
+            <img
+                data-terminal-pixel={pixel ? "true" : undefined}
+                src={displayUrl}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                style={status === "loaded" ? undefined : { visibility: "hidden" }}
+                onLoad={() => setStatus("loaded")}
+                onError={() => setStatus("failed")}
+            />
+        )}
+    </>;
+}
+
+function NotificationQuestArtwork({ item, quest, homeSurface }: {
+    homeSurface: boolean;
     item: NotificationCenterItem;
     quest: NormalizedQuest | null;
 }) {
@@ -227,7 +264,7 @@ function NotificationQuestArtwork({ item, quest }: {
     const savedArtwork = safeQuestArtworkUrl(theme === "light" ? item.event.quest?.artworkLight : item.event.quest?.artworkDark)
         ?? safeQuestArtworkUrl(theme === "light" ? item.event.quest?.artworkDark : item.event.quest?.artworkLight);
     const imageUrl = resolveQuestArtwork(quest, theme) ?? savedArtwork;
-    const dashboardThemeId = useDashboardThemeId();
+    const dashboardThemeId = useSurfaceThemeId(homeSurface);
     const pixel = useTerminalArtwork(dashboardThemeId === "terminal", imageUrl, "notification");
     const pixelUrl = pixel?.png;
     const displayUrl = pixelUrl ?? imageUrl;
@@ -236,20 +273,7 @@ function NotificationQuestArtwork({ item, quest }: {
 
     return (
         <span className="quest-ui-notification-center-row-artwork" aria-hidden="true" style={terminalArtworkGrid(pixel, "notification")}>
-            <span className="quest-ui-notification-center-row-artwork-fallback">
-                <NotificationFallbackIcon item={item} />
-            </span>
-            {displayUrl && (
-                <img
-                    key={displayUrl}
-                    data-terminal-pixel={pixelUrl ? "true" : undefined}
-                    src={displayUrl}
-                    alt=""
-                    loading="lazy"
-                    draggable={false}
-                    onError={event => { event.currentTarget.style.display = "none"; }}
-                />
-            )}
+            <NotificationArtworkImage key={displayUrl ?? ""} displayUrl={displayUrl} pixel={!!pixelUrl} item={item} />
             {(quest || savedTask) && (
                 <span className={`quest-ui-notification-center-task-badge is-${taskType}`}>
                     <TaskTypeGlyph type={taskType} />
@@ -286,13 +310,16 @@ function ActionButton({ children, icon, disabled, danger, onClick }: {
     );
 }
 
-export function NotificationCenterPanel({ feed, dashboardSurface = false }: { feed: NotificationCenterFeed; dashboardSurface?: boolean; }) {
+export function NotificationCenterPanel({ feed, dashboardSurface = false, homeSurface = false }: { feed: NotificationCenterFeed; dashboardSurface?: boolean; homeSurface?: boolean; }) {
     const { receivesBoost } = useQuestOrbMultiplierState();
     const [now, setNow] = useState(Date.now());
     const [busy, setBusy] = useState(false);
+    const [settingsOwner, setSettingsOwner] = useState<AccountSession | null>(null);
     const mounted = useRef(true);
     const session = captureAccountSession();
     const accountId = feed.accountId;
+    const settingsOpen = session != null && settingsOwner === session;
+    const preferencesReady = feed.ready && !!accountId && session?.accountId === accountId && isCurrentAccountSession(session);
     const user = feed.currentUser;
     const displayName = String(user?.globalName ?? user?.displayName ?? user?.username ?? "Current account");
     const username = typeof user?.username === "string" ? user.username : null;
@@ -321,14 +348,25 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
     };
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-notification-center-panel", dashboardSurface && "quest-ui-ultra-secondary")} role="dialog" aria-label="Notification Center">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-notification-center-panel", dashboardSurface && "quest-ui-ultra-secondary")} role="dialog" aria-label="Notification Center">
             <div className="quest-ui-notification-center-header">
                 <div>
                     <strong>Notification Center</strong>
                 </div>
-                <span className={`quest-ui-notification-center-unread${feed.unreadCount > 0 ? " has-unread" : ""}`}>
-                    {feed.unreadCount} unread
-                </span>
+                <div className="quest-ui-notification-center-header-controls">
+                    <span className={`quest-ui-notification-center-unread${feed.unreadCount > 0 ? " has-unread" : ""}`}>
+                        {feed.unreadCount} unread
+                    </span>
+                    <button type="button" className="quest-ui-notification-center-action quest-ui-notification-center-settings-toggle"
+                        aria-label="Notification settings" title="Notification settings" aria-expanded={settingsOpen}
+                        disabled={!preferencesReady || busy}
+                        onClick={() => setSettingsOwner(settingsOpen ? null : session)}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M10 2h4l.7 3 2.1 1.2 3-.9 2 3.5-2.3 2.1v2.2l2.3 2.1-2 3.5-3-.9-2.1 1.2-.7 3h-4l-.7-3-2.1-1.2-3 .9-2-3.5 2.3-2.1v-2.2L2.2 8.8l2-3.5 3 .9L9.3 5Z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <div className="quest-ui-notification-center-account">
@@ -342,6 +380,29 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
                 <span className="quest-ui-notification-center-current-chip">Current account</span>
             </div>
 
+            {settingsOpen ? <div className="quest-ui-notification-center-preferences" role="group" aria-label="Notification preferences">
+                <div className="quest-ui-notification-center-preferences-heading">
+                    <strong>Notification preferences</strong>
+                    <span>Notify: unread alert · Silent: no unread alert · Disabled: omit from Center. Applies to new events only.</span>
+                </div>
+                <div className="quest-ui-notification-center-list quest-ui-notification-center-preferences-list">
+                    {NOTIFICATION_CENTER_TYPES.map(({ id, label }) => {
+                        const selected = notificationCenterMode(feed.accountState, id);
+                        return <div className="quest-ui-notification-center-preference-row" key={id}>
+                            <span>{label}</span>
+                            <div className="quest-ui-notification-center-preference-options" role="group" aria-label={label}>
+                                {(["notify", "silent", "disabled"] as const).map((mode: NotificationCenterMode) =>
+                                    <button key={mode} type="button" className="quest-ui-notification-center-action quest-ui-notification-center-preference-option"
+                                        aria-pressed={selected === mode} disabled={!preferencesReady || busy || selected === mode}
+                                        onClick={() => void runAction(() => saveNotificationCenterMode(accountId!, id, mode), "Notification preference saved.")}>
+                                        {mode === "notify" ? "Notify" : mode === "silent" ? "Silent" : "Disabled"}
+                                    </button>
+                                )}
+                            </div>
+                        </div>;
+                    })}
+                </div>
+            </div> : <>
             <div className="quest-ui-notification-center-actions">
                 <ActionButton
                     icon={<CheckIcon />}
@@ -355,7 +416,7 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
                 </ActionButton>
                 <ActionButton
                     icon={<UnreadIcon />}
-                    disabled={!accountId || busy || feed.items.length === 0 || feed.unreadCount === feed.items.length}
+                    disabled={!accountId || busy || feed.items.length === 0 || feed.unreadCount === feed.items.filter(item => !item.silent).length}
                     onClick={() => void runAction(
                         () => markNotificationCenterAllUnread(accountId!),
                         "Notifications marked as unread."
@@ -394,7 +455,7 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
                         className={`quest-ui-notification-center-row is-${item.tone}${item.read ? " is-read" : " is-unread"}`}
                         role="listitem"
                     >
-                        <NotificationQuestArtwork item={item} quest={quest} />
+                        <NotificationQuestArtwork item={item} quest={quest} homeSurface={homeSurface} />
                         <div className="quest-ui-notification-center-row-main">
                             <div className="quest-ui-notification-center-row-heading">
                                 <strong>{item.title}</strong>
@@ -411,6 +472,7 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
                     );
                 })}
             </div>
+            </>}
         </div>
     );
 }

@@ -20,6 +20,7 @@ import { PreviewFeatureBadge } from "./PreviewFeatureBadge";
 import { HomeClaimedHistory } from "./HomeClaimedHistory";
 import { HomeBatchControls, type NativeHomeScope } from "./BatchControls";
 import "./home.css";
+import { useSurfaceThemeClassName } from "../themes/runtime";
 import { renderHomeSettings } from "./SettingsEditor";
 import { questHomeProgress, sameHomePreferences, chooseHomePreset, editHomePreference, type HomePreferences, HOME_STATUS_FILTERS, homeStatusLabel, homeStatusCounts, type HomeStatusCounts, type HomeStatusFilter, homeStatusMatches, homeCatalogueSelection, type HomeCatalogueFilters, DEFAULT_HOME_CATALOGUE_FILTERS, DEFAULT_HOME_DISPLAY_FILTERS } from "./logic";
 
@@ -163,6 +164,69 @@ function nativeLayoutOnly(native: NativeLayoutProps): NativeLayoutProps {
     if (!Array.isArray(children) || !React.isValidElement(children[0]) || (children[0] as ReactElement).key !== "questui-home-slot") return native;
     return { ...native, children: children.slice(1) };
 }
+function resolveHomeCounts(quests: ReturnType<typeof useQuestSnapshot>, ignore: ReturnType<typeof useIgnoredQuests>, session: AccountSession, claimed: number | undefined) {
+    if (!ignore.ready || ignore.session !== session || !isCurrentAccountSession(session)) return undefined;
+    return { ...homeStatusCounts(quests, ignore.ids), claimed };
+}
+
+function resolveHomeFilter(scope: NativeHomeScope | undefined, nativeHeader: NativeHeader | null, statusFilter: HomeStatusFilter): HomeStatusFilter {
+    if (scope?.claimedTabId != null && nativeHeader?.selectedTab === scope.claimedTabId) return "claimed";
+    return statusFilter === "claimed" ? "all" : statusFilter;
+}
+
+function renderFallbackNavigation(enabled: boolean, extendedHeader: ReactNode, filter: HomeStatusFilter, counts: Partial<HomeStatusCounts> | undefined, selectFilter: (next: HomeStatusFilter) => void, session: AccountSession, scope: NativeHomeScope | undefined, nativeHeader: NativeHeader | null) {
+    if (!enabled || extendedHeader) return null;
+    return <HomeStatusNavigation filter={filter} counts={counts} onFilter={next => {
+        if (!isCurrentAccountSession(session)) return;
+        selectFilter(next);
+        if (!scope || !nativeHeader?.onSelectTab) return;
+        const id = next === "claimed" ? scope.claimedTabId : scope.allTabId;
+        if (id != null && id !== nativeHeader.selectedTab) nativeHeader.onSelectTab(id);
+    }} />;
+}
+
+function resolveHomeBody(native: NativeLayoutProps, enabled: boolean, scope: NativeHomeScope | undefined, filter: HomeStatusFilter) {
+    // Unknown routes, including Preview Tool, must retain their native body.
+    if (enabled && scope?.allTab && filter !== "claimed" && Array.isArray(native.children)) {
+        return { categoryResults: true, nativeCategoryFallback: native.children.slice(1), children: native.children.slice(0, 1) };
+    }
+    return { categoryResults: false, nativeCategoryFallback: null, children: native.children };
+}
+
+function renderHomeBanner(native: NativeLayoutProps, visible: HomePreferences) {
+    if (!visible.enabled || visible.hero === "native") return native.banner;
+    if (visible.hero !== "theme") return null;
+    const heroArtwork = resolveHomeHeroArtwork();
+    return (
+        <section className="quest-ui-home-slot quest-ui-home-hero">
+            <div className="quest-ui-home-hero-copy"><strong>Discover Quests</strong><span>Complete quests, earn Orbs, and claim exclusive rewards.</span></div>
+            {heroArtwork && <img className="quest-ui-home-hero-artwork" src={heroArtwork} alt="" width={1800} height={600} decoding="async" draggable={false} />}
+        </section>
+    );
+}
+
+function homeNativeLayoutProps(native: NativeLayoutProps, visible: HomePreferences, header: ReactNode, tools: ReactNode, children: ReactNode, banner: ReactNode) {
+    return {
+        ...native,
+        children,
+        header: addHomeHeaderToggle(header, tools, !visible.enabled || visible.orbBalance !== false),
+        banner,
+        backdrop: !visible.enabled || visible.hero === "native" ? native.backdrop : null
+    };
+}
+
+function homeHostAttributes(visible: HomePreferences, filter: HomeStatusFilter) {
+    return {
+        "data-questui-home-status": visible.enabled ? filter : "all",
+        "data-questui-home-density": visible.enabled && filter !== "claimed" ? visible.density ?? "compact" : "comfortable",
+        "data-questui-home-card-tint": visible.cardTint !== false,
+        "data-questui-home-task-badge": visible.taskBadge !== false,
+        "data-questui-home-orion-badge": visible.orionBadge !== false,
+        "data-questui-home-hide-nitro": visible.hideNitroUpsell === true,
+        "data-questui-home-less-clutter": visible.lessClutter === true
+    };
+}
+
 function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<NativeLayoutProps>; native: NativeLayoutProps; value: HomePreferences; session: AccountSession; }) {
     const [edit, setEdit] = useState<HomeDraft | null>(null);
     const [drawer, setDrawer] = useState<HTMLDivElement | null>(null);
@@ -172,11 +236,10 @@ function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<
     const headerQuests = useQuestSnapshot("shortcut");
     const headerIgnore = useIgnoredQuests();
     const [claimedHistoryCount, setClaimedHistoryCount] = React.useState<number | undefined>(undefined);
-    const counts = headerIgnore.ready && headerIgnore.session === session && isCurrentAccountSession(session)
-        ? { ...homeStatusCounts(headerQuests, headerIgnore.ids), claimed: claimedHistoryCount }
-        : undefined;
+    const counts = resolveHomeCounts(headerQuests, headerIgnore, session, claimedHistoryCount);
     const visible = edit?.draft ?? value;
     const enabled = visible.enabled;
+    const hostClassName = useSurfaceThemeClassName(true, "quest-ui-home-host", enabled && "quest-ui-home-enhanced");
     useHomeNativePresentation(host, enabled, session, value.enabled ? setCardMounts : undefined);
     const trigger = <HomeSettingsTrigger session={session} editing={!!edit} homeReveal={enabled && !edit} onToggle={() => {
         if (isCurrentAccountSession(session)) setEdit(current => current ? null : { base: value, draft: value });
@@ -185,37 +248,19 @@ function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<
     const tools = <>{enabled && <PreviewFeatureBadge />}<HomeHeaderTools trigger={trigger} enabled={enabled} editing={!!edit} /></>;
     const scope = nativeScope(native);
     const nativeHeader = React.isValidElement<NativeHeader>(native.header) ? native.header.props : null;
-    const filter = scope?.claimedTabId != null && nativeHeader?.selectedTab === scope.claimedTabId ? "claimed" : statusFilter === "claimed" ? "all" : statusFilter;
+    const filter = resolveHomeFilter(scope, nativeHeader, statusFilter);
     const selectFilter = (next: HomeStatusFilter) => {
         if (isCurrentAccountSession(session)) setStatusFilter(next);
     };
     const extendedHeader = enabled ? extendHomeTabs(native.header, scope, filter, selectFilter, counts) : null;
-    const fallbackNavigation = enabled && !extendedHeader ? <HomeStatusNavigation filter={filter} counts={counts} onFilter={next => {
-        if (!isCurrentAccountSession(session)) return;
-        selectFilter(next);
-        if (scope && nativeHeader?.onSelectTab) {
-            const id = next === "claimed" ? scope.claimedTabId : scope.allTabId;
-            if (id != null && id !== nativeHeader.selectedTab) nativeHeader.onSelectTab(id);
-        }
-    }} /> : null;
-    // Keep Discord's real tab routing (including Claimed), but use a single
-    // catalogue layout for the recognized All/Claimed routes and custom tabs.
-    // Unknown routes, including Preview Tool, must retain their native body.
-    const categoryResults = !!(enabled && scope?.allTab && filter !== "claimed" && Array.isArray(native.children));
-    const nativeCategoryFallback = categoryResults && Array.isArray(native.children) ? native.children.slice(1) : null;
-    const children = categoryResults && Array.isArray(native.children) ? native.children.slice(0, 1) : native.children;
-    const heroArtwork = enabled && visible.hero === "theme" ? resolveHomeHeroArtwork() : undefined;
-    const banner = !enabled || visible.hero === "native" ? native.banner : visible.hero === "theme" ? (
-        <section className="quest-ui-home-slot quest-ui-home-hero">
-            <div className="quest-ui-home-hero-copy"><strong>Discover Quests</strong><span>Complete quests, earn Orbs, and claim exclusive rewards.</span></div>
-            {heroArtwork && <img className="quest-ui-home-hero-artwork" src={heroArtwork} alt="" width={1800} height={600} decoding="async" draggable={false} />}
-        </section>
-    ) : null;
+    const fallbackNavigation = renderFallbackNavigation(enabled, extendedHeader, filter, counts, selectFilter, session, scope, nativeHeader);
+    const { categoryResults, nativeCategoryFallback, children } = resolveHomeBody(native, enabled, scope, filter);
+    const banner = renderHomeBanner(native, visible);
     const header = enabled ? splitHomeHeader(extendedHeader ?? native.header) : { header: native.header, search: null };
     const Ctx = layoutContext();
     return <Ctx.Provider value={{ edit, setEdit, drawer, search: header.search, statusFilter: filter, cardMounts, fallbackNavigation, categoryResults, nativeCategoryFallback }}>
-        <div ref={setHost} onClickCapture={enabled && value.enabled ? event => blockIgnoredHomeAccept(event, session) : undefined} className={enabled ? "quest-ui-home-host quest-ui-home-enhanced" : "quest-ui-home-host"} data-questui-home-status={enabled ? filter : "all"} data-questui-home-density={enabled && filter !== "claimed" ? visible.density ?? "compact" : "comfortable"} data-questui-home-card-tint={visible.cardTint !== false} data-questui-home-task-badge={visible.taskBadge !== false} data-questui-home-orion-badge={visible.orionBadge !== false} data-questui-home-hide-nitro={visible.hideNitroUpsell === true} data-questui-home-less-clutter={visible.lessClutter === true}>
-            <div className="quest-ui-home-native-layout"><Layout {...native} children={children} header={addHomeHeaderToggle(header.header, tools, !enabled || visible.orbBalance !== false)} banner={banner} backdrop={!enabled || visible.hero === "native" ? native.backdrop : null} /></div>
+        <div ref={setHost} onClickCapture={enabled && value.enabled ? event => blockIgnoredHomeAccept(event, session) : undefined} className={hostClassName} {...homeHostAttributes(visible, filter)}>
+            <div className="quest-ui-home-native-layout"><Layout {...homeNativeLayoutProps(native, visible, header.header, tools, children, banner)} /></div>
             <div ref={setDrawer} className={edit ? "quest-ui-home-drawer-host quest-ui-home-drawer-open" : "quest-ui-home-drawer-host"} />
             {enabled && value.enabled && scope && <ErrorBoundary noop><HomeClaimedHistory session={session} onCount={setClaimedHistoryCount} /></ErrorBoundary>}
         </div>
@@ -234,18 +279,33 @@ export function renderQuestHomeLayout(Layout: ComponentType<NativeLayoutProps>, 
     return <ErrorBoundary fallback={NativeLayoutFallback} wrappedProps={{ Layout, native }}><QuestHomeLayout Layout={Layout} native={native} /></ErrorBoundary>;
 }
 
-function HomeContent({ session, value, scope }: { session: AccountSession; value: HomePreferences; scope?: NativeHomeScope; }) {
-    const quests = useQuestSnapshot();
-    const ignore = useIgnoredQuests();
-    const context = React.useContext(layoutContext());
-    const [localEdit, setLocalEdit] = useState<HomeDraft | null>(null);
-    const dockContrast = useHomeContrast();
-    const [catalogueFilters, setCatalogueFilters] = React.useState<HomeCatalogueFilters>(DEFAULT_HOME_CATALOGUE_FILTERS);
-    const edit = context ? context.edit : localEdit;
-    const setEdit = context ? context.setEdit : setLocalEdit;
-    const visible = edit?.draft ?? value;
-    const ready = ignore.ready && ignore.session === session;
-    const result = ready ? questHomeProgress(quests, ignore.ids) : null;
+function renderHomeOverall(visible: HomePreferences, result: ReturnType<typeof questHomeProgress> | null) {
+    return visible.overall && <div className="quest-ui-home-overall" aria-label={result?.percent == null ? "Overall progress unavailable" : "Overall progress " + result.percent + "%"}>
+        <svg width="38" height="38" viewBox="0 0 56 56" aria-hidden="true">
+            <circle className="quest-ui-home-ring-track" cx="28" cy="28" r="22" fill="none" strokeWidth="5" />
+            {result?.percent != null && result.percent > 0 && <circle className={result.percent === 100 ? "quest-ui-home-ring-complete" : "quest-ui-home-ring-fill"} cx="28" cy="28" r="22" fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={String(2 * Math.PI * 22 * result.percent / 100) + " " + String(2 * Math.PI * 22)} transform="rotate(-90 28 28)" />}
+            <text x="28" y="32" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">{result?.percent == null ? "--" : result.percent + "%"}</text>
+        </svg>
+        <div className="quest-ui-home-overall-copy">
+            <strong>{result ? result.completed + " / " + result.total + " completed" : "Overall progress unavailable"}</strong>
+            <span>{result ? "(" + result.ignored + " ignored)" : "Waiting for Quest data"}</span>
+        </div>
+    </div>;
+}
+
+function resolveHomeCatalogue(quests: ReturnType<typeof useQuestSnapshot>, ignore: ReturnType<typeof useIgnoredQuests>, ready: boolean, statusFilter: HomeStatusFilter, catalogueFilters: HomeCatalogueFilters) {
+    const statusQuests = ready ? quests.filter(quest => homeStatusMatches(quest, statusFilter, ignore.ids)) : [];
+    const display = catalogueFilters.display ?? DEFAULT_HOME_DISPLAY_FILTERS;
+    const rewardSelection = effectiveRewardSelection(display, ignore.autoIgnorePolicy ?? null);
+    const effectiveFilters: HomeCatalogueFilters = { ...catalogueFilters, display: { ...display,
+        dashboardRewardPreset: normalizeDashboardRewardPreset(rewardSelection.dashboardRewardPreset),
+        dashboardRewardCustomKinds: serializeDashboardRewardKinds(parseDashboardRewardKinds(rewardSelection.dashboardRewardCustomKinds))
+    } };
+    const filteredQuests = homeCatalogueSelection(statusQuests, effectiveFilters, ignore.ids);
+    return { statusQuests, filteredQuests };
+}
+
+function homeDraftActions(edit: HomeDraft | null, setEdit: HomeLayoutContext["setEdit"], session: AccountSession) {
     const owns = () => isCurrentAccountSession(session);
     const update = (patch: Partial<Omit<HomePreferences, "preset">>) => {
         if (owns()) setEdit(current => current && ({ ...current, draft: editHomePreference(current.draft, patch) }));
@@ -259,53 +319,65 @@ function HomeContent({ session, value, scope }: { session: AccountSession; value
         }
         catch (error) { showToast({ text: error instanceof Error ? error.message : "Could not save Quest Home settings.", variant: "critical" }); }
     };
-    const overall = visible.overall && <div className="quest-ui-home-overall" aria-label={result?.percent == null ? "Overall progress unavailable" : "Overall progress " + result.percent + "%"}>
-        <svg width="38" height="38" viewBox="0 0 56 56" aria-hidden="true">
-            <circle className="quest-ui-home-ring-track" cx="28" cy="28" r="22" fill="none" strokeWidth="5" />
-            {result?.percent != null && result.percent > 0 && <circle className={result.percent === 100 ? "quest-ui-home-ring-complete" : "quest-ui-home-ring-fill"} cx="28" cy="28" r="22" fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={String(2 * Math.PI * 22 * result.percent / 100) + " " + String(2 * Math.PI * 22)} transform="rotate(-90 28 28)" />}
-            <text x="28" y="32" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">{result?.percent == null ? "--" : result.percent + "%"}</text>
-        </svg>
-        <div className="quest-ui-home-overall-copy">
-            <strong>{result ? result.completed + " / " + result.total + " completed" : "Overall progress unavailable"}</strong>
-            <span>{result ? "(" + result.ignored + " ignored)" : "Waiting for Quest data"}</span>
-        </div>
-    </div>;
+    const renderEditor = () => {
+        const editor = edit && renderHomeSettings({
+            draft: edit.draft,
+            dirty,
+            update,
+            onPreset: preset => {
+                if (owns()) setEdit(current => current && ({ ...current, draft: chooseHomePreset(current.draft, preset) }));
+            },
+            onCancel: () => setEdit(null),
+            onApply: apply
+        });
+        return editor;
+    };
+    return { owns, dirty, renderEditor };
+}
+
+function renderHomeEditor(edit: HomeDraft | null, context: HomeLayoutContext | null, editor: ReactNode) {
+    if (!edit || !editor) return null;
+    if (!context) return editor;
+    return context.drawer && ReactDOM.createPortal(editor, context.drawer);
+}
+
+function HomeContent({ session, value, scope }: { session: AccountSession; value: HomePreferences; scope?: NativeHomeScope; }) {
+    const quests = useQuestSnapshot();
+    const ignore = useIgnoredQuests();
+    const context = React.useContext(layoutContext());
+    const [localEdit, setLocalEdit] = useState<HomeDraft | null>(null);
+    const dockContrast = useHomeContrast();
+    const [catalogueFilters, setCatalogueFilters] = React.useState<HomeCatalogueFilters>(DEFAULT_HOME_CATALOGUE_FILTERS);
+    const edit = context ? context.edit : localEdit;
+    const setEdit = context ? context.setEdit : setLocalEdit;
+    const visible = edit?.draft ?? value;
+    const ready = ignore.ready && ignore.session === session;
+    const result = ready ? questHomeProgress(quests, ignore.ids) : null;
+    const { owns, dirty, renderEditor } = homeDraftActions(edit, setEdit, session);
+    const overall = renderHomeOverall(visible, result);
     const statusFilter = context?.statusFilter ?? "all";
-    const statusQuests = ready ? quests.filter(quest => homeStatusMatches(quest, statusFilter, ignore.ids)) : [];
-    const display = catalogueFilters.display ?? DEFAULT_HOME_DISPLAY_FILTERS;
-    const rewardSelection = effectiveRewardSelection(display, ignore.autoIgnorePolicy ?? null);
-    const effectiveFilters: HomeCatalogueFilters = { ...catalogueFilters, display: { ...display,
-        dashboardRewardPreset: normalizeDashboardRewardPreset(rewardSelection.dashboardRewardPreset),
-        dashboardRewardCustomKinds: serializeDashboardRewardKinds(parseDashboardRewardKinds(rewardSelection.dashboardRewardCustomKinds))
-    } };
-    const filteredQuests = homeCatalogueSelection(statusQuests, effectiveFilters, ignore.ids);
+    const { statusQuests, filteredQuests } = resolveHomeCatalogue(quests, ignore, ready, statusFilter, catalogueFilters);
     const actions = visible.batch && <ErrorBoundary noop><HomeBatchControls scope={scope} quests={filteredQuests} unavailable={!ready || dirty} /></ErrorBoundary>;
-    const editor = edit && renderHomeSettings({
-        draft: edit.draft,
-        dirty,
-        update,
-        onPreset: preset => {
-            if (owns()) setEdit(current => current && ({ ...current, draft: chooseHomePreset(current.draft, preset) }));
-        },
-        onCancel: () => setEdit(null),
-        onApply: apply
-    });
+    const editor = renderEditor();
+    const showCatalogue = visible.enabled && context?.categoryResults;
+    const showCardActions = showCatalogue && value.enabled && ready;
+    const showControlBand = visible.orion || visible.overall || visible.batch;
     return <>
     <section className="quest-ui-home-slot" aria-label="QuestUI Quest Home">
         {visible.enabled && <>
             {context?.fallbackNavigation}
             <div className="quest-ui-home-dock-row">
-                {(visible.orion || visible.overall || visible.batch) && <div className="quest-ui-home-panel quest-ui-home-control-band" ref={dockContrast}>
+                {showControlBand && <div className="quest-ui-home-panel quest-ui-home-control-band" ref={dockContrast}>
                     <HomeProductControls orion={visible.orion} preview={!value.enabled || !value.orion} overall={overall} actions={actions} />
                 </div>}
             </div>
             {context?.search && <div className="quest-ui-home-native-search">{context.search}</div>}
             {!context && <button type="button" aria-label="Quest Home Settings" onClick={() => { if (owns()) setEdit({ base: value, draft: value }); }}>Settings</button>}
         </>}
-        {editor && (context ? context.drawer && ReactDOM.createPortal(editor, context.drawer) : editor)}
+        {renderHomeEditor(edit, context, editor)}
     </section>
-            {visible.enabled && value.enabled && ready && context?.categoryResults && <HomeCardActions mounts={context.cardMounts ?? []} quests={quests} ignored={ignore.ids} session={session} />}
-            {visible.enabled && context?.categoryResults && scope && <HomeCategoryResults scope={scope} filter={statusFilter} quests={filteredQuests} allQuests={statusQuests} filters={catalogueFilters} onFilters={next => { if (owns()) setCatalogueFilters(next); }} ignored={ignore.ids} ready={ready} editing={dirty} sectionHeadings={visible.sectionHeadings} featuredSection={visible.featuredSection} fallback={context.nativeCategoryFallback} />}
+            {showCardActions && context && <HomeCardActions mounts={context.cardMounts ?? []} quests={quests} ignored={ignore.ids} session={session} />}
+            {showCatalogue && context && scope && <HomeCategoryResults scope={scope} filter={statusFilter} quests={filteredQuests} allQuests={statusQuests} filters={catalogueFilters} onFilters={next => { if (owns()) setCatalogueFilters(next); }} ignored={ignore.ids} ready={ready} editing={dirty} sectionHeadings={visible.sectionHeadings} featuredSection={visible.featuredSection} fallback={context.nativeCategoryFallback} />}
     </>;
 }
 
