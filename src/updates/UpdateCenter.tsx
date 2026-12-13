@@ -10,7 +10,8 @@ import { pushDashboardNotice } from "../dashboard/notifications";
 import { useDashboardThemeClassName } from "../themes/runtime";
 import { useEffectiveReducedMotion } from "../graphics/runtime";
 import { versionChannelClass } from "./channel";
-import { isCurrentAccountSession } from "../plugin/accountSession";
+import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
+import { createPreflightCache } from "./preflightCache";
 import { useAccountAppearance } from "../plugin/appearance";
 import { parseUpdatePreview, previewInspection, previewSnapshot, type UpdatePreview } from "./preview";
 import { PreflightPanel, InstallationPanel } from "./PreflightPanel";
@@ -24,6 +25,7 @@ function useUpdateSnapshot(): UpdateSnapshot {
 }
 
 let lastDashboardUpdateNoticeSignature = "";
+const preflightCache = createPreflightCache<AccountSession, UpdateProduct, ManagedReleaseUpdateResult>();
 
 const UPDATE_REPOSITORY_URLS: Record<UpdateProduct, string> = {
     questui: "https://github.com/Herzchens/QuestUI",
@@ -270,7 +272,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
             timers.push(setTimeout(()=>{if(!cancelled){setCheckoutInspection(report);setCheckoutInspectionPending(false);}},Math.max(0,...delays.map(x=>x.ms))+20));
             return()=>{cancelled=true;timers.forEach(clearTimeout);};
         }
-        if (!Native || !isCurrentAccountSession(session)) {
+        if (!Native || !session || !isCurrentAccountSession(session)) {
             setInspectionId(null);
             setCheckoutInspection(Native ? {ok:false,status:"failed",message:"Discord account session is unavailable. Recheck after signing in."} : null);
             setCheckoutInspectionPending(false);
@@ -278,21 +280,19 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         }
 
         let cancelled = false;
-        const id=crypto.randomUUID();
-        setInspectionId(id);
-        setCheckoutInspection(null);
-        setCheckoutInspectionPending(true);
-        const inspect = product === "questui"
-            ? Native.inspectQuestUICheckout
-            : Native.inspectOrionCheckout;
-
-        void inspect(state.release.tagName, state.installed,id)
+        const inspect = product === "questui" ? Native.inspectQuestUICheckout : Native.inspectOrionCheckout;
+        const key = JSON.stringify([state.installed, state.release.tagName, checkedAt]);
+        const entry = preflightCache.get(session, product, key, () => crypto.randomUUID(), async id => {
+            const result = await inspect(state.release.tagName, state.installed, id);
+            if (isCurrentAccountSession(session)) recordOfficialPreflight(product, result, state.release.tagName, accountId);
+            return result;
+        });
+        setInspectionId(entry.id);
+        setCheckoutInspection(entry.result ?? null);
+        setCheckoutInspectionPending(entry.result === undefined);
+        if (entry.result === undefined) void entry.promise
             .then(result => {
-                if (!cancelled) {
-                    if (!isCurrentAccountSession(session)) return;
-                    setCheckoutInspection(result);
-                    recordOfficialPreflight(product,result,state.release.tagName,accountId);
-                }
+                if (!cancelled && isCurrentAccountSession(session)) setCheckoutInspection(result);
             })
             .catch(error => {
                 if (cancelled || !isCurrentAccountSession(session)) return;
@@ -304,7 +304,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
                 });
             })
             .finally(() => {
-                if (!cancelled) setCheckoutInspectionPending(false);
+                if (!cancelled && isCurrentAccountSession(session)) setCheckoutInspectionPending(false);
             });
 
         return () => {
@@ -367,6 +367,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         }
         const head=checkoutInspection?.fromCommit, branch=checkoutInspection?.preflight?.branch, targetCommit=checkoutInspection?.preflight?.targetCommit;
         if(!head||branch===undefined||!targetCommit)return;
+        if (session) preflightCache.invalidate(session);
         const id=crypto.randomUUID();setInstallationId(id);
         void runManagedReleaseUpdate(product, state, label, setPending, setUpdateResult, {head,branch,targetCommit},id);
     };
@@ -377,8 +378,13 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
             else setUpdateResult({ok:false,status:"kept",message:"DEV PREVIEW: Local work kept."});
             return;
         }
+        if (session) preflightCache.invalidate(session);
         const id=crypto.randomUUID();setInstallationId(id);
         void runOrionUpdateDecision(action, state, updateResult, setPending, setUpdateResult,id);
+    };
+    const recheckInspection = () => {
+        if (!isPreview && session) preflightCache.invalidate(session, product);
+        setInstallationId(null);setUpdateResult(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);
     };
     const snooze = () => {
         if (pending || (!isPreview && !isCurrentAccountSession(session))) return;
@@ -419,11 +425,11 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
 
             {nativeAvailable&&(!installationId||updateResult?.status==="decision-required"||updateResult?.status==="kept")&&
                 <PreflightPanel inspection={checkoutInspection} live={isPreview?simulated:inspectionLive} pending={checkoutInspectionPending} disabled={pending!==null||awaitingDecision}
-                    onRecheck={()=>{setUpdateResult(null);setInstallationId(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);}}/>}
+                    onRecheck={recheckInspection}/>}
             {installationId&&updateResult?.status!=="decision-required"&&updateResult?.status!=="kept"&&
                 <InstallationPanel live={isPreview?simulated:installationLive} result={updateResult}/>}
             {installationId&&updateResult&&!updateResult.ok&&!awaitingDecision&&updateResult.status!=="rollback-failed"&&
-                <button className="quest-ui-update-check-button" type="button" disabled={pending!==null} onClick={()=>{setInstallationId(null);setUpdateResult(null);setCheckoutInspection(null);setCheckoutInspectionPending(true);setRecheck(v=>v+1);}}>Recheck</button>}
+                <button className="quest-ui-update-check-button" type="button" disabled={pending!==null} onClick={recheckInspection}>Recheck</button>}
             <UpdateResultNotice result={updateResult} />
             {product === "orion" && (
                 <OrionUpdateDecisionPanel

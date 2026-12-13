@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createSerialTaskQueue } from "../../src/updates/serialTaskQueue";
+import { createPreflightCache } from "../../src/updates/preflightCache";
 
 import {
     compareSemver,
@@ -178,3 +179,43 @@ void testTransactionalQueue().then(() => console.log("Update mutation queue regr
 
 assert.equal(compareSemver("1.0.0-9007199254740992", "1.0.0-9007199254740993"), -1);
 assert.equal(shouldRunScheduledUpdateCheck(8e15, 1700000000000, 6), true);
+
+async function testPreflightCache() {
+    let now = 1000, requests = 0, ids = 0;
+    const cache = createPreflightCache<object, string, string>(() => now, 300_000);
+    const owner = {}, nextOwner = {};
+    let resolve!: (value: string) => void;
+    const start = () => cache.get(owner, "questui", "v1|v2|1", () => String(++ids), () => {
+        requests++;
+        return new Promise<string>(done => { resolve = done; });
+    });
+    const first = start();
+    assert.equal(start(), first);
+    await Promise.resolve();
+    assert.equal(requests, 1);
+    resolve("checked");
+    assert.equal(await first.promise, "checked");
+    assert.equal(start().result, "checked");
+    assert.equal(requests, 1);
+    now += 300_001;
+    const expired = start();
+    assert.notEqual(expired, first);
+    await Promise.resolve();
+    resolve("fresh");
+    assert.equal(await expired.promise, "fresh");
+    const changed = cache.get(owner, "questui", "v1|v3|1", () => String(++ids), async () => "new tag");
+    assert.equal(await changed.promise, "new tag");
+    const foreign = cache.get(nextOwner, "questui", "v1|v3|1", () => String(++ids), async () => "other session");
+    assert.equal(await foreign.promise, "other session");
+    const orion = cache.get(owner, "orion", "v1|v3|1", () => String(++ids), async () => "orion");
+    assert.equal(await orion.promise, "orion");
+    cache.invalidate(owner, "questui");
+    assert.equal(cache.get(owner, "orion", "v1|v3|1", () => String(++ids), async () => "unexpected"), orion);
+    const rejected = cache.get(owner, "questui", "v1|v3|1", () => String(++ids), async () => { throw Error("IPC"); });
+    await assert.rejects(rejected.promise, /IPC/);
+    assert.equal(await cache.get(owner, "questui", "v1|v3|1", () => String(++ids), async () => "retry").promise, "retry");
+    cache.invalidate(owner);
+    assert.notEqual(cache.get(owner, "orion", "v1|v3|1", () => String(++ids), async () => "recheck"), orion);
+    console.log("Update Center preflight cache - PASS");
+}
+void testPreflightCache().catch(error => { console.error(error); process.exitCode = 1; });
