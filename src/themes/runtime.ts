@@ -15,7 +15,7 @@ import { DASHBOARD_THEMES, DEFAULT_DASHBOARD_THEME_ID, DEFAULT_HOME_STYLE_NAMES 
 
 // Own the scoped DOM copies rather than mutating Vencord's managed source.
 // Vencord's compileStyle still resolves native class substitutions; a dev
- // stylesheet recompile cannot accidentally remove the isolation wrapper.
+// stylesheet recompile cannot accidentally remove the isolation wrapper.
 const dashboardStyleNodes = new Map<string, HTMLStyleElement>();
 let homeStyleNode: HTMLStyleElement | undefined;
 function compiledThemeStyle(name: string): HTMLStyleElement {
