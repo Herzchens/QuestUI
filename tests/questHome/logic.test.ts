@@ -299,3 +299,26 @@ assert.equal(isHomeSecondaryAction("in-progress","Accept Quest"),false);
     assert.equal(homeExecutionProgress({...task,type:"activity"},"started",72,true),null);
     assert.equal(homeExecutionProgress(task,"started",72,false,true),null);
 }
+
+// The test reader stands in for Discord's native localized message catalogue.
+import { createHomeNativeLabelMatcher } from "../../src/questHome/nativeLabels";
+const germanMessages: Record<string, string> = { Jt6u7B: "Empfohlen", kUQLMJ: "Quest annehmen", cfY4PE: "Belohnung abholen", vTgCWx: "Belohnung anzeigen", DEoVWZ: "Weitere Optionen", gBfXPZ: "Vorgeschlagen", LLLLPD: "Mehr erfahren", "9KoPyB": "Quest angenommen" };
+const german = createHomeNativeLabelMatcher((hash, values) => {
+    if (hash === "CEfkXl") return "Filter: " + values?.numSelectedFilters;
+    if (hash === "lPlIMo") return "Sortieren nach: " + values?.selected;
+    if (hash === "G+mKoo") return "Schalte " + new Intl.NumberFormat("de-DE").format(Number(values?.bonusOrbMultiplier)) + "× frei";
+    return germanMessages[hash];
+});
+assert.equal(isNativeHomeFilterLabel("Filter: 2", german), true);
+assert.equal(isNativeHomeSortLabel("Sortieren nach: Vorgeschlagen", german), true);
+assert.equal(isHomeFeaturedLabel("Empfohlen", german), true);
+assert.equal(isHomeOverflowMenuLabel("Weitere Optionen", german), true);
+assert.equal(isHomeNitroUpsellLabel("Schalte 1,2× frei", german), true);
+assert.equal(isHomeNitroUpsellLabel("Schalte eine Belohnung frei", german), false);
+assert.equal(homePrimaryAction("available", "Watching", ["Mehr erfahren", "Quest annehmen"], german), 1);
+assert.equal(homePrimaryAction("claimable", "Playing", ["Mehr erfahren", "Belohnung abholen"], german), 1);
+assert.equal(homePrimaryAction("claimed", "Playing", ["Belohnung anzeigen"], german), 0);
+assert.equal(isHomeNativeAcceptControl("Watching", "Quest annehmen", german), true);
+assert.equal(isHomeSecondaryAction("available", "Quest annehmen", "Quest annehmen", german), false);
+assert.equal(isHomeSecondaryAction("available", "Mehr erfahren", null, german), true);
+assert.equal(isHomeSecondaryAction("in-progress", "Quest angenommen", null, german), true);

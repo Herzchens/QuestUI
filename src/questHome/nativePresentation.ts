@@ -1,4 +1,5 @@
-import { useEffect } from "@webpack/common";
+import { LocaleStore, useEffect } from "@webpack/common";
+import { getHomeNativeLabels } from "./nativeLabelsRuntime";
 import settings from "../plugin/settings";
 import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
 import { getOrionControlSnapshot, getOrionIntegrationHealth, subscribeOrionControlState } from "../orion/integration";
@@ -34,7 +35,7 @@ function onlyControl(node: Element): Element | null {
 function nativeToolbars(host: HTMLElement): Map<Element, string> {
     const marked = new Map<Element, string>();
     for (const filter of host.querySelectorAll(CONTROL)) {
-        if (!isNativeHomeFilterLabel(label(filter)) || filter.closest(".quest-ui-home-tile,.quest-ui-home-slot")) continue;
+        if (!isNativeHomeFilterLabel(label(filter), getHomeNativeLabels()) || filter.closest(".quest-ui-home-tile,.quest-ui-home-slot")) continue;
         let item: Element = filter;
         for (let depth = 0; depth < 3 && item.parentElement && item.parentElement !== host; depth++) {
             const parent = item.parentElement;
@@ -42,7 +43,7 @@ function nativeToolbars(host: HTMLElement): Map<Element, string> {
             if (children.length === 2 && children.includes(item)) {
                 const other = children.find(child => child !== item)!;
                 const sort = onlyControl(other);
-                if (onlyControl(item) === filter && sort && isNativeHomeSortLabel(label(sort))) {
+                if (onlyControl(item) === filter && sort && isNativeHomeSortLabel(label(sort), getHomeNativeLabels())) {
                     marked.set(parent, TOOLBAR);
                     marked.set(filter, TOOL);
                     marked.set(sort, TOOL);
@@ -62,7 +63,7 @@ function nativeToolbars(host: HTMLElement): Map<Element, string> {
 const knownOverflowPaths = new WeakMap<SVGPathElement, string>();
 function isNativeOverflowControl(control: Element): boolean {
     const name = control.getAttribute("aria-label") || control.getAttribute("title") || control.getAttribute("data-tooltip") || "";
-    if (isHomeOverflowMenuLabel(name)) return true;
+    if (isHomeOverflowMenuLabel(name, getHomeNativeLabels())) return true;
     if (control.textContent?.trim()) return false;
     const svg = control.querySelector("svg");
     if (!svg || control.querySelectorAll("svg").length !== 1) return false;
@@ -98,12 +99,15 @@ function markPrimaryAction(tile: Element, marks: Map<Element, string>) {
     const task = tile.getAttribute("data-questui-home-task") ?? "";
     const campaign = tile.getAttribute("data-questui-home-campaign-action");
     const labels = controls.map(actionLabel);
-    const index = homePrimaryAction(state, task, labels);
+    const localized = getHomeNativeLabels();
+    const semantic = state === "available" ? "quest-ui-native-home-enroll" : state === "in-progress" ? "quest-ui-native-home-active" : null;
+    const marked = semantic ? controls.findIndex(control => control.classList.contains(semantic)) : -1;
+    const index = marked >= 0 ? marked : homePrimaryAction(state, task, labels, localized);
     const primary = index >= 0 ? controls[index] : null;
     // Promotional CTA discovery is independent of finding a primary button.
     // Never infer that every sibling of a primary CTA is disposable.
     const secondary = new Set(controls.filter((control, i) =>
-        control !== primary && !isNativeOverflowControl(control) && isHomeSecondaryAction(state, labels[i], campaign)));
+        control !== primary && !control.classList.contains("quest-ui-native-home-enroll") && !control.classList.contains("quest-ui-native-home-active") && !isNativeOverflowControl(control) && isHomeSecondaryAction(state, labels[i], campaign, localized)));
     for (const control of secondary) marks.set(control, SECONDARY);
     const anchor = primary ?? secondary.values().next().value;
     if (!anchor) return;
@@ -186,13 +190,13 @@ function updateTileChips(tile: Element, taskLabel: string, state: ReturnType<typ
  * measurement after hiding cannot oscillate between different DOM ancestors. */
 function collectFeatured(tile: Element, previous: ReadonlyMap<Element, string>, marks: Map<Element, string>) {
     for (const leaf of tile.querySelectorAll("span,div")) {
-        if (leaf.children.length || leaf.closest("." + CHIP_ROW) || !isHomeFeaturedLabel(leaf.textContent ?? "")
+        if (leaf.children.length || leaf.closest("." + CHIP_ROW) || !isHomeFeaturedLabel(leaf.textContent ?? "", getHomeNativeLabels())
             || leaf.closest("button,a,[role=button],[role=link]")) continue;
         let badge = leaf;
         for (let depth = 0; depth < 2; depth++) {
             const parent = badge.parentElement;
             if (!parent || parent === tile || parent.children.length !== 1
-                || !isHomeFeaturedLabel(parent.textContent ?? "") || parent.matches("button,a,[role=button],[role=link]")) break;
+                || !isHomeFeaturedLabel(parent.textContent ?? "", getHomeNativeLabels()) || parent.matches("button,a,[role=button],[role=link]")) break;
             if (previous.get(parent) === FEATURED) { badge = parent; continue; }
             const bounds = parent.getBoundingClientRect();
             if (bounds.width <= 0 || bounds.height <= 0 || bounds.width > 150 || bounds.height > 40) break;
@@ -209,12 +213,12 @@ function collectTileMarks(tile: Element, previous: ReadonlyMap<Element, string>,
         for (const control of tile.querySelectorAll("button,[role=button]")) {
             if (control.closest("." + CHIP_ROW + ",." + CARD_ACTIONS)) continue;
             if (options.clutter && isNativeOverflowControl(control)) marks.set(control, MENU);
-            else if (options.nitro && isHomeNitroUpsellLabel(label(control))) marks.set(control, NITRO);
+            else if (options.nitro && isHomeNitroUpsellLabel(label(control), getHomeNativeLabels())) marks.set(control, NITRO);
         }
         if (options.nitro) for (const leaf of tile.querySelectorAll("span")) {
-            if (leaf.children.length || !isHomeNitroUpsellLabel(leaf.textContent ?? "") || leaf.closest("button,[role=button]")) continue;
+            if (leaf.children.length || !isHomeNitroUpsellLabel(leaf.textContent ?? "", getHomeNativeLabels()) || leaf.closest("button,[role=button]")) continue;
             const parent = leaf.parentElement;
-            const badge = parent && parent !== tile && isHomeNitroUpsellLabel(parent.textContent ?? "") ? parent : leaf;
+            const badge = parent && parent !== tile && isHomeNitroUpsellLabel(parent.textContent ?? "", getHomeNativeLabels()) ? parent : leaf;
             marks.set(badge, NITRO);
         }
     }
@@ -393,7 +397,7 @@ export function useHomeNativePresentation(host: HTMLDivElement | null, enabled: 
                     // Progress text changes do not affect primary action or
                     // promo discovery unless they occur in an interactive node.
                     if (record.type === "characterData" && !target.closest("button,[role=button],a[href]")
-                        && !isHomeFeaturedLabel(target.textContent ?? "") && !isHomeNitroUpsellLabel(target.textContent ?? "")
+                        && !isHomeFeaturedLabel(target.textContent ?? "", getHomeNativeLabels()) && !isHomeNitroUpsellLabel(target.textContent ?? "", getHomeNativeLabels())
                         && !tileMarks.get(tile)?.has(target) && !target.closest("." + FEATURED + ",." + NITRO)) continue;
                     dirtyTiles.add(tile);
                     changed = true;
@@ -410,8 +414,15 @@ export function useHomeNativePresentation(host: HTMLDivElement | null, enabled: 
             "aria-label", "aria-haspopup", "title"
         ] });
         const release = orionIntegration === true ? subscribeOrionControlState(() => { orionDirty = true; schedule(); }) : undefined;
+        const localeChanged = () => {
+            structureDirty = true;
+            for (const tile of live) dirtyTiles.add(tile);
+            schedule();
+        };
+        LocaleStore?.addChangeListener(localeChanged);
         refresh();
         return () => {
+            LocaleStore?.removeChangeListener(localeChanged);
             observer.disconnect();
             release?.();
             if (frame) cancelAnimationFrame(frame);

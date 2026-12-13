@@ -137,6 +137,22 @@ export default definePlugin({
             }
         },
         {
+            // The native CTA component already distinguishes enrollment from active launch.
+            // Its computed label can contain duration or campaign-specific text.
+            find: /QUEST_ACCESS_SUSPENDED[\s\S]{0,400}?text:\i,icon:\i,iconPosition:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0/,
+            group: true,
+            replacement: [
+                {
+                    match: /(QUEST_ACCESS_SUSPENDED[\s\S]{0,400}?)(text:\i,icon:\i,iconPosition:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0)/,
+                    replace: '$1className:"quest-ui-native-home-enroll",$2'
+                },
+                {
+                    match: /(return null==\i\?\(0,\i\.jsx\)\(\i\.\$,\{size:\i,variant:"secondary",disabled:!0,text:\i,fullWidth:!0\}\):\(0,\i\.jsx\)\(\i\.\$,\{)(size:\i,variant:\(0,\i\.\i\)\(\i\),onClick:\i\?\i\.\i:\i,text:\i,icon:\i,fullWidth:!0,"aria-disabled":\i\|\|void 0)/,
+                    replace: '$1className:"quest-ui-native-home-active",$2'
+                }
+            ]
+        },
+        {
             find: "questNameHeadingId",
             replacement: {
                 match: /className:([\w$]+\(\)\([\w$]+\.[\w$]+,[\w$]+,[^\n]{1,40}?\))(?=,onMouseEnter:)/,
