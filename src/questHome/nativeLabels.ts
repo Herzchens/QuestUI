@@ -54,7 +54,9 @@ export function createHomeNativeLabelMatcher(read: HomeNativeMessageReader): Hom
             };
             for (const key of keys[kind]) add(key);
             if (kind === "sort") {
-                for (const selected of [...labels]) add("lPlIMo", { selected });
+                // Formatting adds labels to the Set, so iterate a fixed snapshot.
+                const selectedLabels = Array.from(labels);
+                for (const selected of selectedLabels) add("lPlIMo", { selected });
             }
             if (kind === "filter") {
                 for (let count = 0; count <= 32; count++) {

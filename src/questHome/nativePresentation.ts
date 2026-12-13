@@ -61,29 +61,38 @@ function nativeToolbars(host: HTMLElement): Map<Element, string> {
  * the native horizontal three-dot glyph without assuming a hashed class name.
  * The geometry check is restricted to the glyph, not a scrolling card box. */
 const knownOverflowPaths = new WeakMap<SVGPathElement, string>();
+function hasOverflowCircles(svg: SVGSVGElement): boolean {
+    const circles = [...svg.querySelectorAll("circle")];
+    if (circles.length !== 3) return false;
+    const ys = circles.map(node => Number(node.getAttribute("cy")));
+    const xs = circles.map(node => Number(node.getAttribute("cx")));
+    return Math.max(...ys) - Math.min(...ys) < 1 && new Set(xs).size === 3;
+}
+
+function isOverflowPath(path: SVGPathElement): boolean {
+    const d = path.getAttribute("d") ?? "";
+    if ((d.match(/[Mm]/g)?.length ?? 0) !== 3) return false;
+    // Hidden SVGs can report zero geometry. Retain a verified glyph only
+    // while its actual path remains unchanged.
+    if (knownOverflowPaths.get(path) === d) return true;
+    try {
+        const box = path.getBBox();
+        if (box.height > 0 && box.width / box.height >= 2.5) {
+            knownOverflowPaths.set(path, d);
+            return true;
+        }
+    } catch { /* Detached SVG; retry on the next structural change. */ }
+    return false;
+}
+
 function isNativeOverflowControl(control: Element): boolean {
     const name = control.getAttribute("aria-label") || control.getAttribute("title") || control.getAttribute("data-tooltip") || "";
     if (isHomeOverflowMenuLabel(name, getHomeNativeLabels())) return true;
     if (control.textContent?.trim()) return false;
     const svg = control.querySelector("svg");
     if (!svg || control.querySelectorAll("svg").length !== 1) return false;
-    const circles = [...svg.querySelectorAll("circle")];
-    if (circles.length === 3) {
-        const ys = circles.map(node => Number(node.getAttribute("cy")));
-        const xs = circles.map(node => Number(node.getAttribute("cx")));
-        if (Math.max(...ys) - Math.min(...ys) < 1 && new Set(xs).size === 3) return true;
-    }
-    for (const path of svg.querySelectorAll("path")) {
-        const d = path.getAttribute("d") ?? "";
-        if ((d.match(/[Mm]/g)?.length ?? 0) !== 3) continue;
-        // Hidden SVGs can report zero geometry. Retain a verified glyph only
-        // while its actual path remains unchanged.
-        if (knownOverflowPaths.get(path) === d) return true;
-        try {
-            const box = path.getBBox();
-            if (box.height > 0 && box.width / box.height >= 2.5) { knownOverflowPaths.set(path, d); return true; }
-        } catch { /* Detached SVG; retry on the next structural change. */ }
-    }
+    if (hasOverflowCircles(svg)) return true;
+    for (const path of svg.querySelectorAll("path")) if (isOverflowPath(path)) return true;
     return false;
 }
 
@@ -92,25 +101,36 @@ function actionLabel(control: Element): string {
     return (control.textContent?.trim() || label(control)).trim();
 }
 
-function markPrimaryAction(tile: Element, marks: Map<Element, string>) {
-    const controls = [...tile.querySelectorAll("button,[role=button],a[href]")].filter(node =>
-        !node.parentElement?.closest("button,[role=button],a[href]") && !node.closest("." + CHIP_ROW + ",." + CARD_ACTIONS));
-    const state = tile.getAttribute("data-questui-home-real-state") ?? tile.getAttribute("data-questui-home-card-state") ?? "";
-    const task = tile.getAttribute("data-questui-home-task") ?? "";
-    const campaign = tile.getAttribute("data-questui-home-campaign-action");
-    const labels = controls.map(actionLabel);
-    const localized = getHomeNativeLabels();
-    const semantic = state === "available" ? "quest-ui-native-home-enroll" : state === "in-progress" ? "quest-ui-native-home-active" : null;
-    const marked = semantic ? controls.findIndex(control => control.classList.contains(semantic)) : -1;
-    const index = marked >= 0 ? marked : homePrimaryAction(state, task, labels, localized);
-    const primary = index >= 0 ? controls[index] : null;
-    // Promotional CTA discovery is independent of finding a primary button.
-    // Never infer that every sibling of a primary CTA is disposable.
-    const secondary = new Set(controls.filter((control, i) =>
-        control !== primary && !control.classList.contains("quest-ui-native-home-enroll") && !control.classList.contains("quest-ui-native-home-active") && !isNativeOverflowControl(control) && isHomeSecondaryAction(state, labels[i], campaign, localized)));
-    for (const control of secondary) marks.set(control, SECONDARY);
-    const anchor = primary ?? secondary.values().next().value;
-    if (!anchor) return;
+type ActionGroup = { child: Element; controls: Element[]; };
+
+function isActionGroup(group: ActionGroup): boolean {
+    return group.controls.length === 1 && !!actionLabel(group.controls[0])
+        && !isNativeOverflowControl(group.controls[0])
+        && group.child.textContent?.trim() === group.controls[0].textContent?.trim();
+}
+
+function markActionGroups(row: Element, groups: ActionGroup[], primary: Element | null, secondary: Set<Element>, marks: Map<Element, string>) {
+    marks.set(row, ACTION_ROW);
+    for (const group of groups) {
+        const control = group.controls[0];
+        if (control === primary) marks.set(group.child, PRIMARY);
+        else if (secondary.has(control)) {
+            if (group.child !== control) marks.delete(control);
+            marks.set(group.child, SECONDARY);
+        }
+    }
+}
+
+function markSingleAction(row: Element, item: Element, anchor: Element, primary: Element | null, marks: Map<Element, string>) {
+    marks.set(row, ACTION_ROW);
+    if (primary) marks.set(item, PRIMARY);
+    else {
+        if (item !== anchor) marks.delete(anchor);
+        marks.set(item, SECONDARY);
+    }
+}
+
+function markActionRow(tile: Element, anchor: Element, controls: Element[], primary: Element | null, secondary: Set<Element>, marks: Map<Element, string>) {
     let item = anchor;
     let single: { row: Element; item: Element; } | undefined;
     for (let depth = 0; depth < 4; depth++) {
@@ -122,31 +142,44 @@ function markPrimaryAction(tile: Element, marks: Map<Element, string>) {
             child,
             controls: controls.filter(control => child === control || child.contains(control))
         }));
-        if (children.length >= 2 && children.length <= 4 && groups.every(group =>
-            group.controls.length === 1 && !!actionLabel(group.controls[0]) && !isNativeOverflowControl(group.controls[0])
-            && group.child.textContent?.trim() === group.controls[0].textContent?.trim())) {
-            marks.set(row, ACTION_ROW);
-            for (const group of groups) {
-                const control = group.controls[0];
-                if (control === primary) marks.set(group.child, PRIMARY);
-                else if (secondary.has(control)) {
-                    if (group.child !== control) marks.delete(control);
-                    marks.set(group.child, SECONDARY);
-                }
-            }
+        if (children.length >= 2 && children.length <= 4 && groups.every(isActionGroup)) {
+            markActionGroups(row, groups, primary, secondary, marks);
             return;
         }
         if (children.length !== 1) break;
         item = row;
     }
-    if (single) {
-        marks.set(single.row, ACTION_ROW);
-        if (primary) marks.set(single.item, PRIMARY);
-        else {
-            if (single.item !== anchor) marks.delete(anchor);
-            marks.set(single.item, SECONDARY);
-        }
-    }
+    if (single) markSingleAction(single.row, single.item, anchor, primary, marks);
+}
+
+function findNativePrimary(controls: Element[], state: string, task: string, labels: string[], localized: ReturnType<typeof getHomeNativeLabels>): Element | null {
+    const semantic = state === "available" ? "quest-ui-native-home-enroll" : state === "in-progress" ? "quest-ui-native-home-active" : null;
+    const marked = semantic ? controls.findIndex(control => control.classList.contains(semantic)) : -1;
+    const index = marked >= 0 ? marked : homePrimaryAction(state, task, labels, localized);
+    return index >= 0 ? controls[index] : null;
+}
+
+function findSecondaryActions(controls: Element[], primary: Element | null, state: string, labels: string[], campaign: string | null, localized: ReturnType<typeof getHomeNativeLabels>) {
+    // Promotional CTA discovery is independent of finding a primary button.
+    // Never infer that every sibling of a primary CTA is disposable.
+    return new Set(controls.filter((control, i) =>
+        control !== primary && !control.classList.contains("quest-ui-native-home-enroll") && !control.classList.contains("quest-ui-native-home-active") && !isNativeOverflowControl(control) && isHomeSecondaryAction(state, labels[i], campaign, localized)));
+}
+
+function markPrimaryAction(tile: Element, marks: Map<Element, string>) {
+    const controls = [...tile.querySelectorAll("button,[role=button],a[href]")].filter(node =>
+        !node.parentElement?.closest("button,[role=button],a[href]") && !node.closest("." + CHIP_ROW + ",." + CARD_ACTIONS));
+    const state = tile.getAttribute("data-questui-home-real-state") ?? tile.getAttribute("data-questui-home-card-state") ?? "";
+    const task = tile.getAttribute("data-questui-home-task") ?? "";
+    const campaign = tile.getAttribute("data-questui-home-campaign-action");
+    const labels = controls.map(actionLabel);
+    const localized = getHomeNativeLabels();
+    const primary = findNativePrimary(controls, state, task, labels, localized);
+    const secondary = findSecondaryActions(controls, primary, state, labels, campaign, localized);
+    for (const control of secondary) marks.set(control, SECONDARY);
+    const anchor = primary ?? secondary.values().next().value;
+    if (!anchor) return;
+    markActionRow(tile, anchor, controls, primary, secondary, marks);
 }
 
 type TileDecoration = { row: HTMLDivElement; task: HTMLSpanElement; status: HTMLSpanElement; };
@@ -206,22 +239,30 @@ function collectFeatured(tile: Element, previous: ReadonlyMap<Element, string>, 
     }
 }
 
-function collectTileMarks(tile: Element, previous: ReadonlyMap<Element, string>, options: { badges: boolean; nitro: boolean; clutter: boolean; }) {
+type TileMarkOptions = { badges: boolean; nitro: boolean; clutter: boolean; };
+
+function collectControlMarks(tile: Element, options: TileMarkOptions, marks: Map<Element, string>) {
+    for (const control of tile.querySelectorAll("button,[role=button]")) {
+        if (control.closest("." + CHIP_ROW + ",." + CARD_ACTIONS)) continue;
+        if (options.clutter && isNativeOverflowControl(control)) marks.set(control, MENU);
+        else if (options.nitro && isHomeNitroUpsellLabel(label(control), getHomeNativeLabels())) marks.set(control, NITRO);
+    }
+}
+
+function collectNitroMarks(tile: Element, marks: Map<Element, string>) {
+    for (const leaf of tile.querySelectorAll("span")) {
+        if (leaf.children.length || !isHomeNitroUpsellLabel(leaf.textContent ?? "", getHomeNativeLabels()) || leaf.closest("button,[role=button]")) continue;
+        const parent = leaf.parentElement;
+        const badge = parent && parent !== tile && isHomeNitroUpsellLabel(parent.textContent ?? "", getHomeNativeLabels()) ? parent : leaf;
+        marks.set(badge, NITRO);
+    }
+}
+
+function collectTileMarks(tile: Element, previous: ReadonlyMap<Element, string>, options: TileMarkOptions) {
     const marks = new Map<Element, string>();
     if (options.badges && tile.hasAttribute("data-questui-home-task")) collectFeatured(tile, previous, marks);
-    if (options.nitro || options.clutter) {
-        for (const control of tile.querySelectorAll("button,[role=button]")) {
-            if (control.closest("." + CHIP_ROW + ",." + CARD_ACTIONS)) continue;
-            if (options.clutter && isNativeOverflowControl(control)) marks.set(control, MENU);
-            else if (options.nitro && isHomeNitroUpsellLabel(label(control), getHomeNativeLabels())) marks.set(control, NITRO);
-        }
-        if (options.nitro) for (const leaf of tile.querySelectorAll("span")) {
-            if (leaf.children.length || !isHomeNitroUpsellLabel(leaf.textContent ?? "", getHomeNativeLabels()) || leaf.closest("button,[role=button]")) continue;
-            const parent = leaf.parentElement;
-            const badge = parent && parent !== tile && isHomeNitroUpsellLabel(parent.textContent ?? "", getHomeNativeLabels()) ? parent : leaf;
-            marks.set(badge, NITRO);
-        }
-    }
+    if (options.nitro || options.clutter) collectControlMarks(tile, options, marks);
+    if (options.nitro) collectNitroMarks(tile, marks);
     markPrimaryAction(tile, marks);
     return marks;
 }
@@ -265,6 +306,104 @@ export function useHomeNativePresentation(host: HTMLDivElement | null, enabled: 
             dirtyTiles.clear();
         }
 
+        function readStructure() {
+            const nextLive = new Set(root.querySelectorAll(TILE));
+            for (const tile of nextLive) if (!live.has(tile)) dirtyTiles.add(tile);
+            live = nextLive;
+            const nextLayout = nativeToolbars(root);
+            const parents = new Set([...live].map(tile => tile.parentElement).filter((p): p is HTMLElement => !!p));
+            for (const parent of parents) {
+                if ([...parent.children].every(child => child.matches(TILE)) && getComputedStyle(parent).display === "grid")
+                    nextLayout.set(parent, GRID);
+            }
+            structureDirty = false;
+            return nextLayout;
+        }
+
+        function readDirtyMarks(options: TileMarkOptions) {
+            const nextMarks = new Map<Element, Map<Element, string>>();
+            for (const tile of dirtyTiles) if (live.has(tile)) {
+                nextMarks.set(tile, collectTileMarks(tile, tileMarks.get(tile) ?? new Map(), options));
+            }
+            return nextMarks;
+        }
+
+        function readChipUpdates(options: TileMarkOptions, updateChips: Set<Element>) {
+            const snapshot = options.badges && orionIntegration === true && getOrionIntegrationHealth(true).kind === "connected" ? getOrionControlSnapshot() : null;
+            const chipUpdates = new Map<Element, { task: string; state: ReturnType<typeof orionQuestTagState>; }>();
+            for (const tile of updateChips) {
+                if (!live.has(tile) || !options.badges || tile.classList.contains("quest-ui-home-tile-claimed")) continue;
+                const task = tile.getAttribute("data-questui-home-task");
+                if (!task) continue;
+                const id = tile.getAttribute("data-questui-home-orion-id");
+                const state = id && tile.classList.contains("quest-ui-home-tile-in-progress") ? orionQuestTagState(snapshot, id) : null;
+                chipUpdates.set(tile, { task, state });
+            }
+            return chipUpdates;
+        }
+
+        function reconcileTileMarks(nextMarks: Map<Element, Map<Element, string>>) {
+            for (const [tile, marks] of tileMarks) if (!live.has(tile)) {
+                applyMarks(marks, new Map());
+                tileMarks.delete(tile);
+            }
+            for (const [tile, marks] of nextMarks) {
+                applyMarks(tileMarks.get(tile) ?? new Map(), marks);
+                tileMarks.set(tile, marks);
+            }
+        }
+
+        function reconcileCardMount(tile: Element, marks: Map<Element, string>): boolean {
+            const id = tile.getAttribute("data-questui-home-quest-id");
+            const state = tile.getAttribute("data-questui-home-real-state");
+            const old = cardMounts.get(tile);
+            if (!id || !/^[0-9]{1,32}$/.test(id) || !state || state === "expired" || state === "claimed") {
+                old?.target.remove();
+                return cardMounts.delete(tile);
+            }
+            const row = [...marks].find(([, cls]) => cls === ACTION_ROW)?.[0];
+            const anchor = row ?? tile;
+            const hasNativePrimary = [...marks.values()].includes(PRIMARY);
+            let mount = old;
+            let changed = false;
+            if (!mount || mount.id !== id) {
+                mount?.target.remove();
+                const target = document.createElement("span");
+                target.className = CARD_ACTIONS;
+                mount = { id, target, anchor, hasNativePrimary, key: `${id}:${++mountSequence}` };
+                cardMounts.set(tile, mount);
+                changed = true;
+            } else if (mount.anchor !== anchor || mount.hasNativePrimary !== hasNativePrimary) {
+                mount = { ...mount, anchor, hasNativePrimary };
+                cardMounts.set(tile, mount);
+                changed = true;
+            }
+            if (mount.target.parentElement !== anchor) anchor.append(mount.target);
+            return changed;
+        }
+
+        function reconcileCardMounts(nextMarks: Map<Element, Map<Element, string>>) {
+            if (!onCardMounts) return;
+            let changed = false;
+            for (const [tile, mount] of cardMounts) if (!live.has(tile)) {
+                mount.target.remove();
+                cardMounts.delete(tile);
+                changed = true;
+            }
+            for (const [tile, marks] of nextMarks) {
+                if (reconcileCardMount(tile, marks)) changed = true;
+            }
+            if (changed) onCardMounts([...cardMounts.values()]);
+        }
+
+        function reconcileChips(options: TileMarkOptions, updateChips: Set<Element>, chipUpdates: ReturnType<typeof readChipUpdates>) {
+            for (const [tile, decoration] of chips) if (!live.has(tile) || !options.badges || (updateChips.has(tile) && !chipUpdates.has(tile))) {
+                clearTile(decoration);
+                chips.delete(tile);
+            }
+            for (const [tile, value] of chipUpdates) chips.set(tile, updateTileChips(tile, value.task, value.state, chips.get(tile)));
+        }
+
         function refresh() {
             frame = 0;
             if (!isCurrentAccountSession(session) || root.getAttribute("data-questui-home-status") === "claimed") {
@@ -277,135 +416,74 @@ export function useHomeNativePresentation(host: HTMLDivElement | null, enabled: 
                 nitro: root.getAttribute("data-questui-home-hide-nitro") === "true",
                 clutter: root.getAttribute("data-questui-home-less-clutter") === "true"
             };
-
             // READ PHASE. Resolve native structure once, not for every Orion
             // update. Geometry reads are limited to new/changed native nodes.
-            let nextLayout = layoutMarks;
-            if (structureDirty) {
-                const nextLive = new Set(root.querySelectorAll(TILE));
-                for (const tile of nextLive) if (!live.has(tile)) dirtyTiles.add(tile);
-                live = nextLive;
-                nextLayout = nativeToolbars(root);
-                const parents = new Set([...live].map(tile => tile.parentElement).filter((p): p is HTMLElement => !!p));
-                for (const parent of parents) {
-                    if ([...parent.children].every(child => child.matches(TILE)) && getComputedStyle(parent).display === "grid")
-                        nextLayout.set(parent, GRID);
-                }
-                structureDirty = false;
-            }
-
-            const nextMarks = new Map<Element, Map<Element, string>>();
-            for (const tile of dirtyTiles) if (live.has(tile)) {
-                nextMarks.set(tile, collectTileMarks(tile, tileMarks.get(tile) ?? new Map(), options));
-            }
-
-            const snapshot = options.badges && orionIntegration === true && getOrionIntegrationHealth(true).kind === "connected" ? getOrionControlSnapshot() : null;
+            const nextLayout = structureDirty ? readStructure() : layoutMarks;
+            const nextMarks = readDirtyMarks(options);
             const updateChips = orionDirty ? live : dirtyTiles;
-            const chipUpdates = new Map<Element, { task: string; state: ReturnType<typeof orionQuestTagState>; }>();
-            for (const tile of updateChips) {
-                if (!live.has(tile) || !options.badges || tile.classList.contains("quest-ui-home-tile-claimed")) continue;
-                const task = tile.getAttribute("data-questui-home-task");
-                if (!task) continue;
-                const id = tile.getAttribute("data-questui-home-orion-id");
-                const state = id && tile.classList.contains("quest-ui-home-tile-in-progress") ? orionQuestTagState(snapshot, id) : null;
-                chipUpdates.set(tile, { task, state });
-            }
+            const chipUpdates = readChipUpdates(options, updateChips);
 
             // WRITE PHASE. No computed style, SVG bounds or layout read below.
             applyMarks(layoutMarks, nextLayout);
             layoutMarks = nextLayout;
-            for (const [tile, marks] of tileMarks) if (!live.has(tile)) {
-                applyMarks(marks, new Map());
-                tileMarks.delete(tile);
-            }
-            for (const [tile, marks] of nextMarks) {
-                applyMarks(tileMarks.get(tile) ?? new Map(), marks);
-                tileMarks.set(tile, marks);
-            }
-            if (onCardMounts) {
-                let changed = false;
-                for (const [tile, mount] of cardMounts) if (!live.has(tile)) {
-                    mount.target.remove();
-                    cardMounts.delete(tile);
-                    changed = true;
-                }
-                for (const [tile, marks] of nextMarks) {
-                    const id = tile.getAttribute("data-questui-home-quest-id");
-                    const state = tile.getAttribute("data-questui-home-real-state");
-                    const old = cardMounts.get(tile);
-                    if (!id || !/^[0-9]{1,32}$/.test(id) || !state || state === "expired" || state === "claimed") {
-                        old?.target.remove();
-                        changed = cardMounts.delete(tile) || changed;
-                        continue;
-                    }
-                    const row = [...marks].find(([, cls]) => cls === ACTION_ROW)?.[0];
-                    const anchor = row ?? tile;
-                    const hasNativePrimary = [...marks.values()].includes(PRIMARY);
-                    let mount = old;
-                    if (!mount || mount.id !== id) {
-                        mount?.target.remove();
-                        const target = document.createElement("span");
-                        target.className = CARD_ACTIONS;
-                        mount = { id, target, anchor, hasNativePrimary, key: `${id}:${++mountSequence}` };
-                        cardMounts.set(tile, mount);
-                        changed = true;
-                    } else if (mount.anchor !== anchor || mount.hasNativePrimary !== hasNativePrimary) {
-                        mount = { ...mount, anchor, hasNativePrimary };
-                        cardMounts.set(tile, mount);
-                        changed = true;
-                    }
-                    if (mount.target.parentElement !== anchor) anchor.append(mount.target);
-                }
-                if (changed) onCardMounts([...cardMounts.values()]);
-            }
-            for (const [tile, decoration] of chips) if (!live.has(tile) || !options.badges || (updateChips.has(tile) && !chipUpdates.has(tile))) {
-                clearTile(decoration);
-                chips.delete(tile);
-            }
-            for (const [tile, value] of chipUpdates) chips.set(tile, updateTileChips(tile, value.task, value.state, chips.get(tile)));
+            reconcileTileMarks(nextMarks);
+            reconcileCardMounts(nextMarks);
+            reconcileChips(options, updateChips, chipUpdates);
             dirtyTiles.clear();
             orionDirty = false;
         }
         const schedule = () => { if (!frame) frame = requestAnimationFrame(refresh); };
+
+        function markRootDirty(record: MutationRecord) {
+            if (record.attributeName === "data-questui-home-status") structureDirty = true;
+            for (const tile of live) dirtyTiles.add(tile);
+            if (record.attributeName === "data-questui-home-status" || record.attributeName === "data-questui-home-task-badge" || record.attributeName === "data-questui-home-orion-badge") orionDirty = true;
+        }
+
+        function isOwnedChildMutation(record: MutationRecord, tile: Element): boolean {
+            if (record.type !== "childList") return false;
+            const nodes = [...record.addedNodes, ...record.removedNodes];
+            if (!nodes.length) return false;
+            if (nodes.every(node => node instanceof Element && node.classList.contains(CARD_ACTIONS))) {
+                const mount = cardMounts.get(tile);
+                if (!mount || mount.target.parentElement === mount.anchor) return true;
+            }
+            // Ignore our own append, but repair a native removal of a chip row.
+            if (nodes.every(node => node instanceof Element && node.classList.contains(CHIP_ROW))) {
+                return !live.has(tile) || chips.get(tile)?.row.parentElement === tile;
+            }
+            return false;
+        }
+
+        function isProgressTextMutation(record: MutationRecord, target: Element, tile: Element): boolean {
+            return record.type === "characterData" && !target.closest("button,[role=button],a[href]")
+                && !isHomeFeaturedLabel(target.textContent ?? "", getHomeNativeLabels()) && !isHomeNitroUpsellLabel(target.textContent ?? "", getHomeNativeLabels())
+                && !tileMarks.get(tile)?.has(target) && !target.closest("." + FEATURED + ",." + NITRO);
+        }
+
+        function markMutation(record: MutationRecord): boolean {
+            const target = record.target instanceof Element ? record.target : record.target.parentElement;
+            if (!target || target.closest("." + CHIP_ROW + ",." + CARD_ACTIONS)) return false;
+            if (target === root && record.type === "attributes") {
+                markRootDirty(record);
+                return true;
+            }
+            const tile = target.closest(TILE);
+            if (tile) {
+                if (isOwnedChildMutation(record, tile)) return false;
+                if (!live.has(tile)) structureDirty = true;
+                if (isProgressTextMutation(record, target, tile)) return false;
+                dirtyTiles.add(tile);
+                return true;
+            }
+            if (target.closest(".quest-ui-home-slot,.quest-ui-home-header-island,[role=tab]")) return false;
+            structureDirty = true;
+            return true;
+        }
+
         const observer = new MutationObserver(records => {
             let changed = false;
-            for (const record of records) {
-                const target = record.target instanceof Element ? record.target : record.target.parentElement;
-                if (!target || target.closest("." + CHIP_ROW + ",." + CARD_ACTIONS)) continue;
-                if (target === root && record.type === "attributes") {
-                    if (record.attributeName === "data-questui-home-status") structureDirty = true;
-                    for (const tile of live) dirtyTiles.add(tile);
-                    if (record.attributeName === "data-questui-home-status" || record.attributeName === "data-questui-home-task-badge" || record.attributeName === "data-questui-home-orion-badge") orionDirty = true;
-                    changed = true;
-                    continue;
-                }
-                const tile = target.closest(TILE);
-                if (tile) {
-                    if (record.type === "childList") {
-                        const nodes = [...record.addedNodes, ...record.removedNodes];
-                        if (nodes.length && nodes.every(node => node instanceof Element && node.classList.contains(CARD_ACTIONS))) {
-                            const mount = cardMounts.get(tile);
-                            if (!mount || mount.target.parentElement === mount.anchor) continue;
-                        }
-                        // Ignore our own append. A native removal of the chip
-                        // row must repair it on the next scheduled update.
-                        if (nodes.length && nodes.every(node => node instanceof Element && node.classList.contains(CHIP_ROW))) {
-                            if (!live.has(tile) || chips.get(tile)?.row.parentElement === tile) continue;
-                        }
-                    }
-                    if (!live.has(tile)) structureDirty = true;
-                    // Progress text changes do not affect primary action or
-                    // promo discovery unless they occur in an interactive node.
-                    if (record.type === "characterData" && !target.closest("button,[role=button],a[href]")
-                        && !isHomeFeaturedLabel(target.textContent ?? "", getHomeNativeLabels()) && !isHomeNitroUpsellLabel(target.textContent ?? "", getHomeNativeLabels())
-                        && !tileMarks.get(tile)?.has(target) && !target.closest("." + FEATURED + ",." + NITRO)) continue;
-                    dirtyTiles.add(tile);
-                    changed = true;
-                } else if (!target.closest(".quest-ui-home-slot,.quest-ui-home-header-island,[role=tab]")) {
-                    structureDirty = true;
-                    changed = true;
-                }
-            }
+            for (const record of records) if (markMutation(record)) changed = true;
             if (changed) schedule();
         });
         observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [
