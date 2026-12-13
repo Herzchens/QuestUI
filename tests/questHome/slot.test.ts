@@ -47,6 +47,48 @@ assert.ok(patchedCanary.includes("useNativeSections:()=>l3(s),NativeResults:rv")
 assert.ok(patchedCanary.includes("B?(0,r.jsx)(s?rn:rt,{waitForInitialFetch:s,"));
 assert.ok(patchedCanary.includes("renderQuestHomeLayout(rQ,"));
 
+// Discord 2026-12-10 Stable and Canary (module 957664): native backdrop was
+// removed, while the hero moved to banner and the list owns the section hook.
+const december = 'let lc=function(){return{sections:E,isFetchingCurrentQuests:d,getSectionIdentifierForTargetedQuest:g}};function lh(e){let{waitForInitialFetch:t=!1,ScrollQueueComponent:s,scrollQueueRef:n,deepLinkedQuestId:l,isLoadingQuestHomeHero:a,className:u,ref:d}=e,m=(0,c.zy)(),{sections:h,isFetchingCurrentQuests:E,getSectionIdentifierForTargetedQuest:g}=lc(t);return nativeList(h)}function root(){return (0,r.jsxs)(l$,{header:(0,r.jsx)(lK,{selectedTab:f,onSelectTab:ei,tabs:C,endContent:buttons}),banner:f===X.NC.ALL&&!eu&&(0,r.jsx)(J.y5,{source:tv.rE.QUEST_HOME_DESKTOP,children:en?(0,r.jsx)(lp,{hasSearchResults:ea}):(0,r.jsx)(lN,{isLoadingQuestHomeHero:es})},et?.id),children:[ea&&null!=L&&(0,r.jsx)(lI,{matchingQuestIds:L}),f===X.NC.CLAIMED?(0,r.jsx)(n5,{onSelectTab:ei,className:ea?lC.R:void 0}):f===X.NC.PREVIEW_TOOL?(0,r.jsx)(ng,{className:ea?lC.R:void 0}):z?(0,r.jsx)(s?lg:lh,{waitForInitialFetch:s,className:ea?lC.R:void 0,ref:$,deepLinkedQuestId:ee,isLoadingQuestHomeHero:es}):(0,r.jsx)(nq,{ref:$,GridComponent:s?lx:nU})]})}';
+assert.equal(findRegex.test(december),true);
+const patchedDecember=december.replace(regex,replace.text);
+assert.equal(patchedDecember.split("renderQuestHomeSlot(").length-1,1);
+assert.ok(patchedDecember.includes("renderQuestHomeLayout(l$,{header:"));
+assert.ok(patchedDecember.includes("allTab:f===X.NC.ALL,allTabId:X.NC.ALL,claimedTabId:X.NC.CLAIMED,searchActive:ea,matchingQuestIds:L,useNativeSections:()=>lc(s),NativeResults:lI"));
+assert.ok(patchedDecember.includes("banner:f===X.NC.ALL&&!eu"));
+assert.ok(patchedDecember.includes("ref:$,deepLinkedQuestId:ee,isLoadingQuestHomeHero:es"));
+assert.ok(patchedDecember.includes("GridComponent:s?lx:nU"));
+assert.equal(december.replace(regex,replace.text).replace(/\$self\.renderQuestHomeSlot\(\{[^}]+\}\),/,"").replace("$self.renderQuestHomeLayout(l$,","(0,r.jsxs)(l$,"),december);
+
+// Profile badge rows moved to a new analytics location and bot-specific overflow.
+ const badgePatches: ts.ObjectLiteralExpression[] = [];
+ function findBadgePatch(node: ts.Node) {
+     if (ts.isObjectLiteralExpression(node) && property(node,"find")?.getText(index).includes("UserProfileBadgeList")) badgePatches.push(node);
+     ts.forEachChild(node,findBadgePatch);
+ }
+ findBadgePatch(index);
+ assert.equal(badgePatches.length,1);
+ const badgeFind=property(badgePatches[0],"find")!.getText(index);
+ const badgeReplacement=property(badgePatches[0],"replacement") as ts.ObjectLiteralExpression;
+ const badgeMatch=property(badgeReplacement,"match")!.getText(index);
+ const badgeReplace=property(badgeReplacement,"replace") as ts.StringLiteral;
+ const badgeRx=new RegExp(badgeMatch.slice(1,badgeMatch.lastIndexOf("/")).replaceAll("\\i","[\\w$]+"));
+ const badgeAnchor=new RegExp(badgeFind.slice(1,badgeFind.lastIndexOf("/")));
+ const badgeFixtures=[
+     'location:"UserProfileBadgeListRows";let R=r.useMemo(()=>{return S},[S]);if(0===R.length&&!f)return null;let x=T&&!f,y=x?Math.max(R.length-6,0):0;',
+     'location:"UserProfileBadgeList";let R=r.useMemo(()=>{let e=S;if(null!=A){let t=new Set(S.map(e=>e.id));e=[...S,...A.filter(e=>!t.has(e.id))]}return f?(0,d.Rr)(e,O,{pendingBadgeDisplayOrder:N,pendingBadgeHiddenBadges:C}):e},[S,A,f,O,N,C]);if(0===R.length&&!f)return null;let y=T?0:Math.max(R.length-6,0);return t=T?o===eF.d.MODAL_V2?[R]:(0,a.chunk)(R,eB[o]):[R.slice(0,6)]'
+ ];
+ for(const fixture of badgeFixtures){
+     assert.ok(badgeAnchor.test(fixture));
+     const patched=fixture.replace(badgeRx,badgeReplace.text);
+     assert.equal(patched.split("useHomeProfileBadges(").length-1,1);
+     assert.ok(patched.includes("R=$self.useHomeProfileBadges(r.useMemo("));
+     assert.ok(patched.includes("Math.max(R.length-6,0)"));
+     assert.ok(!badgeRx.test(fixture.replace("R.length-6","R.length-12")));
+ }
+ assert.equal(badgeAnchor.test('location:"BadgeDirectoryPanel"'),false);
+
+
 type Node = {type:any;props:Record<string,any>;key?:any};
 const jsx=(type:any,props:Record<string,any>,key?:any):Node=>({type,props,key});
 let session={accountId:"1",generation:1},raw="{}",writes=0;
