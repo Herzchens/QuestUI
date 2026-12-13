@@ -219,6 +219,35 @@ function NotificationFallbackIcon({ item }: { item: NotificationCenterItem; }) {
     return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m8.5 12 2.2 2.2 4.8-4.8" /></svg>;
 }
 
+// A keyed child owns exactly one image request. Never paint a fallback glyph
+// underneath a loaded image, including transparent and Terminal pixel artwork.
+function NotificationArtworkImage({ displayUrl, pixel, item }: {
+    displayUrl: string | null | undefined;
+    pixel: boolean;
+    item: NotificationCenterItem;
+}) {
+    const [status, setStatus] = useState<"loading" | "loaded" | "failed">("loading");
+    return <>
+        {status !== "loaded" && (
+            <span className="quest-ui-notification-center-row-artwork-fallback">
+                <NotificationFallbackIcon item={item} />
+            </span>
+        )}
+        {displayUrl && status !== "failed" && (
+            <img
+                data-terminal-pixel={pixel ? "true" : undefined}
+                src={displayUrl}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                style={status === "loaded" ? undefined : { visibility: "hidden" }}
+                onLoad={() => setStatus("loaded")}
+                onError={() => setStatus("failed")}
+            />
+        )}
+    </>;
+}
+
 function NotificationQuestArtwork({ item, quest }: {
     item: NotificationCenterItem;
     quest: NormalizedQuest | null;
@@ -236,20 +265,7 @@ function NotificationQuestArtwork({ item, quest }: {
 
     return (
         <span className="quest-ui-notification-center-row-artwork" aria-hidden="true" style={terminalArtworkGrid(pixel, "notification")}>
-            <span className="quest-ui-notification-center-row-artwork-fallback">
-                <NotificationFallbackIcon item={item} />
-            </span>
-            {displayUrl && (
-                <img
-                    key={displayUrl}
-                    data-terminal-pixel={pixelUrl ? "true" : undefined}
-                    src={displayUrl}
-                    alt=""
-                    loading="lazy"
-                    draggable={false}
-                    onError={event => { event.currentTarget.style.display = "none"; }}
-                />
-            )}
+            <NotificationArtworkImage key={displayUrl ?? ""} displayUrl={displayUrl} pixel={!!pixelUrl} item={item} />
             {(quest || savedTask) && (
                 <span className={`quest-ui-notification-center-task-badge is-${taskType}`}>
                     <TaskTypeGlyph type={taskType} />
