@@ -1,6 +1,15 @@
 # Changelog
 
-## v1.6.0 - Unreleased
+## v1.6.1 - 2026-12-13
+
+- Restored native Quest Home layout compatibility (#40) and profile badge filtering on Discord Stable and Canary (#36).
+- Fixed fallback glyphs appearing behind transparent Quest artwork in Notification Center (#38).
+- Reused in-flight and recent completed Update Center preflight inspections within the current account session, avoiding redundant checks when reopening the panel (#39).
+- Fixed Dashboard theme leakage into Quest Home and its shared controls and popouts (#37).
+- Improved localized native Quest Home control and quest action detection on non-English Discord clients (#35).
+- Added account-scoped, per-event Notification Center preferences: Notify, Silent and Disabled. Changes apply to new events only without rewriting Event Log history or changing the separate Vencord notification toggles.
+
+## v1.6.0 - 2026-12-02
 
 - Added experimental Ultra Quality effects to the Dashboard of all six built-in themes. If a theme's GPU layer fails or loses its WebGL context, only that layer is removed and the theme's CSS look remains; the saved Ultra selection is not changed. Ultra requires Hardware Acceleration and does not support OpenAsar; QuestUI does not detect either in advance.
 - Added the Quest Home Integration preview with Custom, Farming, Minimal and Native presets, account-scoped Apply/Cancel settings and Default as the only selectable Quest Home theme.

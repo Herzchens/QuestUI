@@ -34,7 +34,7 @@ export function stop() {
 }
 ```
 
-This is a minimal registration example, not a complete usable dashboard theme. A full theme must supply its complete Dashboard styling, including popouts and related surfaces. The browser wraps the CSS in a scope rooted at the theme-specific QuestUI class. Use `:scope` to target that root itself.
+This is a minimal registration example, not a complete usable dashboard theme. A full theme must supply its complete Dashboard styling, including Dashboard-originated popouts and related surfaces. Quest Home and its own popouts remain independently styled by Default, not the selected Dashboard or custom SDK theme. The browser wraps the CSS in a scope rooted at the theme-specific QuestUI class. Use `:scope` to target that root itself.
 
 The palette lists registered themes; the user chooses one. The saved theme ID for the current Discord account can be restored on a later registration. Unregistering a theme does not delete any account's saved preference. Removing an active theme falls back to Default; the saved preference is retained until the user selects another theme. The returned disposer is idempotent and ownership-specific. If cleanup fails, retry the disposer; do not discard it on error.
 

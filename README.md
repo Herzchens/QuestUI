@@ -124,6 +124,7 @@ Accepting a single Quest from its card can start a compatible idle Orion engine 
 ### 🔔 Notifications and Notification Center
 
 - **Notification Center:** an account-scoped inbox backed by sanitized Event Log events, with Quest artwork for supported events and per-account unread, read and clear state. It lists new Quests, confirmed Accept and Claim results (one row per Quest), actionable failures, and update notices. Clearing the inbox never deletes Event Log history, and one account never sees another account's feed.
+- **Notification Center preferences:** open the Settings gear inside the Center to configure each of its 13 event types independently. **Notify** (default) adds an unread entry, **Silent** keeps the entry without an unread alert, and **Disabled** omits new events from the Center. Preferences are saved per Discord account and apply only to new events. They do not change existing inbox history, Event Log entries or the separate Vencord notification toggles.
 - **Notifications:** three independent toggles (New Quest Available, Ready to Claim, Problems), delivered through Vencord's Notifications API. Depending on your Vencord notification settings they appear as in-app toasts or native desktop notifications. Existing history is never replayed as new notifications on startup, account switch or when you turn a setting on.
 
 ### 🧾 Event Viewer
@@ -144,6 +145,7 @@ Supports QuestUI and OrionQuests, each with its own status card, release channel
 - **Update channels:** QuestUI and OrionQuests each have their own pre-release setting. You can opt in to pre-releases for one and not the other.
 - **Skip / Snooze:** Skip ignores that version. Snooze postpones it for 1 day.
 - **Grouped preflight:** before an update is offered, the Update Center checks Environment (platform, Git, Node.js, Vencord source, write access), Repository (official origin, branch, HEAD, history, versions), Release Verification (eligibility, authentication, metadata, target commit, tag), Working Tree & Safety (update lock, Git state, local work, ignored-file collisions, revalidation) and Recovery Readiness (current Vencord runtime and recovery storage). You can recheck after fixing a problem, and a warning asks you to confirm with **Still Update?**.
+- **Preflight reuse:** reopening the Update Center reuses ongoing inspections and recent results for the same account session and product. Press **Recheck** for a fresh inspection; installation safety checks still apply.
 - **Live installation progress:** the update shows each stage as it happens: prepare, snapshot, checkout, build, postflight and finalize. You must restart Discord afterwards.
 - **QuestUI self-update:** requires a clean checkout of the official history and a release tag signed with QuestUI's pinned SSH key, on official `main`. Dirty local work is never discarded. QuestUI snapshots the working Vencord build first and restores it if the new build fails.
 - **OrionQuests update:** validates the target tag, version and ancestry against upstream `main`. Orion's upstream tags are not signed by a pinned key, so QuestUI does not claim cryptographic verification for Orion. A dirty or divergent checkout asks you to **Keep** or **Discard & update**. Keep changes nothing. Discard only runs after QuestUI rechecks the exact state you were shown. Orion also snapshots the known-good build and rolls back if the build fails, as long as the checkout is still safe to restore. If your local state changed during the update, it refuses to roll back rather than overwrite newer work.
@@ -220,9 +222,9 @@ For developers, you can enable local-only performance measurements by setting `d
 
 QuestUI can enhance Discord's own Quest Home page without replacing it. It wraps the native page, so Discord's cards, scrolling, search and actions keep working.
 
-Quest Home Integration is **on by default** for each account. Use the scroll-shaped toggle in the Quest Home header to switch it off or on, or the gear next to it to open **Quest Home Settings**, which opens beside the page (as an overlay on narrow windows). Changes are previewed live. They only save when you press **Apply**, and **Cancel** discards them. Settings are stored per Discord account.
+Quest Home Integration is **on by default** for each account. Use the Settings gear in the Quest Home header to open **Quest Home Settings**, which opens beside the page (as an overlay on narrow windows). Switch the integration on or off in the editor. Changes are previewed live. They only save when you press **Apply**, and **Cancel** discards them. Settings are stored per Discord account.
 
-The Quest Home header also gets Reload, Update and Event Log shortcuts, and Accept All / Claim All follow the same rules as in the Dashboard. The Claimed count comes from Discord's own history.
+The Quest Home header also gets Reload, Update Center, Event Log and Notification Center shortcuts, and Accept All / Claim All follow the same rules as in the Dashboard. The Claimed count comes from Discord's own history.
 
 **Layout presets**
 
@@ -387,12 +389,13 @@ Automated tests and CI cannot replace testing in a live Discord client.
 | Quest list looks stale | Last refresh was a while ago | Use Reload, or lower the automatic reload interval (minimum 10m) |
 | Ultra looks flat or has no animated effects | Hardware Acceleration is off, OpenAsar is installed, the GPU failed to start the effect, or Reduced Motion is active | Check the Ultra requirements and restart Discord. If the effect cannot run, QuestUI keeps the theme's normal look. Use Max or lower to stop it retrying |
 | Animations are still reduced with Reduced Motion turned off | Your system's reduced-motion preference still applies, or Graphics is set to Light, which includes Reduced Motion | Pick a Graphics level above Light, then check your OS animation setting (see below) |
-| Quest Home looks like plain Discord | Integration is off, the Native preset is selected, or settings have an unapplied draft | Turn the scroll toggle on, or open Quest Home Settings and press Apply |
+| Quest Home looks like plain Discord | Integration is off, the Native preset is selected, or settings have an unapplied draft | Open Quest Home Settings, enable the integration and press Apply |
 | Cannot accept or resume a Quest | The Quest is Ignored | Unignore it first |
 | Claim All stopped midway | Account change, state mismatch, rate limit, or a CAPTCHA/verification prompt | Finish any verification in Discord, wait out the rate limit, then run it again. Results already confirmed are kept |
 | Update Center refuses to update QuestUI | Dirty checkout, history that is not official, or an unsigned release target | Commit, stash or move local changes, then press Recheck. Do not bypass a failed signature or provenance check with `git pull`. Open an issue |
 | `git pull --ff-only` fails after an update | The checkout is in detached HEAD state | See [Updating](#updating) |
 | No notifications | The category is toggled off, or Vencord notification settings block them | Check QuestUI's three notification toggles and Vencord's notification settings |
+| Missing or silent Notification Center entries | The event type is set to Disabled or Silent | Open the Center's Settings gear and select Notify for that event type; changes apply to new events only |
 
 Where to find your OS animation setting (QuestUI follows it, so animations stay reduced while it asks for reduced motion):
 - **Windows 11:** Settings > Accessibility > Visual effects > turn Animation effects on
@@ -450,7 +453,7 @@ Ultra needs Hardware Acceleration and does not support OpenAsar. Restore Discord
 <details>
 <summary><b>Does Quest Home Integration replace Discord's Quest page?</b></summary>
 <br>
-No. It decorates and reorganizes the native page, and Discord's own cards and actions stay in charge. Choose the Native preset or turn the scroll toggle off to go back to Discord's page.
+No. It decorates and reorganizes the native page, and Discord's own cards and actions stay in charge. Choose the Native preset or disable the integration in Quest Home Settings, then press Apply to go back to Discord's page.
 </details>
 
 <details>

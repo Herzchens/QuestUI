@@ -1,8 +1,17 @@
 # Release channels
 
-## Stable candidate - v1.6.0 (unreleased)
+## Stable target - v1.6.1
 
-- Runtime and legacy updater metadata target **v1.6.0**. Published Stable remains **v1.5.1** until promotion and signed release.
+- Source: `Herzchens/QuestUI` branch `main`.
+- Runtime and legacy updater metadata target **v1.6.1**. The published channel is determined by the [latest GitHub release](https://github.com/Herzchens/QuestUI/releases/latest); version metadata alone does not publish a release.
+- Restores native Quest Home layout and profile badge compatibility (#36, #40), localized control and action detection (#35), Notification Center artwork rendering (#38), account-session-scoped preflight reuse (#39), and independent Quest Home theme ownership (#37).
+- Adds account-scoped per-event Notification Center preferences (Notify, Silent, Disabled), effective for new events only. Event Log history and Vencord notification toggles remain independent.
+- Quest Home remains a preview with Default as its only selectable theme. Theme SDK v1, Ultra requirements, BetterDiscord limitations and OrionQuests version requirements remain unchanged from v1.6.0.
+- The publishing checklist below applies to the exact final release-prep target; automated compatibility checks do not establish live Discord acceptance.
+
+## Previous Stable - v1.6.0
+
+- Published Stable: **v1.6.0** (2026-12-02).
 - Quest Home Integration is a preview, on by default for each account, with Custom (default), Farming, Minimal and Native presets. Only the Default Quest Home theme is selectable. BetterDiscord remains unsupported for this release; its read-only developer preview is not a release artifact.
 - Theme SDK v1 is a trusted-local CSS API.
 - Ultra requires Hardware Acceleration; OpenAsar is unsupported for Ultra. QuestUI does not detect either condition in advance. If a theme's GPU layer fails or its WebGL context is lost, only that layer is removed and the theme's CSS remains; the saved Ultra selection is not changed. Live performance acceptance and the existing release gates remain required.
@@ -10,20 +19,20 @@
 - Official-release Update Center includes grouped preflight, recheck, installation and rollback progress. Signed QuestUI release and official Orion release policies remain unchanged.
 - Native updater integration runs on Windows, macOS and Linux. The cross-platform tests are not a substitute for live Discord desktop acceptance.
 
-## Beta - v1.6.0-beta3
+## Previous Beta - v1.6.0-beta3
 
-- Stable remains **v1.5.1** until v1.6 is promoted.
+- At the time of this beta, published Stable was **v1.5.1**.
 - Beta release target: **v1.6.0-beta3** (2026-11-28).
 - Like earlier beta releases, the reviewed candidate must be promoted to official `main` before its pinned-key SSH-signed annotated release tag is created, and exact-target Compatibility CI must pass before publication.
 - Users will receive this release through Update Center only when QuestUI pre-release updates are enabled.
 - Scope includes the six built-in Dashboard themes (Default, Liquid Glass, Obsidian, Sakura, Terminal, Origami), shared Graphics quality and Reduced Motion controls, dynamic Accept All / Claim All batch actions with native mutation guards, fail-closed Ignore persistence with shared account snapshots and Orion exclusion/fallback enforcement, and runtime/diagnostics hardening.
-- A public custom-theme API and independent Quest Home theming were not included in this beta; the current Stable candidate includes the trusted-local CSS SDK.
+- A public custom-theme API and independent Quest Home theming were not included in this beta; v1.6.0 Stable introduced the trusted-local CSS SDK.
 - The legacy root `version.ts` remains compatibility metadata; `src/plugin/version.ts` remains the canonical runtime version source.
 - OrionQuests core control compatibility remains v4.10.7+ (v4.11.0+ for structured events and full scheduler tags).
 
 ## Previous Beta - v1.6.0-beta2
 
-- Stable remains **v1.5.1** until v1.6 is promoted.
+- At the time of this beta, published Stable was **v1.5.1**.
 - Beta release target: **v1.6.0-beta2** (2026-11-24).
 - The reviewed release candidate must be promoted to official `main` before its SSH-signed annotated release tag is published.
 - Users receive this release through Update Center only when QuestUI pre-release updates are enabled.
@@ -37,7 +46,7 @@
 
 ## Previous Beta - v1.6.0-beta1
 
-- Stable remains **v1.5.1** until v1.6 is promoted.
+- At the time of this beta, published Stable was **v1.5.1**.
 - Beta release target: **v1.6.0-beta1** (2026-11-22).
 - Beta publication still follows the managed updater trust model: the reviewed candidate must be promoted to official `main` before the signed annotated tag is created. A feature-branch-only tag is not a valid managed-update target.
 - Users receive this release through Update Center only when QuestUI pre-release updates are enabled.
@@ -47,7 +56,7 @@
 
 QuestUI publishes Stable from `main`. Historical beta/fork pairings are documented only for old release context and are not current installation targets.
 
-## Stable - v1.5.1
+## Previous Stable - v1.5.1
 
 - Source: `Herzchens/QuestUI` branch `main`.
 - Release target: **v1.5.1** (2026-11-11).
