@@ -9,7 +9,7 @@ import { resolveQuestArtwork, type QuestTheme } from "../quests/presentation";
 import { findQuestByIdentity, safeQuestArtworkUrl, taskTypeForKey } from "../quests/presentationLogic";
 import { useQuestOrbMultiplierState } from "../orbs/multiplier";
 import { formatQuestRewardLabel } from "../orbs/rewards";
-import { useDashboardThemeClassName, useDashboardThemeId } from "../themes/runtime";
+import { useSurfaceThemeClassName, useSurfaceThemeId } from "../themes/runtime";
 import { terminalArtworkGrid, useTerminalArtwork } from "../themes/terminal/useArtwork";
 import { UpdateCenterIcon } from "../updates/status";
 import {
@@ -248,7 +248,8 @@ function NotificationArtworkImage({ displayUrl, pixel, item }: {
     </>;
 }
 
-function NotificationQuestArtwork({ item, quest }: {
+function NotificationQuestArtwork({ item, quest, homeSurface }: {
+    homeSurface: boolean;
     item: NotificationCenterItem;
     quest: NormalizedQuest | null;
 }) {
@@ -256,7 +257,7 @@ function NotificationQuestArtwork({ item, quest }: {
     const savedArtwork = safeQuestArtworkUrl(theme === "light" ? item.event.quest?.artworkLight : item.event.quest?.artworkDark)
         ?? safeQuestArtworkUrl(theme === "light" ? item.event.quest?.artworkDark : item.event.quest?.artworkLight);
     const imageUrl = resolveQuestArtwork(quest, theme) ?? savedArtwork;
-    const dashboardThemeId = useDashboardThemeId();
+    const dashboardThemeId = useSurfaceThemeId(homeSurface);
     const pixel = useTerminalArtwork(dashboardThemeId === "terminal", imageUrl, "notification");
     const pixelUrl = pixel?.png;
     const displayUrl = pixelUrl ?? imageUrl;
@@ -302,7 +303,7 @@ function ActionButton({ children, icon, disabled, danger, onClick }: {
     );
 }
 
-export function NotificationCenterPanel({ feed, dashboardSurface = false }: { feed: NotificationCenterFeed; dashboardSurface?: boolean; }) {
+export function NotificationCenterPanel({ feed, dashboardSurface = false, homeSurface = false }: { feed: NotificationCenterFeed; dashboardSurface?: boolean; homeSurface?: boolean; }) {
     const { receivesBoost } = useQuestOrbMultiplierState();
     const [now, setNow] = useState(Date.now());
     const [busy, setBusy] = useState(false);
@@ -337,7 +338,7 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
     };
 
     return (
-        <div className={useDashboardThemeClassName("quest-ui-notification-center-panel", dashboardSurface && "quest-ui-ultra-secondary")} role="dialog" aria-label="Notification Center">
+        <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-notification-center-panel", dashboardSurface && "quest-ui-ultra-secondary")} role="dialog" aria-label="Notification Center">
             <div className="quest-ui-notification-center-header">
                 <div>
                     <strong>Notification Center</strong>
@@ -410,7 +411,7 @@ export function NotificationCenterPanel({ feed, dashboardSurface = false }: { fe
                         className={`quest-ui-notification-center-row is-${item.tone}${item.read ? " is-read" : " is-unread"}`}
                         role="listitem"
                     >
-                        <NotificationQuestArtwork item={item} quest={quest} />
+                        <NotificationQuestArtwork item={item} quest={quest} homeSurface={homeSurface} />
                         <div className="quest-ui-notification-center-row-main">
                             <div className="quest-ui-notification-center-row-heading">
                                 <strong>{item.title}</strong>

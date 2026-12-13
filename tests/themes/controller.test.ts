@@ -1,5 +1,6 @@
 import { withSeasonalThemePreviews } from "../../src/themes/seasonalPreviews";
 import { createThemeSDK } from "../../src/themes/sdk";
+import { scopeDashboardThemeCSS, scopeHomeThemeCSS } from "../../src/themes/scope";
 import { createThemeRendering } from "../../src/themes/rendering";
 import { graphicsQualityPolicy } from "../../src/graphics/policy";
 import { supportsUltra } from "../../src/dashboard/graphicsLogic";
@@ -589,26 +590,35 @@ import * as appearanceTS from "typescript";
     });
     const activeStyles = new Set<string>();
     const customNodes = new Set<object>();
-    const root = {
-        appendChild(node: any) { node.parentNode=root;customNodes.add(node); }
-    };
-    const doc = {
-        createElement() {
-            return {parentNode:null,textContent:"",remove(){customNodes.delete(this);this.parentNode=null;}};
-        }
-    };
+    const homeNodes = new Set<object>();
     let switchOnEnable = false;
-    const modules: Record<string, any> = {
-        "@api/Styles":{
-            managedStyleRootNode:root,requireStyle:()=>({dom:null}),
-            enableStyle(style:string){
-                activeStyles.add(style);
-                if(switchOnEnable && style==="sakura") {
+    const root = {
+        appendChild(node: any) {
+            node.parentNode=root;
+            if (node.dataset.questuiHomeStyles) homeNodes.add(node);
+            else if (node.dataset.vencordName) {
+                activeStyles.add(node.dataset.vencordName);
+                assert.ok(node.textContent.startsWith("@scope (:root) to (.quest-ui-home-surface)"));
+                if (switchOnEnable && node.dataset.vencordName === "sakura") {
                     switchOnEnable=false;
                     account={accountId:"2",generation:account.generation+1};appearance.refresh();
                 }
-            },
-            disableStyle(style:string){activeStyles.delete(style);return true;}
+            } else customNodes.add(node);
+        }
+    };
+    const doc = {
+        createElement() {
+            return {parentNode:null,textContent:"",dataset:{} as Record<string,string>,remove(){
+                if(this.parentNode) activeStyles.delete(this.dataset.vencordName);
+                customNodes.delete(this);homeNodes.delete(this);this.parentNode=null;
+            }};
+        }
+    };
+    const modules: Record<string, any> = {
+        "@api/Styles":{
+            managedStyleRootNode:root,
+            requireStyle:(name:string)=>({name,source:".fixture {color:red}",classNames:{},dom:null}),
+            compileStyle(style:{source:string;dom:{textContent:string}}){style.dom.textContent=style.source;}
         },
         "@webpack/common":{React:{useSyncExternalStore:(_:unknown,read:()=>unknown)=>read()}},
         "./lifecycle":{createThemePluginLifecycle},
@@ -616,7 +626,7 @@ import * as appearanceTS from "typescript";
         "../graphics/runtime":{useGraphicsRootClasses:(ultraAvailable=false)=>["quest-ui-quality-"+graphicsQualityPolicy(appearance.getSnapshot().graphics,ultraAvailable).id],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},
         "../dashboard/graphicsLogic":{supportsUltra},
         "./rendering":{createThemeRendering},"./sdk":{createThemeSDK},
-        "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css},
+        "./scope":{prepareScopedThemeCSS:(_selector:string,css:string)=>css,scopeDashboardThemeCSS,scopeHomeThemeCSS},
         "../plugin/appearance":{
             getAccountAppearance:appearance.getSnapshot,subscribeAccountAppearance:appearance.subscribe,
             refreshAccountAppearance:appearance.refresh,updateAccountAppearance:appearance.update
@@ -624,6 +634,7 @@ import * as appearanceTS from "typescript";
         "../plugin/accountSession":{isCurrentAccountSession:(session:unknown)=>session===account},
         "./registry":{
             DEFAULT_DASHBOARD_THEME_ID:"default",
+            DEFAULT_HOME_STYLE_NAMES:["default"],
             DASHBOARD_THEMES:["default","liquid-glass","sakura","terminal"].map(id=>({id,label:id,styles:[id]}))
         }
     };
@@ -640,6 +651,7 @@ import * as appearanceTS from "typescript";
     const move=(id:string)=>{account={accountId:id,generation:account.generation+1};appearance.refresh();};
     try {
         appearance.start();runtime.startDashboardThemes(appearance.getSnapshot().theme);
+        assert.equal(homeNodes.size,1);
         assert.deepEqual([...activeStyles],["sakura"]);
         const stale=account;move("2");
         assert.deepEqual([...activeStyles],["terminal"]);assert.equal(appearance.getSnapshot().graphics,"light");
@@ -657,6 +669,10 @@ import * as appearanceTS from "typescript";
         assert.deepEqual(qualityClass("quest-ui-update-panel","quest-ui-ultra-secondary"),["quest-ui-quality-ultra"]);
         assert.deepEqual(qualityClass("quest-ui-home-enhanced"),["quest-ui-quality-max"]);
         runtime.chooseAccountTheme(account,"terminal");
+        const homeClass = runtime.useSurfaceThemeClassName(true,"quest-ui-event-surface","quest-ui-ultra-secondary").split(" ");
+        assert.ok(homeClass.includes("quest-ui-theme-default") && homeClass.includes("quest-ui-home-surface"));
+        assert.ok(!homeClass.includes("quest-ui-theme-terminal") && !homeClass.includes("quest-ui-ultra-secondary") && !homeClass.includes("quest-ui-quality-ultra"));
+        assert.equal(homeNodes.size,1);
         assert.deepEqual(qualityClass("quest-ui-dashboard-shell"),["quest-ui-quality-ultra"]);
         assert.deepEqual(qualityClass("quest-ui-update-panel","quest-ui-ultra-secondary"),["quest-ui-quality-ultra"]);
         assert.deepEqual(qualityClass("quest-ui-update-panel"),["quest-ui-quality-max"]);
@@ -675,7 +691,7 @@ import * as appearanceTS from "typescript";
         switchOnEnable=true;move("1"); // Style enable publishes a newer account.
         assert.equal(account.accountId,"2");assert.deepEqual([...activeStyles],["terminal"]);
         assert.equal(runtime.themeSDK.getActiveTheme(),"terminal");
-        runtime.stopDashboardThemes();assert.equal(activeStyles.size,0);assert.equal(customNodes.size,0);
+        runtime.stopDashboardThemes();assert.equal(activeStyles.size,0);assert.equal(customNodes.size,0);assert.equal(homeNodes.size,0);
         move("1");assert.equal(activeStyles.size,0);
         runtime.startDashboardThemes(appearance.getSnapshot().theme);
         assert.deepEqual([...activeStyles],["sakura"]);

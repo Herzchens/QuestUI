@@ -1,4 +1,4 @@
-import { disableStyle, enableStyle, managedStyleRootNode, requireStyle } from "@api/Styles";
+import { compileStyle, managedStyleRootNode, requireStyle } from "@api/Styles";
 import { React } from "@webpack/common";
 
 import { createThemePluginLifecycle } from "./lifecycle";
@@ -7,22 +7,53 @@ import { useEffectiveReducedMotion, useGraphicsQualityPolicy, useGraphicsRootCla
 import { afterSurfacePaint, createThemeRendering, type ThemeSurface } from "./rendering";
 import { createThemeSDK } from "./sdk";
 import { supportsUltra } from "../dashboard/graphicsLogic";
-import { prepareScopedThemeCSS } from "./scope";
+import { prepareScopedThemeCSS, scopeDashboardThemeCSS, scopeHomeThemeCSS } from "./scope";
 import type { ThemeStyleAdapter } from "./controller";
 import { getAccountAppearance, refreshAccountAppearance, subscribeAccountAppearance, updateAccountAppearance } from "../plugin/appearance";
 import { isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
-import { DASHBOARD_THEMES, DEFAULT_DASHBOARD_THEME_ID } from "./registry";
+import { DASHBOARD_THEMES, DEFAULT_DASHBOARD_THEME_ID, DEFAULT_HOME_STYLE_NAMES } from "./registry";
 
+// Own the scoped DOM copies rather than mutating Vencord's managed source.
+// Vencord's compileStyle still resolves native class substitutions; a dev
+ // stylesheet recompile cannot accidentally remove the isolation wrapper.
+const dashboardStyleNodes = new Map<string, HTMLStyleElement>();
+let homeStyleNode: HTMLStyleElement | undefined;
+function compiledThemeStyle(name: string): HTMLStyleElement {
+    const style = requireStyle(name);
+    const dom = document.createElement("style");
+    dom.dataset.vencordName = style.name;
+    compileStyle({ ...style, dom });
+    return dom;
+}
+function startHomeStyles() {
+    if (homeStyleNode) return;
+    // Verify scope support before enabling any scoped sheets.
+    prepareScopedThemeCSS(".quest-ui-home-surface", ".probe { color: inherit; }");
+    const node = document.createElement("style");
+    node.dataset.questuiHomeStyles = "default";
+    node.textContent = scopeHomeThemeCSS(DEFAULT_HOME_STYLE_NAMES.map(name => compiledThemeStyle(name).textContent ?? ""));
+    homeStyleNode = node;
+    try { managedStyleRootNode.appendChild(node); }
+    catch (error) { stopHomeStyles(); throw error; }
+}
+function stopHomeStyles() {
+    homeStyleNode?.remove();
+    homeStyleNode = undefined;
+}
 const styleAdapter: ThemeStyleAdapter = {
     validate: name => { if (custom.styles.owns(name)) custom.styles.validate(name); else requireStyle(name); },
-    enable: name => { if (custom.styles.owns(name)) custom.styles.enable(name, managedStyleRootNode); else enableStyle(name); },
+    enable: name => {
+        if (custom.styles.owns(name)) return custom.styles.enable(name, managedStyleRootNode);
+        if (dashboardStyleNodes.has(name)) return;
+        const node = compiledThemeStyle(name);
+        node.textContent = scopeDashboardThemeCSS(node.textContent ?? "");
+        dashboardStyleNodes.set(name, node);
+        managedStyleRootNode.appendChild(node);
+    },
     disable: name => {
         if (custom.styles.owns(name)) return custom.styles.disable(name);
-        if (disableStyle(name)) return;
-        // Also clean up an owned node appended before Vencord's root is connected.
-        const style = requireStyle(name);
-        style.dom?.remove();
-        style.dom = null;
+        dashboardStyleNodes.get(name)?.remove();
+        dashboardStyleNodes.delete(name);
     }
 };
 const controller = createDashboardThemeController(DASHBOARD_THEMES, DEFAULT_DASHBOARD_THEME_ID, styleAdapter);
@@ -35,8 +66,12 @@ const rendering = createThemeRendering(error => console.warn("[QuestUI] Theme re
 
 let releaseAppearance: (() => void) | undefined;
 export function startDashboardThemes(preference: unknown): void {
-    lifecycle.start(preference);
-    if (!lifecycle.isRunning()) return;
+    if (!lifecycle.isRunning()) {
+        startHomeStyles();
+        try { lifecycle.start(preference); }
+        catch (error) { stopHomeStyles(); throw error; }
+    }
+    if (!lifecycle.isRunning()) { stopHomeStyles(); return; }
     rendering.start();
     if (releaseAppearance) return;
     let previous = getAccountAppearance();
@@ -97,6 +132,7 @@ export function stopDashboardThemes(): void {
     releaseAppearance = undefined;
     try { rendering.stop(); } catch (error) { errors.push(error); }
     try { lifecycle.stop(); } catch (error) { errors.push(error); }
+    try { stopHomeStyles(); } catch (error) { errors.push(error); }
     if (errors.length) throw new AggregateError(errors, "QuestUI theme shutdown failed.");
 }
 
@@ -152,9 +188,19 @@ export function useDashboardThemeId(): string {
 export const QUESTUI_THEME_ROOT_CLASS = "quest-ui-theme";
 
 export function useDashboardThemeClassName(...classNames: Array<string | false | null | undefined>): string {
-    const id = useDashboardThemeId();
-    const graphicsClasses = useGraphicsRootClasses(supportsUltra(id) && (classNames.includes("quest-ui-dashboard-shell") || classNames.includes("quest-ui-ultra-secondary")));
-    return [QUESTUI_THEME_ROOT_CLASS, QUESTUI_THEME_ROOT_CLASS + "-" + id, ...graphicsClasses, ...classNames]
+    return useSurfaceThemeClassName(false, ...classNames);
+}
+
+export function useSurfaceThemeId(homeSurface: boolean): string {
+    const dashboardId = useDashboardThemeId();
+    return homeSurface ? DEFAULT_DASHBOARD_THEME_ID : dashboardId;
+}
+
+export function useSurfaceThemeClassName(homeSurface: boolean, ...classNames: Array<string | false | null | undefined>): string {
+    const id = useSurfaceThemeId(homeSurface);
+    const graphicsClasses = useGraphicsRootClasses(!homeSurface && supportsUltra(id) && (classNames.includes("quest-ui-dashboard-shell") || classNames.includes("quest-ui-ultra-secondary")));
+    return [QUESTUI_THEME_ROOT_CLASS, QUESTUI_THEME_ROOT_CLASS + "-" + id, homeSurface && "quest-ui-home-surface", ...graphicsClasses,
+        ...classNames.filter(name => !homeSurface || name !== "quest-ui-ultra-secondary")]
         .filter((value): value is string => typeof value === "string" && value.length > 0)
         .join(" ");
 }
