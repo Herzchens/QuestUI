@@ -578,7 +578,9 @@ jobs:
           fi
 
       - name: Test reporter parser
-        run: node questui/scripts/checkQuestUIReporter.mjs --self-test
+        run: |
+          node questui/scripts/checkQuestUIReporter.mjs --self-test
+          node questui/scripts/instrumentQuestUIReporter.mjs --self-test
 
   orion-companion:
     name: Build with OrionQuests (${{ matrix.variant }})
@@ -739,74 +741,9 @@ jobs:
         working-directory: vencord
         run: pnpm install --frozen-lockfile
 
-      - name: Instrument QuestUI top-bar reporter target
+      - name: Instrument QuestUI reporter targets
         working-directory: vencord
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs = require("fs");
-          const path = "src/webpack/patchWebpack.ts";
-          let source = fs.readFileSync(path, "utf8");
-          const needle = "        if (!moduleMatches) {\n            continue;\n        }\n\n        // Save the result from the previous patch so we can restore it in case a patch group fails.";
-          const replacement = "        if (!moduleMatches) {\n            continue;\n        }\n\n        if (patch.plugin === \"QuestUI\" && String(patch.find).includes(\"data-window-chrome\")) {\n            const headerShape = originalFactoryCode.includes(\"leading:\")\n                && originalFactoryCode.includes(\"title:\")\n                && originalFactoryCode.includes(\"trailing:\")\n                && originalFactoryCode.includes(\"windowKey:\")\n                && originalFactoryCode.includes(\"growLeading:\");\n            console.log(\"[PUP_DEBUG]\", \"QUESTUI_TOPBAR_TARGET\", JSON.stringify({\n                moduleId: String(moduleId),\n                windowChrome: originalFactoryCode.includes(\"data-window-chrome\"),\n                headerShape\n            }));\n        }\n\n        // Save the result from the previous patch so we can restore it in case a patch group fails.";
-          if (!source.includes(needle)) throw new Error("QuestUI reporter target instrumentation point not found");
-          fs.writeFileSync(path, source.replace(needle, replacement));
-          NODE
-
-      - name: Instrument Quest Home patch identity
-        working-directory: vencord
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs = require("fs");
-          const path = "src/webpack/patchWebpack.ts";
-          let source = fs.readFileSync(path, "utf8");
-          const pluginSource = fs.readFileSync("src/userplugins/QuestUI/index.tsx", "utf8");
-          const matches = pluginSource.split("\n").filter(line => line.trim().startsWith("find: /") && line.includes("matchingQuestIds:"));
-          if (matches.length !== 1) throw new Error("Quest Home find signature is ambiguous");
-          const signature = matches[0].trim().slice("find: ".length).replace(/,$/, "");
-          const listener = "function notifyFactoryListeners(moduleId: PropertyKey, factory: AnyModuleFactory) {";
-          if (source.split(listener).length !== 2) throw new Error("Quest Home factory instrumentation point not found");
-          source = source.replace(listener, [
-            "const questHomeCandidateIds = new Set<string>();",
-            listener,
-            "    const identity = String(moduleId);",
-            '    if (!questHomeCandidateIds.has(identity) && ' + signature + '.test(String(factory))) {',
-            '        questHomeCandidateIds.add(identity);',
-            '        console.log("[PUP_DEBUG]", "QUESTUI_HOME_CANDIDATE_ID", JSON.stringify({ moduleId: identity }));',
-            "    }"
-          ].join("\n"));
-          const needle = "        // Save the result from the previous patch so we can restore it in case a patch group fails.";
-          if (source.split(needle).length !== 2) throw new Error("Quest Home reporter instrumentation point not found");
-          const probe = [
-            '        if (patch.plugin === "QuestUI" && String(patch.find).includes("matchingQuestIds:")) {',
-            '            const anchor = /children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/g;',
-            '            const anchorCount = [...originalFactoryCode.matchAll(anchor)].length;',
-            '            const nativeLayout = /(?:backdrop:[\\s\\S]{0,250}?)?header:\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{selectedTab:[\\s\\S]{0,2400}?banner:[\\s\\S]{0,2400}?children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/.test(originalFactoryCode) && originalFactoryCode.includes("onSelectTab:");',
-            '            console.log("[PUP_DEBUG]", "QUESTUI_HOME_TARGET", JSON.stringify({ moduleId: String(moduleId), anchorCount, nativeLayout }));',
-            '        }',
-            needle
-          ].join("\n");
-          source = source.replace(needle, probe);
-          const finish = "    return patchedFactory as PatchedModuleFactory;";
-          if (source.split(finish).length !== 2) throw new Error("Quest Home final patch instrumentation point not found");
-          source = source.replace(finish, [
-            '    if (' + signature + '.test(originalFactoryCode)) {',
-            '        const injected = patchedCode.split("renderQuestHomeSlot(").length - 1;',
-            '        console.log("[PUP_DEBUG]", "QUESTUI_HOME_APPLIED", JSON.stringify({ moduleId: String(moduleId), injected, compiled: patchedFactory !== originalFactory, owner: patchedBy.has("QuestUI") }));',
-            '        if (injected !== 1) {',
-            '            const anchor = /children:\\[(?=[\\w$]+&&null!=[\\w$]+&&\\(0,[\\w$]+\\.jsx\\)\\([\\w$]+,\\{matchingQuestIds:[\\w$]+\\}\\))/g;',
-            '            const matches = [...originalFactoryCode.matchAll(anchor)];',
-            '            const at = matches.length === 1 ? matches[0].index! : -1;',
-            '            const excerpt = at < 0 ? null : originalFactoryCode.slice(Math.max(0, at - 2800), at + 1100);',
-            '            const sectionOccurrences = [...originalFactoryCode.matchAll(/getSectionIdentifierForTargetedQuest:/g)].slice(0,8).map(match=>({at:match.index,excerpt:originalFactoryCode.slice(Math.max(0,match.index!-1600),match.index!+220)}));',
-            '            console.log("[PUP_DEBUG]", "QUESTUI_HOME_MISMATCH", JSON.stringify({ moduleId: String(moduleId), anchorCount: matches.length, nativeLayoutExcerpt: excerpt, sectionOccurrences }));',
-            '        }',
-            '    }',
-            finish
-          ].join("\n"));
-          fs.writeFileSync(path, source);
-          NODE
+        run: node src/userplugins/QuestUI/scripts/instrumentQuestUIReporter.mjs src/webpack/patchWebpack.ts src/userplugins/QuestUI/index.tsx
 
       - name: Build reporter
         working-directory: vencord
