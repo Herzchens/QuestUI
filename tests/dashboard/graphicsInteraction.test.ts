@@ -221,7 +221,7 @@ console.log("Ultra motion lock, locked theme fallback, OS accessibility and Ligh
     const ultraExpression = prop(card, "TerminalPanorama", "ultra");
     const evaluate = (expression: ts.Expression, env: Record<string, unknown>) =>
         new Function(...Object.keys(env), "return (" + expression.getText() + ");")(...Object.values(env));
-    for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "unsupported-test-theme"]) {
+    for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "christmas", "unsupported-test-theme"]) {
         for (const preference of ["0", "1", "2", "3", "4", "4:reduced", "light"]) {
             const available = logic.supportsUltra(theme);
             const policy = evaluate(policyExpression, {
@@ -239,5 +239,5 @@ console.log("Ultra motion lock, locked theme fallback, OS accessibility and Ligh
     const key = initializer(panorama, "key");
     assert.equal(evaluate(key, { source: "data:image/png;base64,AA", ultra: true }), "data:image/png;base64,AA");
     assert.equal(evaluate(key, { source: "data:image/png;base64,AA", ultra: false }), "data:image/png;base64,AA");
-    console.log("Dashboard policy -> QuestCard -> Terminal pixel motion, all six themes and locked fallback PASS");
+    console.log("Dashboard policy -> QuestCard -> Terminal pixel motion, all seven themes and locked fallback PASS");
 }

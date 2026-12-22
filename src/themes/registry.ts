@@ -1,3 +1,20 @@
+import { renderChristmasUltra } from "./christmas/ultra/renderer";
+import christmasUltra from "./christmas/ultra/ultra.css?managed";
+import christmasMaterials from "./christmas/materials.css?managed";
+import christmasFinish from "./christmas/finish.css?managed";
+import christmasTokens from "./christmas/tokens.css?managed";
+import christmasDashboardComponents from "./christmas/dashboard-components.css?managed";
+import christmasScrollbar from "./christmas/scrollbar.css?managed";
+import christmasQuestActions from "./christmas/quest-actions.css?managed";
+import christmasQuestReload from "./christmas/quest-reload.css?managed";
+import christmasNotifications from "./christmas/notifications.css?managed";
+import christmasUpdateCenter from "./christmas/update-center.css?managed";
+import christmasEventLog from "./christmas/event-log.css?managed";
+import christmasOrion from "./christmas/orion.css?managed";
+import christmasDashboard from "./christmas/dashboard.css?managed";
+import christmasGraphics from "./christmas/graphics.css?managed";
+import christmasArt from "./christmas/art.css?managed";
+
 import tokens from "./default/tokens.css?managed";
 import dashboardComponents from "./default/dashboard-components.css?managed";
 import scrollbar from "./default/scrollbar.css?managed";
@@ -250,9 +267,32 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
             origamiGraphics,
             origamiUltraMaterials,
         ]
+    },
+    {
+        id: "christmas",
+        label: "Christmas",
+        ultraRender: renderChristmasUltra,
+        styles: [
+            christmasTokens,
+            christmasDashboardComponents,
+            christmasScrollbar,
+            christmasQuestActions,
+            christmasQuestReload,
+            christmasNotifications,
+            christmasUpdateCenter,
+            christmasEventLog,
+            christmasOrion,
+            christmasDashboard,
+            christmasGraphics,
+            christmasArt,
+            christmasMaterials,
+            christmasFinish,
+            christmasUltra,
+        ]
     }
 ];
 
 
 // Home currently supports Default only, without Dashboard Ultra materials.
 export const DEFAULT_HOME_STYLE_NAMES = DASHBOARD_THEMES[0].styles.filter(name => name !== defaultUltraMaterials);
+

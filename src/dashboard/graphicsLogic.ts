@@ -8,7 +8,7 @@ export const GRAPHICS_PRESETS = [
 
 export const MAX_GRAPHICS_INDEX = 4;
 /** Only approved built-in themes may apply Ultra. */
-export function supportsUltra(theme: unknown): boolean { return theme === "default" || theme === "liquid-glass" || theme === "obsidian" || theme === "sakura" || theme === "terminal" || theme === "origami"; }
+export function supportsUltra(theme: unknown): boolean { return theme === "default" || theme === "liquid-glass" || theme === "obsidian" || theme === "sakura" || theme === "terminal" || theme === "origami" || theme === "christmas"; }
 export function effectiveGraphicsIndex(quality: number, ultraAvailable: boolean): number {
     return quality === 4 && !ultraAvailable ? 3 : quality;
 }

@@ -30,14 +30,14 @@ assert.match(graphicsSource, /M3\.34 19a10 10 0 1 1 17\.32 0/, "Lucide Gauge arc
 assert.match(graphicsSource, /x1="2" y1="12" x2="22" y2="12"/, "Gauge gradient must remain horizontally symmetric");
 assert.doesNotMatch(graphicsSource, /particle|lastBurst|function burst/i, "Particle implementation must be removed");
 assert.match(graphicsSource, /preview && <LockIcon \/>/, "Ultra lock missing");
-for (const theme of ["default","terminal","origami"]) {
+for (const theme of ["default","terminal","origami","christmas"]) {
     assert.match(read("../../src/themes/" + theme + "/graphics.css"), /quest-ui-graphics-gauge\s*\{[^}]*position:\s*relative;\s*left:\s*\.5px;/, theme + " runtime-measured +0.5px optical correction missing");
 }
-for (const theme of ["default","liquid-glass","obsidian","sakura","terminal","origami"]) {
+for (const theme of ["default","liquid-glass","obsidian","sakura","terminal","origami","christmas"]) {
     const css = read("../../src/themes/" + theme + "/graphics.css");
     assert.doesNotMatch(css, /scale[XY]\(/, theme + " must not distort the gauge");
     assert.doesNotMatch(css, /quest-ui-graphics-gauge\s*\{[^}]*transform:/, theme + " must not scale/transform the gauge SVG");
-    if (!["default","terminal","origami"].includes(theme)) assert.doesNotMatch(css, /quest-ui-graphics-gauge\s*\{[^}]*\bleft:/, theme + " must not carry runtime optical correction");
+    if (!["default","terminal","origami","christmas"].includes(theme)) assert.doesNotMatch(css, /quest-ui-graphics-gauge\s*\{[^}]*\bleft:/, theme + " must not carry runtime optical correction");
 }
 assert.doesNotMatch(read("../../src/themes/origami/graphics.css"), /quest-ui-graphics-gauge[^\n]*filter:/, "Origami gauge must not use raster-expanding drop shadow");
 const imports = new Map([...registry.matchAll(/import\s+(\w+)\s+from\s+"\.\/([^"]+)\?managed";/g)].map(m => [m[1], m[2]]));
@@ -80,7 +80,7 @@ for (const pair of document.querySelectorAll(".graphics-header-fixture")) {
     const glyph = graphics.querySelector("svg");
     const glyphBox = glyph.getBoundingClientRect();
     check(Math.abs(glyphBox.width - 20) < .02 && Math.abs(glyphBox.height - 20) < .02, "gauge icon size mismatch");
-    const themeName = ["default","terminal","origami"].find(name => pair.closest(".quest-ui-theme-" + name));
+    const themeName = ["default","terminal","origami","christmas"].find(name => pair.closest(".quest-ui-theme-" + name));
     const expectedSvgX = themeName ? .5 : 0;
     check(Math.abs((glyphBox.left + glyphBox.width/2 - (a.left+a.width/2)) - expectedSvgX) < .08 && Math.abs(glyphBox.top + glyphBox.height/2 - (a.top+a.height/2)) < .08, "gauge optical position mismatch");
     const arcStroke = getComputedStyle(glyph.querySelector("path"));
@@ -366,7 +366,7 @@ function decodeScreenshot(png) {
     return {width,height,channels,data};
 }
 try {
-    for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami"]) {
+    for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "christmas"]) {
         const id = theme === "default" ? "DEFAULT_DASHBOARD_THEME_ID" : '"' + theme + '"';
         const order = registry.match(new RegExp("id:\\s*" + id + "[\\s\\S]*?styles:\\s*\\[([\\s\\S]*?)\\]"))?.[1].split(",").map(s => s.trim()).filter(Boolean);
         assert.ok(order?.length && order.every(n => imports.has(n)), theme + " registry order");
@@ -503,7 +503,7 @@ try {
             bounds.push({cx,cy,mx,my,lx,w,h});
         }
         const [g]=bounds;
-        const expectedRasterX = 32 + sample.phase + (["default","terminal","origami"].includes(sample.theme) ? .5 : 0);
+        const expectedRasterX = 32 + sample.phase + (["default","terminal","origami","christmas"].includes(sample.theme) ? .5 : 0);
         if(Math.abs(g.cx-expectedRasterX)>.65) errors.push(sample.theme+" DPR "+sample.dpr+" phase "+sample.phase+" gauge painted X bounds drift "+JSON.stringify(bounds));
         if(Math.abs(g.mx-expectedRasterX)>.6) errors.push(sample.theme+" DPR "+sample.dpr+" phase "+sample.phase+" gauge optical X center "+JSON.stringify(bounds));
         if(Math.abs(g.lx-g.cx)>.35) errors.push(sample.theme+" DPR "+sample.dpr+" phase "+sample.phase+" gauge luminance X center "+JSON.stringify(bounds));

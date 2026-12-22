@@ -15,6 +15,7 @@ import { effectiveRewardSelection } from "../quests/ignored/logic";
 import { dashboardScopeFromSettings, filterQuests, questStatusCounts, useQuestSnapshot } from "../quests/data";
 import type { NormalizedQuest } from "../quests/data";
 import { resolveQuestArtwork } from "../quests/presentation";
+import { christmasSceneSequence } from "../themes/christmas/scene";
 import { fractureVariantSequence } from "../themes/obsidian/fracture";
 import { ornamentVariantSequence } from "../themes/sakura/ornament";
 import { origamiSceneSequence } from "../themes/origami/scene";
@@ -196,6 +197,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
             )
             : 0
     );
+    const christmasScenes = dashboardThemeId === "christmas" ? christmasSceneSequence(visible.map(quest => quest.id)) : undefined;
     const obsidianVariants = obsidian ? fractureVariantSequence(visible.map(quest => quest.id)) : undefined;
     const sakuraVariants = dashboardThemeId === "sakura" ? ornamentVariantSequence(visible.map(quest => quest.id)) : undefined;
     const origamiScenes = dashboardThemeId === "origami" ? origamiSceneSequence(visible.map(quest => quest.id)) : undefined;
@@ -328,6 +330,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
                             key={quest.id}
                             quest={quest}
                             graphics={graphics}
+                            christmasScene={christmasScenes?.[index]}
                             obsidianFractureVariant={obsidianVariants?.[index]}
                             sakuraOrnamentVariant={sakuraVariants?.[index]}
                             origamiSceneVariant={origamiScenes?.[index]}

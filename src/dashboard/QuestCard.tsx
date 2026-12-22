@@ -12,6 +12,7 @@ import { QuestOrbIcon } from "../orbs/QuestOrbIcon";
 import { QuestCardActions } from "../quests/actions/QuestCardActions";
 import { expiryUrgency, formatExpiry, formatQuestProgress } from "../quests/data";
 import type { NormalizedQuest, QuestTaskType } from "../quests/data";
+import type { ChristmasScene } from "../themes/christmas/scene";
 import { useObsidianArtworkColor } from "../themes/obsidian/useArtworkColor";
 import { useDashboardThemeId } from "../themes/runtime";
 import type { GraphicsQualityPolicy } from "../graphics/policy";
@@ -60,6 +61,7 @@ function ProgressRing({
     angular = false,
     sakura = false,
     terminal = false,
+    christmas = false,
     origami = false
 }: {
     quest: NormalizedQuest;
@@ -68,6 +70,7 @@ function ProgressRing({
     angular?: boolean;
     sakura?: boolean;
     terminal?: boolean;
+    christmas?: boolean;
     origami?: boolean;
 }) {
     const hasRatioOverride = Number.isFinite(ratioOverride);
@@ -86,6 +89,7 @@ function ProgressRing({
     return (
         <div
             className={`quest-ui-progress-ring quest-ui-progress-${quest.status}`}
+            style={christmas ? { "--christmas-fill": `${isClaimed ? 100 : Number.isFinite(progress) ? progress : 0}%` } as CSSProperties : undefined}
             role="img"
             aria-label={isClaimed ? "Claimed" : isExpired ? "Expired" : `${display} complete`}
         >
@@ -333,13 +337,14 @@ function IgnoredQuestTag() {
     );
 }
 
-export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, claimBatchActive, closePopout, obsidianFractureVariant, sakuraOrnamentVariant, origamiSceneVariant, graphics }: {
+export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, claimBatchActive, closePopout, christmasScene, obsidianFractureVariant, sakuraOrnamentVariant, origamiSceneVariant, graphics }: {
     quest: NormalizedQuest;
     graphics: GraphicsQualityPolicy;
     orionSnapshot: OrionControlSnapshot | null;
     ignored: boolean;
     receivesOrbBoost: boolean;
     claimBatchActive: boolean;
+    christmasScene?: ChristmasScene;
     obsidianFractureVariant: number | undefined;
     sakuraOrnamentVariant?: number;
     origamiSceneVariant?: OrigamiAnimal;
@@ -386,6 +391,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
     return (
         <article
             className={`quest-ui-card quest-ui-card-${quest.status}${isAchievement ? " quest-ui-card-achievement" : ""}${ignored ? " quest-ui-card-ignored" : ""}`}
+            data-christmas-scene={christmasScene}
             data-origami-scene={origami ? (origamiSceneVariant ?? origamiScene(quest.id)) : undefined}
             data-obsidian-fracture={obsidian ? obsidianFractureVariant : undefined}
             data-sakura-ornament={dashboardThemeId === "sakura" ? sakuraOrnamentVariant : undefined}
@@ -395,14 +401,15 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
                     ? { "--obsidian-artwork-rgb": artworkColor.join(" ") } as CSSProperties
                     : undefined}
         >
-            {graphics.ambientArtwork && !obsidian && !origami && dashboardThemeId !== "sakura" && dashboardThemeId !== "terminal" && artworkUrl && (
+            {graphics.ambientArtwork && dashboardThemeId !== "christmas" && !obsidian && !origami && dashboardThemeId !== "sakura" && dashboardThemeId !== "terminal" && artworkUrl && (
                 <span className="quest-ui-card-backdrop" aria-hidden="true">
                     <img
+                        key={artworkUrl}
                         src={artworkUrl}
                         alt=""
                         loading="lazy"
                         draggable={false}
-                        onError={event => { event.currentTarget.parentElement?.remove(); }}
+                        onError={event => { event.currentTarget.style.display = "none"; }}
                     />
                 </span>
             )}
@@ -462,7 +469,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
                         complete={quest.status === "claimable" || quest.status === "claimed"}
                     />
                 ) : (
-                    <ProgressRing quest={quest} completion={completion} ratioOverride={progressRatioOverride} angular={obsidian} sakura={dashboardThemeId === "sakura"} terminal={dashboardThemeId === "terminal"} origami={origami} />
+                    <ProgressRing christmas={dashboardThemeId === "christmas"} quest={quest} completion={completion} ratioOverride={progressRatioOverride} angular={obsidian} sakura={dashboardThemeId === "sakura"} terminal={dashboardThemeId === "terminal"} origami={origami} />
                 )}
                 {expiry && (
                     <span className={`quest-ui-card-expiry quest-ui-expiry-${urgency}`} title={expiry}>

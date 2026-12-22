@@ -3,7 +3,7 @@ import { graphicsRootClasses, graphicsQualityPolicy } from "../../src/graphics/p
 import { surfaceGraphicsOptions, surfaceThemeClasses } from "../../src/themes/rootClasses";
 import { createThemeRendering, mountThemeSurface } from "../../src/themes/rendering";
 
-const themes = ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "custom-fixture"];
+const themes = ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "christmas", "custom-fixture"];
 const preferences = ["light", "0", "1", "2", "3", "4", "4:reduced"];
 for (const id of themes) for (const preference of preferences) for (const system of [false, true]) {
     for (const [home, name] of [[false, "quest-ui-dashboard-shell"], [false, "quest-ui-ultra-secondary"], [false, "quest-ui-card"], [true, "quest-ui-ultra-secondary"]] as const) {

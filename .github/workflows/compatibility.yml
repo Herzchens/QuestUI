@@ -399,6 +399,12 @@ jobs:
         run: |
           pnpm exec tsx src/userplugins/QuestUI/tests/themes/surfaceParity.test.ts
 
+      - name: Test Christmas artwork and snow physics
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmas.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmasSnow.test.ts
+
       - name: Build Vencord
         working-directory: vencord
         run: pnpm build

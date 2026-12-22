@@ -1,0 +1,141 @@
+/* Christmas theme palette and reusable values.
+ * Themes own their complete styles, including layout and interaction presentation.
+ * Tokens are an internal convenience, not a limit on theme design.
+ */
+.quest-ui-theme-christmas {
+    --quest-ui-theme-accent: #efb963;
+    --quest-ui-dashboard-border: color-mix(in srgb, var(--quest-ui-theme-accent) 24%, rgba(255, 255, 255, .08));
+    --quest-ui-dashboard-base: #310810;
+    --quest-ui-dashboard-card: #310d14;
+
+    --quest-ui-theme-panel: #1f090e;
+    --quest-ui-theme-surface: #11231e;
+    --quest-ui-theme-surface-avatar: #24252b;
+    --quest-ui-theme-control: #32171a;
+    --quest-ui-theme-control-hover: #503028;
+    --quest-ui-theme-artwork: #1d1f23;
+
+    --quest-ui-theme-danger-surface: #211719;
+    --quest-ui-theme-danger-hover: #1b191c;
+    --quest-ui-theme-success-surface: #181b19;
+    --quest-ui-theme-success-artwork: #1b201d;
+    --quest-ui-theme-warning-artwork: #201d17;
+    --quest-ui-theme-error-artwork: #21191b;
+    --quest-ui-theme-info-artwork: #1d1c23;
+
+    --quest-ui-theme-text-strong: #fff0d4;
+    --quest-ui-theme-text-primary: var(--header-primary, #f2f3f5);
+    --quest-ui-theme-text-normal: var(--text-default, #dbdee1);
+    --quest-ui-theme-text-muted: var(--text-muted, #949ba4);
+    --quest-ui-theme-text-secondary: #b5bac1;
+    --quest-ui-theme-text-subtle: #aeb3ba;
+    --quest-ui-theme-icon: #d7d9dd;
+    --quest-ui-theme-ignored: #c77dff;
+    --quest-ui-notification-info: #c5a4ff;
+
+    --quest-ui-theme-border-faint: rgba(255, 255, 255, .065);
+    --quest-ui-theme-border-soft: rgba(255, 255, 255, .075);
+    --quest-ui-theme-border-muted: rgba(255, 255, 255, .08);
+    --quest-ui-theme-border-control: rgba(255, 255, 255, .105);
+    --quest-ui-theme-border-strong: rgba(255, 255, 255, .14);
+    --quest-ui-theme-row-hover: rgba(255, 255, 255, .022);
+
+    --quest-ui-theme-panel-shadow: rgba(0, 0, 0, .52);
+    --quest-ui-theme-float-shadow: rgba(0, 0, 0, .45);
+    --quest-ui-theme-popout-shadow: rgba(0, 0, 0, .42);
+    --quest-ui-dashboard-filter-shadow-rest: rgba(0, 0, 0, .24);
+    --quest-ui-dashboard-filter-shadow-hover: rgba(0, 0, 0, .28);
+
+    /* Update Center */
+    --quest-ui-update-panel: #250711;
+    --quest-ui-update-product-surface: #0a2923;
+    --quest-ui-update-accent: #f4c775;
+    --quest-ui-update-accent-surface-base: #c37c32;
+    --quest-ui-update-accent-border-base: #f3bd67;
+    --quest-ui-update-accent-hover-border: #ffe6ad;
+    --quest-ui-update-routine: #7d8cff;
+    --quest-ui-update-target-base: #7289ff;
+    --quest-ui-update-title: #f4f5f7;
+    --quest-ui-update-check-text: #e6e0ff;
+    --quest-ui-update-banner-text: #eef0f2;
+    --quest-ui-update-banner-muted: #8e939c;
+    --quest-ui-update-product-title: #f0f1f3;
+    --quest-ui-update-meta: #c9ccd2;
+    --quest-ui-update-muted: #777c85;
+    --quest-ui-update-date: #6f747d;
+    --quest-ui-update-icon: #d8dae0;
+    --quest-ui-update-link: #aeb7ff;
+    --quest-ui-update-link-hover: #d0d5ff;
+    --quest-ui-update-support-link-hover: #d1d6ff;
+    --quest-ui-update-settings-hint: #747983;
+    --quest-ui-update-state-muted: #737883;
+    --quest-ui-update-banner-state-muted: #7c8089;
+    --quest-ui-update-checking: #a8acb5;
+    --quest-ui-update-current: #59d484;
+    --quest-ui-update-available: #9ca7ff;
+    --quest-ui-update-error: #f07578;
+    --quest-ui-update-warning: #e7b84e;
+    --quest-ui-update-banner-current: #49d67d;
+    --quest-ui-update-banner-available: #8c98ff;
+    --quest-ui-update-banner-error: #f06467;
+    --quest-ui-update-alpha: #ff7b7e;
+    --quest-ui-update-old-version: #f47b7e;
+    --quest-ui-update-target: #aab4ff;
+    --quest-ui-update-arrow: #818690;
+
+    /* Event Log */
+    --quest-ui-event-panel-start: #410917;
+    --quest-ui-event-panel-end: #23080c;
+    --quest-ui-event-detail-end: #0c0a12;
+    --quest-ui-event-control-surface: #301414;
+    --quest-ui-event-control-hover: #603122;
+    --quest-ui-event-control-pressed: #22110c;
+    --quest-ui-event-action-island: #2e1312;
+    --quest-ui-event-island-surface: #21110f;
+    --quest-ui-event-island-border: #2c2d34;
+    --quest-ui-event-confirm-surface: #3e1919;
+    --quest-ui-event-confirm-hover: #292930;
+    --quest-ui-event-portal-surface: #2a0a10;
+    --quest-ui-event-island-text: #f4f4f5;
+    --quest-ui-event-detail-action-text: #d9dce2;
+    --quest-ui-event-detail-heading: #f5f6f8;
+    --quest-ui-event-detail-text: #f0f1f4;
+    --quest-ui-event-detail-label: #a6aab3;
+    --quest-ui-event-detail-diagnostic-label: #9da1aa;
+    --quest-ui-event-detail-diagnostic-text: #e6e8ec;
+    --quest-ui-event-detail-diagnostic-surface: #090f0e;
+    --quest-ui-event-detail-diagnostic-code: #b8bdc7;
+    --quest-ui-event-portal-title: #8f939c;
+    --quest-ui-event-title: #f4f5f7;
+    --quest-ui-event-control-text: #f0dfbc;
+    --quest-ui-event-panel-shadow: rgba(0, 0, 0, .48);
+    --quest-ui-event-detail-shadow: rgba(0, 0, 0, .5);
+    --quest-ui-event-search-surface-base: #321614;
+    --quest-ui-event-flat-surface-base: #391710;
+    --quest-ui-event-flat-hover-base: #21172d;
+    --quest-ui-event-storage-surface-base: #32201a;
+    --quest-ui-event-account-change: #f59e42;
+    --quest-ui-event-choice-border: #c6995b;
+    --quest-ui-event-filter-heading: #9ea2aa;
+    --quest-ui-event-filter-text: #e3e5e8;
+    --quest-ui-event-filter-error: #da373c;
+    --quest-ui-event-filter-warning: #b8860b;
+    --quest-ui-event-filter-success: #248046;
+    --quest-ui-event-filter-info: #378bd8;
+    --quest-ui-event-detail-category-text: #d7dae0;
+    --quest-ui-event-detail-runtime-text: #a8cbf5;
+    --quest-ui-event-detail-quest-text: #fee7c3;
+    --quest-ui-event-detail-network-text: #f0c96f;
+    --quest-ui-event-detail-diagnostic-text-accent: #ffe3a1;
+    --quest-ui-event-detail-diagnostic-base: #d7a263;
+    --quest-ui-event-detail-meta-surface-start: #103128;
+    --quest-ui-event-detail-meta-surface-end: #071713;
+    --quest-ui-event-detail-meta-icon-base: #edbf6c;
+    --quest-ui-event-detail-meta-icon-text: #ad8cff;
+    --quest-ui-event-text-normal: var(--text-normal, #dbdee1);
+    --quest-ui-event-text-strong: var(--text-normal, #f2f3f5);
+    --quest-ui-event-text-muted: var(--text-muted, #949ba4);
+    --quest-ui-event-text-muted-soft: var(--text-muted, #b5bac1);
+    --quest-ui-event-interactive-normal: var(--interactive-normal, #b5bac1);
+
+}

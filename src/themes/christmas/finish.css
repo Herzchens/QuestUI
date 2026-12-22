@@ -1,0 +1,350 @@
+/* Materials are shared by the dashboard and independently mounted portal roots. */
+.quest-ui-theme-christmas {
+    --winter-press: inset 0 1px #ffe8a585, inset 0 -2px #16030990, 0 2px 3px #11010585;
+    --winter-metal: #ca9652;
+    --winter-lining: #09231f;
+    --winter-polish: none;
+
+    --winter-ink: #fff0d4;
+    --winter-flakes: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cg%20fill%3D%22%23fff2da%22%3E%3Ccircle%20cx%3D%223%22%20cy%3D%224%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2211%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2232%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2226%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2234%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2215%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2210%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2219%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2242%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2238%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%227%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2231%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2228%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2239%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2223%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2221%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2233%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2218%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2217%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2230%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2216%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2230%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2217%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2218%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2241%22%20cy%3D%2233%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2221%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2223%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2239%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%2228%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2231%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%227%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2238%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2242%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2219%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2210%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2215%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2234%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2226%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2232%22%20r%3D%220.7000000000000001%22%20opacity%3D%220.8400000000000001%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2211%22%20r%3D%220.28%22%20opacity%3D%220.45%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%224%22%20r%3D%220.42000000000000004%22%20opacity%3D%220.5800000000000001%22%2F%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2211%22%20r%3D%220.56%22%20opacity%3D%220.71%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --brand-500: #a16a2a;
+    --brand-360: #ebbb6e;
+    --background-primary: #280b11;
+    --header-secondary: #debf97;
+}
+.quest-ui-theme-christmas.quest-ui-quality-light {
+    --winter-press: none;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-medium,.quest-ui-quality-high,.quest-ui-quality-max,.quest-ui-quality-ultra) {
+    --winter-polish: var(--winter-satin);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-high,.quest-ui-quality-max,.quest-ui-quality-ultra) {
+
+    --winter-metal: #d7a356;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) {
+    --winter-press: inset 0 1px 1px #ffefb7bf, inset 0 -2px 2px #140203ba, 0 2px 3px #0d0007b3;
+    --winter-piping: inset 0 1px #fff2bc, inset 0 -1px #965628, inset 1px 0 #ffd88a88, inset -1px 0 #ca8c41, 0 3px 5px #1000069e;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra).quest-ui-dashboard-shell {
+    background-position: 0 0;
+    background-size: 315px 315px;
+    background-color: #420612;
+    box-shadow: var(--winter-piping), inset 0 0 26px #130102;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard {
+    background: transparent;
+    box-shadow: none;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-dashboard-content {
+    background: transparent;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-content .quest-ui-card:nth-child(n) {
+    --christmas-cloth: #600619;
+    background-position: 30% 62%;
+    background-size: 378px 378px;
+    background-color: var(--christmas-cloth);
+    border-color: #bf853e;
+    box-shadow: var(--winter-piping), inset 0 0 13px #170008c9, inset 0 6px 22px #ffbe6c1a;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-content .quest-ui-card:nth-child(even) {
+    --christmas-cloth: #032825;
+    background-position: 65% 30%;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-content .quest-ui-card:nth-child(n):hover {
+    border-color: #ffdf96;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    border-image: var(--winter-thread) 84 / 26px round;
+    filter: drop-shadow(0 1px .6px #180603);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-card::after,
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-topbar::after {
+    filter: drop-shadow(1px 3px 2px #160306d6) sepia(.14) saturate(1.16);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-topbar::after {
+    background-size: auto 114%;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-display-title > strong,
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-list-title {
+    background: var(--winter-gold) center top / 100% 260% text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: brightness(1.32) drop-shadow(0 2px 1px #190001);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-default-status-product:is(.is-orion,.is-questui) {
+    background-position: center;
+    background-size: 300px 300px;
+    background-color: var(--winter-lining);
+    border-color: var(--winter-metal);
+    box-shadow: var(--winter-piping), inset 0 0 10px #030403;
+}
+.quest-ui-theme-christmas :is(.quest-ui-dashboard-boost-source-tag,.quest-ui-dashboard-orb-balance,.quest-ui-version-chip,.quest-ui-type-badge,.quest-ui-summary-chip-count,.quest-ui-update-attention-badge,.quest-ui-notification-center-task-badge,.quest-ui-event-detail-category,.quest-ui-card-orion-control,.quest-ui-claim-all-button,.quest-ui-update-check-button,.quest-ui-update-install,.quest-ui-event-detail-back,.quest-ui-event-copy-report,.quest-ui-notification-center-action) {
+    border-color: var(--winter-metal);
+    background-image: var(--winter-polish);
+    background-size: 100% 100%;
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) :is(.quest-ui-dashboard-actionbar-primary,.quest-ui-dashboard-actionbar-destinations,.quest-ui-dashboard-filter-control,.quest-ui-dashboard-palette-button,.quest-ui-orion-icon-button,.quest-ui-toolbar-button,.quest-ui-dashboard-orb-balance,.quest-ui-card-action,.quest-ui-dashboard-primary-action,.quest-ui-summary-chip) {
+    background-image: var(--winter-polish) !important;
+    background-size: 100% 100%;
+    border-color: var(--winter-metal);
+    box-shadow: var(--winter-piping);
+    text-shadow: 0 1px 2px #160305;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-summary > .quest-ui-summary-chip {
+    background-color: color-mix(in srgb, currentColor 15%, #16050b);
+    border-color: color-mix(in srgb, currentColor 38%, #c0843d);
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-summary-chip.is-selected {
+    outline: 1px solid #ffe9a9;
+    outline-offset: -2px;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) :is(.quest-ui-toolbar-button,.quest-ui-orion-icon-button,.quest-ui-dashboard-filter-control,.quest-ui-summary-chip):active:not(:disabled) {
+    box-shadow: inset 0 3px 5px #120102;
+}
+.quest-ui-theme-christmas .quest-ui-card-side .quest-ui-achievement-progress-segments > span {
+    background: #200c13;
+    border-color: #b78a47;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 3px #090205, 0 1px #ffda8b82;
+}
+.quest-ui-theme-christmas .quest-ui-card-side .quest-ui-achievement-progress-segments > span.is-filled {
+    background: var(--winter-polish) center / 100% 100% #b41936;
+    box-shadow: var(--winter-press);
+    border-color: #ffdb87;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-card-side .quest-ui-progress-ring {
+    background: linear-gradient(to top, #305465, #c4e0e8 var(--christmas-fill), transparent var(--christmas-fill)), #1c0e15;
+    box-shadow: 0 0 0 1px #fecf75, 0 0 0 2px #894518, 1px 3px 5px #0e0103;
+    isolation: isolate;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-progress-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--winter-crystal) center / cover, var(--winter-flakes) center / cover;
+    pointer-events: none;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-progress-ring > span,
+.quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-progress-ring .quest-ui-progress-state-icon.is-claimed {
+    color: #fff8e2;
+    text-shadow: 0 1px 2px #070513, 0 0 3px #070513, 0 0 5px #070513;
+    filter: drop-shadow(0 1px 1px #090311);
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-card-side .quest-ui-progress-ring::after {
+    background: var(--winter-gold) center / cover;
+    border-radius: 50% 50% 2px 2px;
+    top: -7px;
+    box-shadow: 0 -1px #ffcc74, 0 1px #622b0c;
+}
+@media (forced-colors: active) {
+    .quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-display-title > strong,
+    .quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-dashboard-list-title {
+        -webkit-text-fill-color: CanvasText;
+        filter: none;
+    }
+}
+
+
+/* Popouts are independent theme roots, including nested event menus. */
+.quest-ui-theme-christmas.quest-ui-theme:is(.quest-ui-dashboard-menu-surface,.quest-ui-event-menu-surface,.quest-ui-event-surface,.quest-ui-notification-center-panel,.quest-ui-update-surface) {
+    background-color: #350912 !important;
+    background-position: 30% 15%;
+    border-color: var(--winter-metal) !important;
+    box-shadow: var(--winter-piping,var(--winter-press)), inset 0 0 15px #180305b3, 0 10px 26px #0a020681 !important;
+    color: var(--winter-ink);
+}
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-update-product-entry,.quest-ui-update-product-row,.quest-ui-update-card,.quest-ui-update-banner,.quest-ui-event-detail-meta-card,.quest-ui-notification-center-row,.quest-ui-event-action-island,.quest-ui-event-row,.quest-ui-event-detail-diagnostic > pre,.quest-ui-notification-center-preferences) {
+    background-position: 55% 60%;
+    background-size: 308px 308px;
+    background-color: var(--winter-lining);
+    box-shadow: var(--winter-press);
+    border-color: #ac8047;
+    color: var(--winter-ink);
+}
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-event-log-header,.quest-ui-update-panel-title,.quest-ui-notification-center-header,.quest-ui-dashboard-choice-list-title,.quest-ui-graphics-label,.quest-ui-filter-list-title) {
+    color: #ffdb97 !important;
+    font-family: Georgia, serif;
+    text-shadow: 0 1px 2px #160208;
+}
+.quest-ui-theme-christmas.quest-ui-theme:is(.quest-ui-dashboard-menu-surface,.quest-ui-event-menu-surface) :is(.quest-ui-dashboard-choice-list > button,.quest-ui-event-sort-menu > button,.quest-ui-filter-list-row,.quest-ui-event-filter-list-row) {
+    color: var(--winter-ink);
+    border-color: #956334;
+}
+.quest-ui-theme-christmas.quest-ui-theme:is(.quest-ui-dashboard-menu-surface,.quest-ui-event-menu-surface) :is(.quest-ui-dashboard-choice-list > button,.quest-ui-event-sort-menu > button,.quest-ui-filter-list-row,.quest-ui-event-filter-list-row):is(:hover,.is-selected,[aria-checked="true"],[aria-pressed="true"]):not(:disabled,[aria-disabled="true"]) {
+    background: var(--winter-polish) center / 100% 100% #104537 !important;
+    box-shadow: var(--winter-press);
+    color: #fff1c9 !important;
+}
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-dashboard-choice-list-radio,.quest-ui-filter-list-checkbox,.quest-ui-event-sort-radio,.quest-ui-event-filter-list-box,.quest-ui-filter-list-radio) {
+    border-color: #e1b366 !important;
+    box-shadow: inset 0 1px 2px #291008;
+}
+.quest-ui-theme-christmas:is(.quest-ui-event-surface,.quest-ui-update-surface,.quest-ui-notification-center-panel) :is(.quest-ui-event-flat-control,.quest-ui-update-check-button,.quest-ui-update-install,.quest-ui-notification-center-action,.quest-ui-event-copy-report,.quest-ui-event-detail-back,.quest-ui-update-github-button) {
+    border-color: #c39355;
+    background-image: var(--winter-polish);
+    background-size: 100% 100%;
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-notification-center-row,.quest-ui-update-product-row,.quest-ui-event-row):hover {
+    background-color: #154438;
+}
+
+
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-update-flight-category,.quest-ui-update-preflight,.quest-ui-event-storage,.quest-ui-update-panel-settings) {
+    background-position: center;
+    background-size: 310px 310px;
+    background-color: #231010;
+    border-color: #886038;
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-default-status-settings-button,.quest-ui-product-update-chip,.quest-ui-update-center-button,.quest-ui-dashboard-notification-unread-chip,.quest-ui-filter-count-badge,.quest-ui-filter-list-box,.quest-ui-notification-center-preference-option,.quest-ui-graphics-icon-button,.quest-ui-update-row-version,.quest-ui-event-sort-trigger,.quest-ui-notification-center-current-chip,.quest-ui-claim-all-count,.quest-ui-update-flight-tag,.quest-ui-update-count) {
+    background-image: var(--winter-polish);
+    background-size: 100% 100%;
+    border-color: #ae7b41;
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas.quest-ui-theme .quest-ui-filter-list-row.is-checked .quest-ui-filter-list-box,
+.quest-ui-theme-christmas.quest-ui-theme .quest-ui-notification-center-preference-option[aria-pressed="true"] {
+    background: var(--winter-polish) center / 100% 100% #0d513f !important;
+    border-color: #efc16f !important;
+    color: var(--winter-ink) !important;
+}
+.quest-ui-theme-christmas.quest-ui-theme .quest-ui-event-detail-callout {
+
+    background-size: 300px 300px;
+}
+
+.quest-ui-theme-christmas.quest-ui-theme :is(.quest-ui-dashboard-choice-list-title,.quest-ui-event-log-header > div > strong,.quest-ui-notification-center-header > strong) {
+    color: #ffe2aa !important;
+}
+@container (min-width: 660px) {
+    .quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-card-achievement::after {
+        position: absolute;
+        content: "";
+        inset: 12% 34% 6% 38%;
+        background-position: center;
+        background-size: contain;
+        background-repeat: no-repeat;
+        pointer-events: none;
+        z-index: -1;
+    }
+}
+
+/* Transparent layout wrappers must not acquire a second material surface. */
+.quest-ui-theme-christmas .quest-ui-dashboard-notification-island .quest-ui-dashboard-notification-surface-rect {
+    stroke: var(--winter-metal);
+}
+.quest-ui-theme-christmas .quest-ui-event-log-panel .quest-ui-event-search-shell .quest-ui-event-search {
+    border-color: #95673c;
+    background-color: #240b12;
+}
+.quest-ui-theme-christmas .quest-ui-event-log-panel .quest-ui-event-view-detail {
+    color: #ffd995;
+}
+.quest-ui-theme-christmas .quest-ui-progress-ring:is(.quest-ui-progress-claimed,.quest-ui-progress-expired) > svg:first-child {
+    opacity: 0;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-progress-ring:is(.quest-ui-progress-claimed,.quest-ui-progress-expired)::before {
+    background: var(--winter-crystal) center / cover;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-card-side .quest-ui-progress-ring.quest-ui-progress-claimed {
+    background: #074841;
+}
+.quest-ui-theme-christmas:is(.quest-ui-quality-max,.quest-ui-quality-ultra) .quest-ui-progress-ring .quest-ui-progress-state-icon.is-claimed path {
+    stroke-width: 3;
+}
+@media (forced-colors: active) {
+    .quest-ui-theme-christmas .quest-ui-progress-ring .quest-ui-progress-state-icon path {
+        stroke: CanvasText;
+    }
+}
+
+/* Cut only the painted layers. The button and its keyboard outline retain their bounds. */
+.quest-ui-theme-christmas.quest-ui-dashboard-shell :is(.quest-ui-dashboard-boost-source-tag,.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button) {
+    position: relative;
+    isolation: isolate;
+    --winter-cut: polygon(0 50%, 6px 12%, 10px 0, calc(100% - 10px) 0, calc(100% - 6px) 12%, 100% 50%, calc(100% - 6px) 88%, calc(100% - 10px) 100%, 10px 100%, 6px 88%);
+    --winter-enamel: #391713;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-dashboard-boost-source-tag {
+    --winter-cut: polygon(0 0, 50% 6%, 100% 0, calc(100% - 6px) 50%, 100% 100%, 50% 94%, 0 100%, 6px 50%);
+    --winter-enamel: #7740a9;
+    border-radius: 0;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell :is(.quest-ui-orion-icon-button.is-start,.quest-ui-dashboard-boost-source-tag.is-xbox,.quest-ui-claim-all-button) {
+    --winter-enamel: #0d472f;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell .quest-ui-orion-icon-button.is-stop {
+    --winter-enamel: #83122a;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell :is(.quest-ui-dashboard-boost-source-tag,.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button)::before,
+.quest-ui-theme-christmas.quest-ui-dashboard-shell :is(.quest-ui-dashboard-boost-source-tag,.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    clip-path: var(--winter-cut);
+    background: var(--winter-gold) center / cover #cb9545;
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell :is(.quest-ui-dashboard-boost-source-tag,.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button)::after {
+    inset: 1.5px;
+    z-index: -1;
+    background: var(--winter-polish) center / 100% 100% var(--winter-enamel);
+    box-shadow: var(--winter-press);
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell button:is(.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button):not(:disabled,[aria-disabled="true"]):hover::after {
+    filter: brightness(1.35);
+}
+.quest-ui-theme-christmas.quest-ui-dashboard-shell button:is(.quest-ui-dashboard-filter-control,.quest-ui-orion-icon-button,.quest-ui-claim-all-button):not(:disabled,[aria-disabled="true"]):active::after {
+    filter: brightness(.78);
+}
+.quest-ui-theme-christmas.quest-ui-theme.quest-ui-dashboard-menu-surface .quest-ui-filter-list-row .quest-ui-filter-list-box,
+.quest-ui-theme-christmas.quest-ui-theme.quest-ui-dashboard-choice-list > button > .quest-ui-dashboard-choice-list-radio,
+.quest-ui-theme-christmas.quest-ui-theme.quest-ui-event-menu-surface :is(.quest-ui-event-sort-radio,.quest-ui-event-filter-list-box) {
+    --winter-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20stroke%3D%22%2377cfff%22%20fill%3D%22none%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20transform%3D%22rotate(0%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(60%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(120%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(180%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(240%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(300%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%226.6%22%20fill%3D%22%23072453%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    background: var(--winter-mark) center / contain no-repeat !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-origin: border-box !important;
+}
+.quest-ui-theme-christmas.quest-ui-theme.quest-ui-filter-list .quest-ui-filter-list-row:not(.is-radio) .quest-ui-filter-list-box {
+    --winter-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M3%209H21V23H3Z%22%20fill%3D%22%2332151b%22%20stroke%3D%22%23efbe6b%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M12%207Q2%207%205%202Q8%20-1%2012%207Q16%20-1%2019%202Q22%207%2012%207Z%22%20fill%3D%22%23ab1837%22%20stroke%3D%22%23ffd881%22%20stroke-width%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M1%206H23V10H1Z%22%20fill%3D%22%23b51a35%22%20stroke%3D%22%23ffda8a%22%2F%3E%3Cpath%20d%3D%22M10%206H14V10H10Z%22%20fill%3D%22%23ffda8a%22%2F%3E%3C%2Fsvg%3E");
+}
+.quest-ui-theme-christmas.quest-ui-filter-list .quest-ui-filter-list-row:not(.is-radio) .quest-ui-filter-list-box svg {
+    transform: translateY(3px) scale(.84);
+    stroke-width: 3;
+    stroke: #fff1ba;
+}
+/* Rasterize the selected center and the six arms in a single coordinate space. */
+@media (forced-colors: none) {
+    .quest-ui-theme-christmas.quest-ui-theme.quest-ui-dashboard-choice-list > button.is-selected > .quest-ui-dashboard-choice-list-radio,
+    .quest-ui-theme-christmas.quest-ui-theme.quest-ui-dashboard-menu-surface .quest-ui-filter-list-row.is-radio.is-checked .quest-ui-filter-list-box,
+    .quest-ui-theme-christmas.quest-ui-theme.quest-ui-event-menu-surface button.is-selected .quest-ui-event-sort-radio,
+    .quest-ui-theme-christmas.quest-ui-theme.quest-ui-event-menu-surface .quest-ui-event-filter-list-row.is-radio.is-checked .quest-ui-event-filter-list-box {
+        --winter-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20stroke%3D%22%2377cfff%22%20fill%3D%22none%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20transform%3D%22rotate(0%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(60%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(120%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(180%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(240%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Cpath%20transform%3D%22rotate(300%2012%2012)%22%20d%3D%22M12%201V6M9%203L12%205L15%203%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%226.6%22%20fill%3D%22%23072453%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23b4ecff%22%2F%3E%3C%2Fsvg%3E");
+
+        & > span {
+            visibility: hidden;
+        }
+    }
+}
+@media (forced-colors: active) {
+    .quest-ui-theme-christmas.quest-ui-theme .quest-ui-filter-list-box,
+    .quest-ui-theme-christmas.quest-ui-theme.quest-ui-dashboard-choice-list > button > .quest-ui-dashboard-choice-list-radio {
+        outline: 1px solid ButtonText;
+    }
+}

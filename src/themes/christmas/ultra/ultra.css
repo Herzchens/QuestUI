@@ -1,0 +1,33 @@
+.quest-ui-theme-christmas.quest-ui-quality-ultra.quest-ui-dashboard-shell > .quest-ui-christmas-weather {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 8;
+    pointer-events: none;
+    border-radius: inherit;
+}
+.quest-ui-theme-christmas.quest-ui-quality-ultra .quest-ui-dashboard-topbar::after {
+    transform-origin: 50% 8%;
+    transform: rotate(var(--winter-swing, 0deg));
+}
+@media (forced-colors: active), (prefers-reduced-motion: reduce) {
+    .quest-ui-theme-christmas .quest-ui-christmas-weather { display: none; }
+    .quest-ui-theme-christmas.quest-ui-quality-ultra .quest-ui-dashboard-topbar::after { transform: none; }
+}
+.quest-ui-theme-christmas.quest-ui-quality-ultra {
+    --quest-ui-christmas-crest: #fffaf2;
+    --quest-ui-christmas-snow: #eef5ff;
+    --quest-ui-christmas-ice: #c2d3ea;
+    --quest-ui-christmas-base: #7c87a6;
+    --quest-ui-christmas-shadow: #0a0e2580;
+    --quest-ui-christmas-frost: #fffefa;
+    --quest-ui-christmas-warm: rgba(255,192,100,.105);
+    --quest-ui-christmas-edge: rgba(255,175,84,0);
+    --quest-ui-christmas-shine: rgba(255,234,168,.68);
+    --quest-ui-christmas-glass: #fff4cecc;
+    --quest-ui-christmas-dust: #fff7dcce;
+    --quest-ui-christmas-spray: #f6fbffea;
+    --quest-ui-christmas-near: #fff7edde;
+    --quest-ui-christmas-far: #e1ebff99;
+}
