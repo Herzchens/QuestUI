@@ -49,13 +49,17 @@ float visibility(){
     vec2 q=(p.xy+vec2(.45,.55)/.86*p.z+vec2(16.0,16.0))/vec2(856.0,260.0);
     q.y=1.0-q.y;q*=u_shadowScale;
     float depth=.5-p.z/100.0;
-    float sum=0.0;
+    float sum=0.0,weight=0.0;
     for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
         vec2 tap=clamp(q+vec2(float(x),float(y))*u_texel*1.65,u_texel*.5,u_shadowScale-u_texel*.5);
         float nearest=texture(u_shadow,tap).r;
-        sum+=step(depth-.0015,nearest);
+        // Keep the contact edge sharp while filtering distant casters.
+        float gap=depth-nearest;
+        float kernel=1.0/(1.0+float(x*x+y*y)*(1.0-smoothstep(.003,.045,gap)));
+        sum+=kernel*(1.0-smoothstep(.0014,.0036,gap));
+        weight+=kernel;
     }
-    return sum/9.0;
+    return sum/weight;
 }
 float hash21(vec2 p){
     vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -63,7 +67,7 @@ float hash21(vec2 p){
 void main(){
     if(u_shadowPass){color=vec4(0.0);return;}
     vec3 n=normalize(v_normal),l=normalize(vec3(-.45,-.55,.86));
-    float shade=(.40+.60*max(0.0,dot(n,l))*visibility())/(.40+.60*l.z);
+    float shade=(.34+.66*max(0.0,dot(n,l))*visibility())/(.34+.66*l.z);
     // The original illustration keeps all authored pigments and small props.
     // Apply only depth-derived neutral shading, not an additional scene tint.
     float footprint=max(length(dFdx(v_material)),length(dFdy(v_material)));

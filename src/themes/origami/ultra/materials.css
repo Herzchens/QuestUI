@@ -69,11 +69,12 @@
     transform-origin: 50% 85%;
 }
 .quest-ui-theme-origami.quest-ui-theme.quest-ui-quality-ultra:not(.quest-ui-reduced-motion) :is(.quest-ui-card-action:not(.quest-ui-card-action-enroll,.quest-ui-card-action-ignore),.quest-ui-orion-icon-button,.quest-ui-toolbar-button,.quest-ui-notification-center-action,.quest-ui-update-card-actions > button,.quest-ui-event-island-icon-button):hover:not(:disabled) {
-    rotate: x -12deg;
+    rotate: x -9deg;
     translate: 0 -2px;
 }
 .quest-ui-theme-origami.quest-ui-theme.quest-ui-quality-ultra:not(.quest-ui-reduced-motion) :is(.quest-ui-card-action:not(.quest-ui-card-action-enroll,.quest-ui-card-action-ignore),.quest-ui-orion-icon-button,.quest-ui-toolbar-button,.quest-ui-notification-center-action,.quest-ui-update-card-actions > button,.quest-ui-event-island-icon-button):active:not(:disabled) {
-    rotate: x 8deg;
+    rotate: x 6deg;
+    transition-duration: 55ms;
     translate: 0 1px;
 }
 
@@ -190,10 +191,10 @@
     background-repeat: repeat,no-repeat,no-repeat;
 }
 .quest-ui-theme-origami.quest-ui-theme.quest-ui-quality-ultra:is(.quest-ui-notification-center-panel,.quest-ui-event-log-panel,.quest-ui-event-detail,.quest-ui-event-filter-menu,.quest-ui-event-sort-menu,.quest-ui-update-panel,.quest-ui-filter-list,.quest-ui-dashboard-choice-list,.quest-ui-graphics-menu) {
-    background-image: var(--origami-ultra-cellulose),var(--origami-art-ivory) !important;
-    background-position: left top,center;
-    background-size: 112px 112px,cover;
-    background-repeat: repeat,no-repeat;
+    background-image: var(--origami-ultra-cellulose),var(--origami-variant-crumpled),var(--origami-art-ivory) !important;
+    background-position: left top,center,center;
+    background-size: 96px 112px,100% 100%,cover;
+    background-repeat: repeat,no-repeat,no-repeat;
 }
 /* Control stock is often a nine-slice border image, drawn above backgrounds.
  * Place the fiber pass above that stock, below text, and inside the existing
@@ -350,7 +351,9 @@
     pointer-events: none;
     border-radius: inherit;
     clip-path: polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px);
-    background: var(--origami-ultra-cellulose) left top / 56px 56px repeat;
+    background: var(--origami-ultra-cellulose) left top / 60px 55px repeat,
+        var(--origami-ultra-cellulose) 17px 9px / 114px 74px repeat;
+    box-shadow: inset 0 1px 0 rgba(255, 251, 233, .24), inset 0 -1px 0 rgba(67, 39, 19, .16);
 }
 /* Small paper labels have little room for a quiet center; preserve their
  * existing masks and keep the fiber pitch fine enough to read as cellulose. */
@@ -368,11 +371,57 @@
     .quest-ui-update-count
 )::after {
     inset: 1px;
-    background-size: 42px 42px;
+    background-size: 42px 42px, 91px 56px;
 }
 
 .quest-ui-theme-origami.quest-ui-theme.quest-ui-quality-ultra.quest-ui-ultra-secondary.quest-ui-update-panel :is(.quest-ui-update-flight-category,.quest-ui-update-flight-stage) {
     background-image:var(--origami-ultra-cellulose),var(--origami-portal-stock);
     background-size:112px 112px,cover;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -2px 3px rgba(0,0,0,.18);
+}
+
+.quest-ui-theme-origami.quest-ui-quality-ultra .quest-ui-origami-stage {
+    --origami-stage-foam: #fffde4;
+    --origami-stage-water: #a8eeeb;
+    --origami-stage-deep: #356288;
+    --origami-stage-white: #faffff;
+    --origami-stage-spray: #6ec4da;
+    --origami-stage-amber: #ffe6ac;
+    --origami-stage-ivory: #fff8ea;
+    --origami-stage-star: #fffce2;
+    --origami-stage-gold: #ecc070;
+    --origami-stage-petal: #fff1df;
+    --origami-stage-rose: #df6976;
+    --origami-stage-lilac: #bf81cc;
+    --origami-stage-pollen: #f0ae45;
+    --origami-stage-lime: #d6e583;
+    --origami-stage-ochre: #ffce76;
+    --origami-stage-green: #658239;
+    --origami-stage-rust: #b75529;
+    position: absolute;
+    left: var(--origami-animal-x);
+    top: calc(var(--origami-animal-top) + var(--origami-animal-height) / 2);
+    transform: translate(-50%, -50%);
+    width: min(168px, 94%);
+    height: auto;
+    max-height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.quest-ui-theme-origami.quest-ui-quality-ultra .quest-ui-origami-howl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transform: perspective(220px) rotate3d(var(--origami-ultra-fold-axis),var(--origami-ultra-fold-angle));
+    fill: none;
+    stroke: #fff8ea;
+    stroke-linejoin: bevel;
+    stroke-width: 1.5px;
+}
+.quest-ui-theme-origami.quest-ui-quality-ultra .quest-ui-origami-howl path {
+    vector-effect: non-scaling-stroke;
 }

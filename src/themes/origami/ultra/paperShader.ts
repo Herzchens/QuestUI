@@ -89,6 +89,15 @@ vec3 fiberField(vec2 p){
     float grain=(fine.x-.5)*.085*f+(coarse.x-.5)*.055*c+(pulp.x-.5)*.033;
     // A tiny height field in CSS-pixel units, independent of pigment grain.
     vec2 slope=transpose(rotation)*(fine.yz*fineScale*.006*f+coarse.yz*coarseScale*.019*c+pulp.yz*pulpScale*.035);
+    // Long bast fibres cross the shorter pulp grain in sheet coordinates.
+    // The same density field drives pigment and surface height.
+    mat2 bias=mat2(.80,.60,-.60,.80);
+    vec2 scale=vec2(.085,.74);
+    vec3 strand=noiseGradient(bias*p*scale);
+    float coverage=1.0-smoothstep(.85,2.1,footprint);
+    float thread=smoothstep(.55,.90,strand.x);
+    grain+=coverage*((thread-.22)*.050+(pulp.x-.5)*.027);
+    slope+=transpose(bias)*(strand.yz*scale)*(.065*coverage);
     return vec3(grain,slope);
 }
 vec3 fiberNormal(vec3 n,vec2 slope){
@@ -139,8 +148,14 @@ void main(){
     float width=max(0.12,0.5*fwidth(creaseDistance));
     float ridge=1.0-smoothstep(0.06,0.28+width,creaseDistance);
     float creaseWear=(1.0-smoothstep(0.0,0.85+width,creaseDistance))*0.10;
-    float creaseCompression=exp(-pow((creaseDistance-.62)/.30,2.0))*.035;
-    float shade=(0.38*(0.78+0.22*ao)+0.62*direct)/max(0.38+0.62*reference,0.01)+stock.x+ridge*0.065-creaseCompression;
+    // Round the shoulder on both sides of the fold. A signed base to
+    // GLSL pow is undefined, including when the exponent is 2.0.
+    float shoulder=(creaseDistance-.82)/(.42+width*.48);
+    vec2 across=vec2(dFdx(creaseDistance),-dFdy(creaseDistance));
+    float facing=dot(across,l.xy)/max(length(across),.001);
+    float creaseCompression=exp(-shoulder*shoulder)*(.055-.095*facing);
+    float contact=(1.0-ao)*.085;
+    float shade=(0.38*(0.78+0.22*ao)+0.62*direct)/max(0.38+0.62*reference,0.01)+stock.x+ridge*0.085-creaseCompression-contact;
     if(u_overlay){
         // Like the approved baked wrap, neutral paint preserves scene colors.
         // Geometry drives the local highlights/shadows; no full-card tint.
@@ -153,7 +168,7 @@ void main(){
         vec3 base=v_layer==1?u_childPigment:u_pigment;
         vec3 pigment=back?mix(base,vec3(1.0,0.88,0.73),0.18):base;
         pigment=mix(pigment,vec3(0.94,0.88,0.77),creaseWear);
-        if(v_edge==1)pigment=mix(base,vec3(0.94,0.88,0.77),0.52);
+        if(v_edge==1)pigment=mix(base,vec3(0.94,0.88,0.77),clamp(.60+stock.x*1.8,.38,.79));
         // A bounded thin-layer approximation inspired by measured paper
         // appearance: diffuse body, broad surface sheen, retroreflection and
         // pigment-dependent forward transmission. No metallic specular peak.

@@ -59,7 +59,7 @@ export function createPaperGpu(doc: Document, defer: (dispose: () => void) => vo
         if(gl!.isContextLost())throw Error("Origami context lost.");
         const [pw,ph]=reserve(target,w,h,dpr);
         if(faces.length>64)throw Error("Origami mesh exceeds bounded face capacity.");
-        const renderFaces=buildPaperMesh(faces,neutralOverlay?0:.19);
+        const renderFaces=buildPaperMesh(faces,neutralOverlay?.26:.32);
         if(renderFaces.length>512)throw Error("Origami edge geometry exceeds bounded face capacity.");
         let offset=0,flapCount=0;occluders.fill(0);
         for(const {face,layer,distances,edge} of renderFaces){
