@@ -383,6 +383,12 @@ jobs:
         run: |
           pnpm exec tsx src/userplugins/QuestUI/tests/platform/accountSessionParity.test.ts
 
+      - name: Test shared appearance and filter migrations
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/appearanceParity.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
+
       - name: Build Vencord
         working-directory: vencord
         run: pnpm build

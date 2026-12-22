@@ -1,3 +1,5 @@
+import { sharedPreferences } from "./sharedPreferences";
+import { dashboardFilterDefaults } from "../dashboard/filterPreferences";
 import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
@@ -6,7 +8,6 @@ import { notifyOrionIgnoreIntegrationChanged } from "../orion/ignoreRuntime";
 import { notifyQuestAutoReloadSettingsChanged } from "../quests/reload/auto";
 import {
     DASHBOARD_REWARD_PRESET_OPTIONS,
-    DEFAULT_DASHBOARD_REWARD_CUSTOM_KINDS,
     REWARD_FILTER_OPTIONS
 } from "../quests/rewardFilters";
 import { DASHBOARD_SORT_OPTIONS } from "../dashboard/sort";
@@ -32,23 +33,17 @@ function orionIntegrationDisabled(this: any): boolean {
 export default definePluginSettings({
     showQuestsButtonTopBar: {
         type: OptionType.BOOLEAN,
-        displayName: "Top Bar Button",
-        description: "Show the Quests shortcut in Discord's top bar.",
-        default: true,
+        ...sharedPreferences.showQuestsButtonTopBar,
         restartNeeded: true
     },
     showQuestsButtonSettingsBar: {
         type: OptionType.BOOLEAN,
-        displayName: "Settings Bar Button",
-        description: "Show the Quests shortcut beside mute, deafen and settings.",
-        default: false,
+        ...sharedPreferences.showQuestsButtonSettingsBar,
         restartNeeded: true
     },
     showQuestsButtonBadges: {
         type: OptionType.BOOLEAN,
-        displayName: "Quest Home Counters",
-        description: "Show colored numeric counters on Discord's official Quest Home links. This works independently of QuestUI's shortcut buttons.",
-        default: false,
+        ...sharedPreferences.showQuestsButtonBadges,
         restartNeeded: true
     },
 
@@ -63,28 +58,21 @@ export default definePluginSettings({
     },
     dashboardMode: {
         type: OptionType.BOOLEAN,
-        displayName: "Dashboard • Mode",
-        description: "Open the live mini dashboard when clicking a QuestUI shortcut. Requires the Top Bar Button or Settings Bar Button.",
-        default: true
+        ...sharedPreferences.dashboardMode
     },
     orionIntegration: {
         type: OptionType.BOOLEAN,
-        displayName: "Dashboard • Orion Integration",
-        description: "Show smart Start/Pause/Resume and Stop controls plus per-Quest controls from OrionQuests' live engine/task state. Requires Dashboard Mode and a compatible enabled OrionQuests plugin.",
-        default: true,
+        ...sharedPreferences.orionIntegration,
         onChange: notifyOrionIgnoreIntegrationChanged
     },
     autoReloadQuestList: {
         type: OptionType.BOOLEAN,
-        displayName: "Quest List • Auto Reload",
-        description: "Refresh Discord's Quest list in the background so new Quests can be discovered and notified without opening the Dashboard.",
-        default: true,
+        ...sharedPreferences.autoReloadQuestList,
         onChange: notifyQuestAutoReloadSettingsChanged
     },
     autoReloadQuestListStep: {
         type: OptionType.SLIDER,
-        displayName: "Quest List • Auto Reload Frequency",
-        description: "How often QuestUI asks Discord to refresh the Quest list in the background.",
+        ...sharedPreferences.autoReloadQuestListStep,
         markers: [...QUEST_AUTO_RELOAD_STEP_MARKERS],
         default: DEFAULT_QUEST_AUTO_RELOAD_STEP,
         stickToMarkers: true,
@@ -96,27 +84,20 @@ export default definePluginSettings({
     },
     notifyQuestCompletion: {
         type: OptionType.BOOLEAN,
-        displayName: "Notifications • Ready to Claim",
-        description: "Notify once when an observed enrolled Quest becomes Ready to Claim. Initial startup state never generates a completion notification.",
-        default: true
+        ...sharedPreferences.notifyQuestCompletion
     },
     notifyNewQuestAvailable: {
         type: OptionType.BOOLEAN,
-        displayName: "Notifications • New Quest Available",
-        description: "Notify once when QuestUI observes a previously unseen Quest appear as Available. Startup/account hydration and Ignore/Unignore never generate this notification.",
-        default: true
+        ...sharedPreferences.notifyNewQuestAvailable
     },
     notifyRuntimeProblems: {
         type: OptionType.BOOLEAN,
-        displayName: "Notifications • Problems",
-        description: "Notify about actionable QuestUI/Orion errors and terminal warnings. Normal retries, fallbacks, and progress events are ignored.",
-        default: true
+        ...sharedPreferences.notifyRuntimeProblems
     },
 
     updateCheckStep: {
         type: OptionType.SLIDER,
-        displayName: "Updates • Check frequency",
-        description: "How often QuestUI checks GitHub releases. 0 = manual only.",
+        ...sharedPreferences.updateCheckStep,
         markers: [...UPDATE_CHECK_STEP_MARKERS],
         default: DEFAULT_UPDATE_CHECK_STEP,
         stickToMarkers: true,
@@ -128,9 +109,7 @@ export default definePluginSettings({
     },
     updateIncludePrereleases: {
         type: OptionType.BOOLEAN,
-        displayName: "Updates • QuestUI pre-releases",
-        description: "Include newer QuestUI beta, release-candidate, and other pre-release versions.",
-        default: false,
+        ...sharedPreferences.updateIncludePrereleases,
         onChange: notifyUpdateSettingsChanged
     },
     updateIncludeOrionPrereleases: {
@@ -181,49 +160,49 @@ export default definePluginSettings({
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Available",
         description: "Show available quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowAvailable
     },
     dashboardShowInProgress: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • In Progress",
         description: "Show in-progress quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowInProgress
     },
     dashboardShowClaimable: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Ready to Claim",
         description: "Show quests ready to claim.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowClaimable
     },
     dashboardShowClaimed: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Claimed",
         description: "Show claimed quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowClaimed
     },
     dashboardShowExpired: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Expired",
         description: "Show expired quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowExpired
     },
     dashboardShowIgnored: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Ignored",
         description: "Show Quests ignored locally by QuestUI.",
-        default: false
+        default: dashboardFilterDefaults.dashboardShowIgnored
     },
     dashboardExpiredAgeDays: {
         type: OptionType.NUMBER,
         displayName: "Dashboard • Expired Age",
         description: "Only show expired quests from the last N days. Zero means all history.",
-        default: 0
+        default: dashboardFilterDefaults.dashboardExpiredAgeDays
     },
     dashboardFiltersV16Initialized: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • v1.6 filter defaults initialized",
         description: "Internal migration marker for the v1.6 Dashboard filter baseline.",
-        default: false
+        default: dashboardFilterDefaults.dashboardFiltersV16Initialized
     },
     dashboardRewardPreset: {
         type: OptionType.SELECT,
@@ -235,13 +214,13 @@ export default definePluginSettings({
         type: OptionType.STRING,
         displayName: "Dashboard • Custom Reward Types",
         description: "Internal persisted custom reward-type selection.",
-        default: DEFAULT_DASHBOARD_REWARD_CUSTOM_KINDS
+        default: dashboardFilterDefaults.dashboardRewardCustomKinds
     },
     dashboardRewardFilterV2Initialized: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • v1.6 reward filter initialized",
         description: "Internal migration marker for the v1.6 two-level reward filter.",
-        default: false
+        default: dashboardFilterDefaults.dashboardRewardFilterV2Initialized
     },
     dashboardRewardFilter: {
         type: OptionType.SELECT,
@@ -253,43 +232,40 @@ export default definePluginSettings({
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Play",
         description: "Show play-game quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowPlay
     },
     dashboardShowStream: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Stream",
         description: "Show stream quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowStream
     },
     dashboardShowVideo: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Video",
         description: "Show video quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowVideo
     },
     dashboardShowActivity: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Activity",
         description: "Show Activity and achievement quests.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowActivity
     },
     dashboardShowOther: {
         type: OptionType.BOOLEAN,
         displayName: "Dashboard • Other / Unknown",
         description: "Show unknown Quest task types for forward compatibility.",
-        default: true
+        default: dashboardFilterDefaults.dashboardShowOther
     },
 
     detailedStatus: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Enabled",
-        description: "Replace the QuestUI shortcut attention dot with a numeric badge. Requires the Top Bar Button or Settings Bar Button.",
-        default: false
+        ...sharedPreferences.detailedStatus
     },
     detailedStatusScope: {
         type: OptionType.SELECT,
-        displayName: "Detailed Status • Count Scope",
-        description: "Use Dashboard filters or a separate Detailed Status filter set.",
+        ...sharedPreferences.detailedStatusScope,
         options: [
             { label: "Same as Dashboard filters", value: "dashboard", default: true },
             { label: "Custom filters", value: "custom" }
@@ -297,63 +273,44 @@ export default definePluginSettings({
     },
     detailedShowAvailable: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Available",
-        description: "Count available quests.",
-        default: true
+        ...sharedPreferences.detailedShowAvailable
     },
     detailedShowInProgress: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • In Progress",
-        description: "Count in-progress quests.",
-        default: true
+        ...sharedPreferences.detailedShowInProgress
     },
     detailedShowClaimable: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Ready to Claim",
-        description: "Count quests ready to claim.",
-        default: true
+        ...sharedPreferences.detailedShowClaimable
     },
     detailedRewardFilter: {
         type: OptionType.SELECT,
-        displayName: "Detailed Status • Filter • Reward",
-        description: "Choose which rewards can affect Detailed Status.",
+        ...sharedPreferences.detailedRewardFilter,
         options: REWARD_FILTER_OPTIONS
     },
     detailedIncludeUnknownRewards: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Include Unknown Rewards",
-        description: "Count unknown reward formats while a reward filter is active.",
-        default: true
+        ...sharedPreferences.detailedIncludeUnknownRewards
     },
     detailedShowPlay: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Play",
-        description: "Allow play-game quests to affect Detailed Status.",
-        default: true
+        ...sharedPreferences.detailedShowPlay
     },
     detailedShowStream: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Stream",
-        description: "Allow stream quests to affect Detailed Status.",
-        default: true
+        ...sharedPreferences.detailedShowStream
     },
     detailedShowVideo: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Video",
-        description: "Allow video quests to affect Detailed Status.",
-        default: true
+        ...sharedPreferences.detailedShowVideo
     },
     detailedShowActivity: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Activity",
-        description: "Allow Activity quests to affect Detailed Status.",
-        default: true
+        ...sharedPreferences.detailedShowActivity
     },
     detailedShowOther: {
         type: OptionType.BOOLEAN,
-        displayName: "Detailed Status • Filter • Other / Unknown",
-        description: "Allow unknown Quest task types to affect Detailed Status.",
-        default: true
+        ...sharedPreferences.detailedShowOther
     }
 }, {
     dashboardMode: { disabled: noShortcutButtons },

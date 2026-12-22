@@ -1,10 +1,7 @@
 import settings from "../plugin/settings";
 import type { NormalizedQuest } from "../quests/data";
-import {
-    legacyDashboardRewardSelection,
-    normalizeDashboardRewardPreset,
-    serializeDashboardRewardKinds
-} from "../quests/rewardFilters";
+import { normalizeDashboardRewardPreset } from "../quests/rewardFilters";
+import { dashboardFilterMigration } from "./filterPreferences";
 
 export const DASHBOARD_SETTING_KEYS = [
     "dashboardShowAvailable",
@@ -43,33 +40,7 @@ export function dashboardFilterCount(store: any): number {
 }
 
 export function ensureDashboardV16FilterDefaults(): void {
-    if ((settings.store.detailedRewardFilter as string) === "non-orbs") settings.store.detailedRewardFilter = "all";
-
-    if (settings.store.dashboardRewardFilterV2Initialized !== true) {
-        const migrated = legacyDashboardRewardSelection(settings.store.dashboardRewardFilter as string);
-        settings.store.dashboardRewardPreset = migrated.preset;
-        settings.store.dashboardRewardCustomKinds = serializeDashboardRewardKinds(migrated.customKinds);
-        settings.store.dashboardRewardFilterV2Initialized = true;
-    }
-
-    if (settings.store.dashboardFiltersV16Initialized === true) return;
-
-    // v1.5 defaulted Claimed and Expired off, which made a fresh-looking Dashboard
-    // start with "Filter (2)". v1.6 starts from the full normal Quest history instead.
-    settings.store.dashboardShowAvailable = true;
-    settings.store.dashboardShowInProgress = true;
-    settings.store.dashboardShowClaimable = true;
-    settings.store.dashboardShowClaimed = true;
-    settings.store.dashboardShowExpired = true;
-    settings.store.dashboardExpiredAgeDays = 0;
-    // Reward selection has its own migration above. Fresh settings already default to All,
-    // while existing v1.5 selections must survive the v1.6 status/task baseline migration.
-    settings.store.dashboardShowPlay = true;
-    settings.store.dashboardShowStream = true;
-    settings.store.dashboardShowVideo = true;
-    settings.store.dashboardShowActivity = true;
-    settings.store.dashboardShowOther = true;
-    settings.store.dashboardFiltersV16Initialized = true;
+    Object.assign(settings.store, dashboardFilterMigration(settings.store));
 }
 
 export function clearDashboardFilters(): void {

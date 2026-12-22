@@ -1,4 +1,4 @@
-import type { NormalizedQuest, NormalizedTask, QuestStatus } from "../quests/data";
+import type { NormalizedQuest, NormalizedTask, QuestStatus } from "../quests/model";
 
 export type DashboardSortMode =
     | "expiring"

@@ -29,7 +29,7 @@ export function createAccountAppearance(ports: {
     capture(): AccountSession | null;
     read(): string;
     write(value: string): void;
-    legacy(): Appearance;
+    legacy(session: AccountSession | null): Appearance;
 }) {
     let running = false, changing = false, revision = 0;
     let snapshot: AppearanceSnapshot = Object.freeze({ ...normalize(null), session: null, ready: false });
@@ -45,7 +45,7 @@ export function createAccountAppearance(ports: {
         const session = ports.capture();
         let value = normalize(null), ready = !!session && validId(session.accountId);
         try {
-            value = normalize(ports.legacy());
+            value = normalize(ports.legacy(session));
             if (ready && session) value = decode(ports.read()).get(session.accountId) ?? value;
         } catch {
             ready = false;
@@ -58,7 +58,7 @@ export function createAccountAppearance(ports: {
         changing = true;
         try {
             const map = decode(ports.read());
-            const old = map.get(expected.accountId) ?? normalize(ports.legacy());
+            const old = map.get(expected.accountId) ?? normalize(ports.legacy(expected));
             const next = normalize({ ...old, ...patch });
             if (ports.capture() !== expected || !running) return false;
             if (next.theme !== old.theme || next.graphics !== old.graphics) {
