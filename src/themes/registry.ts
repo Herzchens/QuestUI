@@ -101,8 +101,6 @@ import { renderSakuraUltra } from "./sakura/ultra/renderer";
 import { startObsidianArtwork, stopObsidianArtwork } from "./obsidian/useArtworkColor";
 import { startOrigamiArtwork, stopOrigamiArtwork } from "./origami/useArtworkColor";
 import { startTerminalArtwork, stopTerminalArtwork } from "./terminal/useArtwork";
-import { renderTerminalUltra } from "./terminal/ultra/renderer";
-import terminalWorkerSource from "file://./terminal/ultra/diffusion.ts?minify";
 import type { ThemeRenderContext } from "./rendering";
 import { setTerminalPanoramaCacheActive, startTerminalPanoramas, stopTerminalPanoramas } from "./terminal/TerminalPanorama";
 
@@ -203,10 +201,7 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
         id: "terminal",
         label: "Terminal",
         render: renderTerminalPanorama,
-        ultraRender(context) {
-            renderTerminalPanorama(context);
-            renderTerminalUltra(context, terminalWorkerSource);
-        },
+        ultraRender: renderTerminalPanorama,
         services: [
             { start: startTerminalArtwork, stop: stopTerminalArtwork },
             { start: startTerminalPanoramas, stop: stopTerminalPanoramas }

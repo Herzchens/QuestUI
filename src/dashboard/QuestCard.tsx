@@ -409,7 +409,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
             {graphics.sakuraOrnaments && dashboardThemeId === "sakura" && sakuraOrnamentVariant != null && (
                 <span className="quest-ui-sakura-card-art" aria-hidden="true" />
             )}
-            {terminal && graphics.terminalPanorama && <TerminalPanorama source={terminalPixel?.png ?? null} analog={graphics.id === "ultra"} />}
+            {terminal && graphics.terminalPanorama && <TerminalPanorama source={terminalPixel?.png ?? null} ultra={graphics.id === "ultra"} />}
             {origami && <>
                 <span className="quest-ui-origami-card-paper" aria-hidden="true" />
                 <span className="quest-ui-origami-card-animal" aria-hidden="true" />

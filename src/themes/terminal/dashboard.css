@@ -3558,7 +3558,7 @@
     z-index: 0;
     opacity: .82;
 }
-.quest-ui-theme-terminal .quest-ui-terminal-panorama > img {
+.quest-ui-theme-terminal .quest-ui-terminal-panorama > :is(img, canvas) {
     position: absolute;
     inset: 0;
     width: 100%;

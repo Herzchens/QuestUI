@@ -273,19 +273,23 @@ for (const svg of document.querySelectorAll("#native-home-icons svg")) {
 for (const svg of document.querySelectorAll("#terminal-icon-scope svg")) {
     check(getComputedStyle(svg).maskImage !== "none" && getComputedStyle(svg.firstElementChild).opacity === "0", "Terminal pixel glyph not retained");
 }
-const analogRoot=q(".quest-ui-dashboard-shell");
-const analogCard=analogRoot.querySelector(".quest-ui-card");
-const analogPano=analogCard.querySelector(".quest-ui-terminal-panorama");
-const beforeAnalog=style(".quest-ui-terminal-panorama > img").maskImage;
-analogRoot.classList.add("quest-ui-quality-ultra");
-analogPano.classList.add("is-analog");
-check(getComputedStyle(analogPano.querySelector("img")).maskImage!==beforeAnalog,"Ultra raster must have its own optical mask");
-check(getComputedStyle(analogPano,"::after").animationName==="quest-ui-terminal-ultra-track","Ultra tracking scan missing");
-analogRoot.classList.add("quest-ui-reduced-motion");
-check(getComputedStyle(analogPano,"::after").animationName==="none","reduced motion must disable tracking scan");
-analogRoot.classList.remove("quest-ui-quality-ultra","quest-ui-reduced-motion");
-analogPano.classList.remove("is-analog");
-check(getComputedStyle(analogPano.querySelector("img")).maskImage===beforeAnalog,"Max mask changed after Ultra switch");
+// R2 animates the existing Max bitmap on a temporary canvas, not an analog scan.
+const pixelRoot=q(".quest-ui-dashboard-shell");
+const pixelPano=pixelRoot.querySelector(".quest-ui-card .quest-ui-terminal-panorama");
+const pixelImage=pixelPano.querySelector("img");
+const maxMask=getComputedStyle(pixelImage).maskImage;
+check(getComputedStyle(pixelImage).visibility==="visible","Max bitmap must be visible at rest");
+pixelRoot.classList.add("quest-ui-quality-ultra");
+check(getComputedStyle(pixelImage).visibility==="visible","Ultra must preserve Max at rest");
+const canvas=document.createElement("canvas");
+pixelImage.after(canvas);
+check(getComputedStyle(pixelImage).visibility==="hidden","Ultra must not composite two bitmaps");
+check(getComputedStyle(canvas).maskImage===maxMask,"animated canvas must preserve the Max mask");
+check(getComputedStyle(canvas).imageRendering==="pixelated","animated cells must preserve crisp pixel geometry");
+canvas.remove();
+check(getComputedStyle(pixelImage).visibility==="visible","removing animation must restore Max");
+pixelRoot.classList.remove("quest-ui-quality-ultra");
+check(getComputedStyle(pixelImage).maskImage===maxMask,"Max mask changed after Ultra switch");
 document.body.dataset.result = errors.length ? "fail" : "pass";
 q("#result").textContent = JSON.stringify(errors);
 `;

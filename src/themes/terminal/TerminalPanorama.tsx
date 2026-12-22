@@ -1,25 +1,17 @@
+import { bindPixelMotion } from "./ultra/renderer";
 import { useEffect, useRef, useState } from "@webpack/common";
 
 import { ARTWORK_CACHE_BYTES, createArtworkQueue } from "./artworkQueue";
 import { rasterTerminalPanorama, TERMINAL_PANORAMA } from "./panoramaRaster";
 import { TERMINAL_ARTWORK_SIZES } from "./pixelArtwork";
-import { rasterAnalogPanorama } from "./ultra/analogRaster";
-import analogWorkerSource from "file://./ultra/analogRaster.ts?minify";
-import { createOffscreenWorker } from "../../graphics/offscreenWorker";
 
 const PNG_PREFIX = "data:image/png;base64,";
 const { columns, rows, pitch } = TERMINAL_PANORAMA;
 
-const analogWorker = createOffscreenWorker<string, string>(analogWorkerSource, 2);
 async function loadPanorama(key: string, signal: AbortSignal): Promise<string | null> {
-    const analog = key.startsWith("analog:");
-    const source = analog ? key.slice(7) : key;
+    const source = key;
     if (!source.startsWith(PNG_PREFIX) || source.length > 65_536 || signal.aborted) return Promise.resolve(null);
-    if (analog) {
-        const rendered = await analogWorker.request(source, signal);
-        if (signal.aborted) return null;
-        if (typeof rendered === "string" && rendered.startsWith(PNG_PREFIX)) return rendered;
-    }
+
     return new Promise(resolve => {
         const image = new Image();
         let finished = false;
@@ -46,7 +38,7 @@ async function loadPanorama(key: string, signal: AbortSignal): Promise<string | 
                 if (!ctx) return finish(null);
                 ctx.drawImage(image, 0, 0);
                 const rgba = ctx.getImageData(0, 0, side, side).data;
-                const raster = analog ? rasterAnalogPanorama(rgba) : rasterTerminalPanorama(rgba);
+                const raster = rasterTerminalPanorama(rgba);
                 canvas.width = columns * pitch;
                 canvas.height = rows * pitch;
                 const frame = ctx.createImageData(canvas.width, canvas.height);
@@ -76,7 +68,6 @@ export function startTerminalPanoramas(): void {
 export function stopTerminalPanoramas(): void {
     panoramaOwners.clear();
     panoramas.stop();
-    analogWorker.stop();
 }
 export function setTerminalPanoramaCacheActive(owner: object, active: boolean): void {
     if (active) panoramaOwners.add(owner);
@@ -84,8 +75,8 @@ export function setTerminalPanoramaCacheActive(owner: object, active: boolean): 
     panoramas.setCacheBudget(panoramaOwners.size ? ARTWORK_CACHE_BYTES.panorama : ARTWORK_CACHE_BYTES.inactivePanorama);
 }
 
-export function TerminalPanorama({ source, analog = false }: { source: string | null; analog?: boolean; }) {
-    const key = source && (analog ? "analog:" + source : source);
+export function TerminalPanorama({ source, ultra = false }: { source: string | null; ultra?: boolean; }) {
+    const key = source;
     const element = useRef<HTMLSpanElement>(null);
     const [near, setNear] = useState(false);
     const [sample, setSample] = useState<{ source: string; value: string | null; } | null>(null);
@@ -115,9 +106,13 @@ export function TerminalPanorama({ source, analog = false }: { source: string | 
         };
     }, [key, near]);
     const image = key && sample?.source === key && near ? sample.value : null;
+    const bitmap = useRef<HTMLImageElement>(null);
+    useEffect(() => {
+        if (ultra && image && bitmap.current) return bindPixelMotion(bitmap.current);
+    }, [ultra, image]);
     return (
-        <span ref={element} className={`quest-ui-card-backdrop quest-ui-terminal-panorama${analog ? " is-analog" : ""}`} aria-hidden="true">
-            {image && <img src={image} alt="" draggable={false} width={columns * pitch} height={rows * pitch} />}
+        <span ref={element} className="quest-ui-card-backdrop quest-ui-terminal-panorama" aria-hidden="true">
+            {image && <img ref={bitmap} key={image} src={image} alt="" draggable={false} width={columns * pitch} height={rows * pitch} />}
         </span>
     );
 }

@@ -218,7 +218,7 @@ console.log("Ultra motion lock, locked theme fallback, OS accessibility and Ligh
     }
     const policyExpression = initializer(dashboard, "graphics");
     const cardExpression = prop(dashboard, "QuestCard", "graphics");
-    const analogExpression = prop(card, "TerminalPanorama", "analog");
+    const ultraExpression = prop(card, "TerminalPanorama", "ultra");
     const evaluate = (expression: ts.Expression, env: Record<string, unknown>) =>
         new Function(...Object.keys(env), "return (" + expression.getText() + ");")(...Object.values(env));
     for (const theme of ["default", "liquid-glass", "obsidian", "sakura", "terminal", "origami", "unsupported-test-theme"]) {
@@ -232,12 +232,12 @@ console.log("Ultra motion lock, locked theme fallback, OS accessibility and Ligh
             const forwarded = evaluate(cardExpression, { graphics: policy });
             assert.equal(forwarded, policy, "QuestCard must receive the applied Dashboard policy");
             assert.equal(policy, graphicsQualityPolicy(preference, available), theme + " / " + preference);
-            assert.equal(evaluate(analogExpression, { graphics: forwarded }), policy.id === "ultra");
+            assert.equal(evaluate(ultraExpression, { graphics: forwarded }), policy.id === "ultra");
             assert.ok(graphicsRootClasses(preference, false, available).includes("quest-ui-quality-" + policy.id));
         }
     }
     const key = initializer(panorama, "key");
-    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", analog: true }), "analog:data:image/png;base64,AA");
-    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", analog: false }), "data:image/png;base64,AA");
-    console.log("Dashboard policy -> QuestCard -> Terminal analog variant, all six themes and locked fallback PASS");
+    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", ultra: true }), "data:image/png;base64,AA");
+    assert.equal(evaluate(key, { source: "data:image/png;base64,AA", ultra: false }), "data:image/png;base64,AA");
+    console.log("Dashboard policy -> QuestCard -> Terminal pixel motion, all six themes and locked fallback PASS");
 }
