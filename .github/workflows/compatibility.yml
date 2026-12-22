@@ -389,6 +389,11 @@ jobs:
           pnpm exec tsx src/userplugins/QuestUI/tests/platform/appearanceParity.test.ts
           pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
 
+      - name: Test verified package transaction
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscordPackage.test.ts
+
       - name: Build Vencord
         working-directory: vencord
         run: pnpm build

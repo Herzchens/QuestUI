@@ -5,9 +5,11 @@ import { plugins } from "@api/PluginManager";
 import {
     isCurrentUpdateCheckRun,
     nextUpdateHealthTimestamps,
+    notifyUpdateListeners,
     normalizeUpdateCheckHours,
     normalizeUpdateHealthTimestamps,
     parseSemver,
+    resolveUpdateSuppression,
     selectLatestEligibleRelease,
     shouldRunScheduledUpdateCheck,
     updateScheduleBaseline,
@@ -239,11 +241,7 @@ function mutatePersistedState(
     });
 }
 
-function notify(): void {
-    for (const listener of [...listeners]) {
-        try { listener(); } catch { /* A view cannot interrupt updater state publication. */ }
-    }
-}
+function notify(): void { notifyUpdateListeners(listeners); }
 
 function readPreferences(): UpdatePreferences {
     const raw = preferenceReader?.() ?? {
@@ -319,9 +317,7 @@ async function fetchReleaseFeed(product: UpdateProduct, owner: AbortSignal): Pro
 function suppressionFor(product: UpdateProduct, version: string, now: number): { suppression: UpdateSuppression; snoozeUntil: number | null; } {
     const skipped = product === "questui" ? persisted.skippedQuestUIVersion : persisted.skippedOrionVersion;
     const snoozeUntil = product === "questui" ? persisted.snoozeQuestUIUntil : persisted.snoozeOrionUntil;
-    if (skipped === version) return { suppression: "skipped", snoozeUntil };
-    if (snoozeUntil != null && snoozeUntil > now) return { suppression: "snoozed", snoozeUntil };
-    return { suppression: null, snoozeUntil };
+    return resolveUpdateSuppression(version, skipped, snoozeUntil, now);
 }
 
 function resolvePluginState(

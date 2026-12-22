@@ -232,3 +232,16 @@ export function selectLatestEligibleRelease<T extends ReleaseLike>(
 
     return best?.release ?? null;
 }
+
+export function resolveUpdateSuppression(version: string, skipped: string | null | undefined, snoozeUntil: number | null, now: number) {
+    const suppression: "skipped" | "snoozed" | null = skipped === version ? "skipped" : snoozeUntil != null && snoozeUntil > now ? "snoozed" : null;
+    return { suppression, snoozeUntil } as const;
+}
+
+/** A panel can unmount or throw while another update subscriber is being notified. */
+export function notifyUpdateListeners(listeners: ReadonlySet<() => void>) {
+    for (const listener of [...listeners]) {
+        if (!listeners.has(listener)) continue;
+        try { listener(); } catch { /* A view must not interrupt the update service. */ }
+    }
+}

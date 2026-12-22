@@ -4,6 +4,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { promisify } from "util";
 
+import { verifySignedTag } from "./trust";
 import { compareSemver, parseSemver } from "../logic";
 import { tryAcquireVencordUpdate } from "../transactionLock";
 import { assertSafeGitExecutionEnvironment, assertIdleManagedCheckout, assertManagedCheckoutRoot, assertRegularRuntimeTree, assertNoIgnoredTargetCollision } from "../checkoutSafety";
@@ -231,34 +232,13 @@ export function createQuestUIUpdateEngine(config: QuestUIUpdateEngineConfig) {
         }
     }
 
-    async function verifyFetchedTag(tag: string, ref: string, allowedSignersPath: string): Promise<VerifiedTag> {
-        const objectType = await gitText("cat-file", "-t", ref);
-        if (objectType !== "tag") throw new Error("Release ref is not a signed annotated tag.");
-
-        const declaredTag = await gitText("for-each-ref", "--format=%(tag)", ref);
-        if (declaredTag !== tag) throw new Error("Release tag name does not match the requested version.");
-
-        await git(
-            "-c", "gpg.format=ssh",
-            "-c", `gpg.ssh.allowedSignersFile=${allowedSignersPath}`,
-            "verify-tag", ref
-        );
-
-        const object = await gitText("rev-parse", ref);
-        const commit = await gitText("rev-parse", `${ref}^{}`);
-        const commitType = await gitText("cat-file", "-t", commit);
-        if (commitType !== "commit") throw new Error("Release tag does not peel to a commit.");
-
-        return { tag, ref, object, commit };
-    }
-
     async function fetchVerifiedTag(tag: string, purpose: string, allowedSignersPath: string): Promise<VerifiedTag> {
         const now = config.now?.() ?? Date.now();
         const suffix = config.randomSuffix?.() ?? Math.random().toString(16).slice(2);
         const ref = `refs/questui-update/${purpose}-${now}-${suffix}`;
         try {
             await git("fetch", "--force", "--no-tags", "--refmap=", "--no-write-fetch-head", "origin", `refs/tags/${tag}:${ref}`);
-            return await verifyFetchedTag(tag, ref, allowedSignersPath);
+            return await verifySignedTag(gitText, tag, ref, allowedSignersPath);
         } catch (error) {
             await deleteRef(ref);
             throw error;

@@ -13,12 +13,11 @@ import {
 
 export type { QuestUIUpdateResult, QuestUIUpdateStatus };
 
+import { OFFICIAL_REPO, SIGNER_PRINCIPAL, SIGNER_PUBLIC_KEY } from "./trust";
+
 const execFile = promisify(execFileCallback);
 const VENCORD_SRC_DIR = join(__dirname, "..");
 const QUESTUI_DIR = join(VENCORD_SRC_DIR, "src", "userplugins", "QuestUI");
-const OFFICIAL_REPO = "https://github.com/herzchens/questui";
-const SIGNER_PRINCIPAL = "166841132+Herzchens@users.noreply.github.com";
-const SIGNER_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMwKdHjkKqlWReNnF5Hz6GmWWCkZqx9sNklZuAeMPiRD";
 const MAX_BUFFER = 16 * 1024 * 1024;
 
 async function run(command: string, args: string[], cwd: string): Promise<void> {

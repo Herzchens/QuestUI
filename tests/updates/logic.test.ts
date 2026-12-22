@@ -3,6 +3,7 @@ import { createSerialTaskQueue } from "../../src/updates/serialTaskQueue";
 import { createPreflightCache } from "../../src/updates/preflightCache";
 
 import {
+    resolveUpdateSuppression,
     compareSemver,
     nextUpdateHealthTimestamps,
     normalizeUpdateCheckHours,
@@ -219,3 +220,7 @@ async function testPreflightCache() {
     console.log("Update Center preflight cache - PASS");
 }
 void testPreflightCache().catch(error => { console.error(error); process.exitCode = 1; });
+
+assert.equal(resolveUpdateSuppression("v2", "v2", 200, 100).suppression, "skipped");
+assert.equal(resolveUpdateSuppression("v2", "v1", 200, 100).suppression, "snoozed");
+assert.equal(resolveUpdateSuppression("v2", null, 200, 200).suppression, null);
