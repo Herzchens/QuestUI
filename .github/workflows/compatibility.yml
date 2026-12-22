@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -634,6 +634,10 @@ jobs:
           (cd "repeat source/QuestUI" && node scripts/buildBetterDiscord.mjs "../../dist/repeat build/QuestUI.plugin.js")
           cmp dist/QuestUI.plugin.js "dist/repeat build/QuestUI.plugin.js"
 
+      - name: Verify draft release contracts without API writes
+        working-directory: questui
+        run: node --test tests/platform/betterDiscordDraft.test.cjs
+
       - name: Verify BetterDiscord package integrity and metadata
         working-directory: vencord
         env:
@@ -707,7 +711,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
         node: [22, 24]
     steps:
       - uses: actions/checkout@v7

@@ -1,0 +1,56 @@
+name: BetterDiscord draft release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: betterdiscord-release-draft
+  cancel-in-progress: false
+
+jobs:
+  release-target:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the official main branch
+        env:
+          RELEASE_REF: ${{ github.ref }}
+        run: test "$RELEASE_REF" = refs/heads/main
+
+  verify:
+    needs: release-target
+    uses: ./.github/workflows/compatibility.yml
+
+  draft:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: questui-betterdiscord-development
+          path: package
+
+      - name: Attach the verified plugin to a new draft
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const { prepareDraft } = require(path.resolve('scripts/prepareBetterDiscordDraft.cjs'));
+            const result = await prepareDraft({
+              github, context,
+              data: fs.readFileSync('package/QuestUI.plugin.js'),
+              canonical: fs.readFileSync('src/plugin/version.ts', 'utf8'),
+              legacy: fs.readFileSync('version.ts', 'utf8')
+            });
+            await core.summary.addLink(result.title, result.url).addCodeBlock(context.sha + '\n' + result.line).write();
