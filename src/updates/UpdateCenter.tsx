@@ -4,7 +4,7 @@ import { openPluginModal } from "@components/settings";
 import { Popout, useEffect, useRef, useState } from "@webpack/common";
 
 import { checkForUpdates, getInstalledRelease, getUpdateSnapshot, subscribeUpdateState, type PluginUpdateState, type UpdateProduct, type UpdateSnapshot } from "./runtime";
-import { managedNative as Native, runManagedReleaseUpdate, runOrionUpdateDecision, recordOfficialPreflight, saveSkippedUpdate, saveUpdateReminder, toastFailure, type AvailableUpdateState, type ManagedReleaseUpdateResult, type UpdatePendingAction } from "./managed";
+import { installReleasePackage, managedNative as Native, runManagedReleaseUpdate, runOrionUpdateDecision, recordOfficialPreflight, saveSkippedUpdate, saveUpdateReminder, toastFailure, type AvailableUpdateState, type ManagedReleaseUpdateResult, type UpdatePendingAction } from "./managed";
 import { UpdateCenterIcon, UpdateProductStatus, availableUpdate, combinedAvailabilityCopy, formatCompactTimestamp, healthForProduct, productLabel, safeOpenRelease, updateProductTone, visibleReleaseVersion, visibleUpdate } from "./status";
 import { pushDashboardNotice } from "../dashboard/notifications";
 import { useSurfaceThemeClassName } from "../themes/runtime";
@@ -385,7 +385,8 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         };
     }, [product, state.installed, state.release.tagName, checkedAt, preview?.scenario, preview?.product,recheck,session,previewReducedMotion,installationId]);
 
-    const canNativeUpdate = canInstallRelease(nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
+    const packageInstall = product === "questui" ? installReleasePackage : null;
+    const canNativeUpdate = !!packageInstall || canInstallRelease(nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
     const awaitingDecision = product === "orion"
         && updateResult?.status === "decision-required"
         && updateResult.decision != null;
@@ -424,6 +425,12 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         tick(0);
     };
     const updateRelease = () => {
+        if (packageInstall && !pending) {
+            setPending("update");
+            void packageInstall(state.release.tagName).catch(error => toastFailure(error instanceof Error ? error.message : "Package installation failed."))
+                .finally(() => setPending(null));
+            return;
+        }
         if (!canNativeUpdate || pending || (!isPreview && !isCurrentAccountSession(session))) return;
         if (IS_DEV && preview) {
             if (product === "orion" && preview.scenario === "dirty") {
@@ -465,7 +472,7 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
 
     return (
         <div className={`quest-ui-update-card${state.suppression ? " is-suppressed" : ""}`}>
-            {renderReleaseHeading(state, label, nativeAvailable, checkoutInspectionMessage)}
+            {renderReleaseHeading(state, label, nativeAvailable || !!packageInstall, checkoutInspectionMessage)}
             {renderReleaseProgress({ panels, checkoutInspection, checkoutInspectionPending, updateResult, pending, awaitingDecision,
                 inspectionLive: isPreview ? simulated : inspectionLive, installationLive: isPreview ? simulated : installationLive, onRecheck: recheckInspection })}
             {product === "orion" && (
@@ -510,7 +517,7 @@ function updateBanner(snapshot: UpdateSnapshot, visibleCount: number, hasError: 
     if (snapshot.checking) return { tone: "is-checking", icon: "checking", title: "Checking releases…", detail: "Checking QuestUI and OrionQuest release feeds." } as const;
     if (visibleCount > 0) return { tone: "has-update", icon: "available", title: `${visibleCount} ${visibleCount === 1 ? "update is" : "updates are"} available`, detail: availabilityCopy } as const;
     if (hasError) return { tone: "has-error", icon: "error", title: "Update check needs attention", detail: "QuestUI or OrionQuest update checks need attention." } as const;
-    return { tone: "is-current", icon: "current", title: "You are up to date", detail: "OrionQuest and QuestUI are up to date." } as const;
+    return { tone: "is-current", icon: "current", title: "You are up to date", detail: snapshot.orion.kind === "not-installed" ? "No newer eligible QuestUI package found." : "OrionQuest and QuestUI are up to date." } as const;
 }
 
 function productStateIcon(state: PluginUpdateState, healthError: string | null) {
@@ -787,7 +794,7 @@ export function DashboardProductUpdateNotice({ product, compact = false }: { pro
     return (
         <span className={`quest-ui-product-update-chip is-${tone}`} title={copy}>
             <span className="quest-ui-product-update-mark" aria-hidden="true">{mark}</span>
-            <span>{compact && tone === "current" ? "Up to date" : copy}</span>
+            <span>{compact && tone === "current" ? "Up to date" : target && target.length > 12 ? "Update available" : copy}</span>
         </span>
     );
 }
@@ -823,7 +830,7 @@ export function UpdateSettingsControl() {
                 ? `${failedProducts[0]} check needs attention`
                 : failedProducts.length > 1
                     ? "Update checks need attention"
-                    : "Checks current";
+                    : snapshot.questUI.kind === "idle" ? "Not checked yet" : "Checks current";
 
     return (
         <div className={`quest-ui-update-settings-control${activeCount > 0 ? " has-update" : ""}`}>

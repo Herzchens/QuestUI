@@ -1,20 +1,14 @@
-import { findByCodeLazy } from "@webpack";
-import { ThemeStore, useStateFromStores } from "@webpack/common";
+import { useCardTheme, useDiscordQuestCompletion, useDashboardThemeId, resolveQuestArtwork, QuestQuickOpenTitle, QuestOrbIcon, QuestCardActions } from "./cardHost";
 
 import type { CSSProperties } from "react";
 
 import type { OrionControlSnapshot } from "../orion/companion";
 import { orionQuestProgressSource, orionQuestTagState, storedQuestTaskProgress, type OrionQuestTagState } from "../orion/controls";
 import { effectiveOrbRewardAmount, formatQuestRewardLabel } from "../orbs/rewards";
-import { resolveQuestArtwork } from "../quests/presentation";
-import { QuestQuickOpenTitle } from "../quests/QuickOpenTitle";
-import { QuestOrbIcon } from "../orbs/QuestOrbIcon";
-import { QuestCardActions } from "../quests/actions/QuestCardActions";
-import { expiryUrgency, formatExpiry, formatQuestProgress } from "../quests/data";
-import type { NormalizedQuest, QuestTaskType } from "../quests/data";
+import { expiryUrgency, formatExpiry, formatQuestProgress } from "../quests/model";
+import type { NormalizedQuest, QuestTaskType } from "../quests/model";
 import type { ChristmasScene } from "../themes/christmas/scene";
 import { useObsidianArtworkColor } from "../themes/obsidian/useArtworkColor";
-import { useDashboardThemeId } from "../themes/runtime";
 import type { GraphicsQualityPolicy } from "../graphics/policy";
 import { terminalArtworkGrid, useTerminalArtwork, type TerminalArtwork } from "../themes/terminal/useArtwork";
 import { TerminalPanorama } from "../themes/terminal/TerminalPanorama";
@@ -40,12 +34,6 @@ interface TimedProgressParts {
 // This is the native selector used by Discord Quest cards immediately before their
 // progress ring. It owns both the ratio and the displayed text/rounding, including
 // the achievement-specific progress/target representation.
-const useDiscordQuestCompletion = findByCodeLazy(
-    "completedRatioDisplay",
-    "roundingMode:\"floor\"",
-    "completedRatio"
-) as (quest: any, forcePercent?: boolean) => DiscordQuestCompletion;
-
 function ProgressShape({ angular, sakura, terminal, progress, ...props }: { angular: boolean; sakura: boolean; terminal: boolean; progress?: number; className: string; strokeDasharray?: string; strokeDashoffset?: number; transform?: string; }) {
     if (terminal) return <path className={props.className} d={progress === undefined ? TERMINAL_PROGRESS_OUTLINE : terminalProgressPixels(progress)} shapeRendering="crispEdges" />;
     if (sakura) return <path d={SAKURA_PROGRESS_OUTLINE} pathLength="100" {...props} transform="translate(2.8 2.8) scale(.504)" />;
@@ -351,7 +339,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
     closePopout?: () => void;
 }) {
     const completion = useDiscordQuestCompletion(quest.rawQuest);
-    const theme = useStateFromStores([ThemeStore], () => ThemeStore.theme === "light" ? "light" : "dark");
+    const theme = useCardTheme();
     const artworkUrl = resolveQuestArtwork(quest, theme);
     const dashboardThemeId = useDashboardThemeId();
     const terminal = dashboardThemeId === "terminal";

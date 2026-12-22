@@ -1,3 +1,4 @@
+import { DetailedCount, QuestCounts, statusClass } from "./ShortcutCounters";
 
 import { Flex } from "@components/Flex";
 import { findByCodeLazy, findComponentByCodeLazy } from "@webpack";
@@ -55,29 +56,13 @@ export function QuestsCount() {
 
     return (
         <Flex flexDirection="row" justifyContent="flex-end" className="quest-ui-badges" gap="5px">
-            <StatusBadge count={status.available} label="Available" color="var(--status-danger)" />
-            <StatusBadge count={status.inProgress} label="In Progress" color="var(--status-warning)" />
-            <StatusBadge count={status.claimable} label="Ready to Claim" color="var(--status-positive)" />
-            <StatusBadge count={status.claimed} label="Claimed" color="var(--blurple-50)" />
+            <QuestCounts status={status} StatusBadge={StatusBadge} />
         </Flex>
     );
 }
 
 function openQuestHome(): void {
     NavigationRouter.transitionTo("/quest-home");
-}
-
-function statusClass(status: "available" | "in-progress" | "claimable" | undefined): string {
-    if (status === "in-progress") return "quest-ui-enrolled";
-    if (status === "claimable") return "quest-ui-claimable";
-    if (status === "available") return "quest-ui-enrollable";
-    return "";
-}
-
-function detailClass(status: "available" | "in-progress" | "claimable"): string {
-    if (status === "in-progress") return "quest-ui-detail-in-progress";
-    if (status === "claimable") return "quest-ui-detail-claimable";
-    return "quest-ui-detail-available";
 }
 
 function UpdateAttentionBadge({ level }: { level: Exclude<UpdateAttentionLevel, "none" | "critical">; }) {
@@ -119,9 +104,7 @@ function DetailedQuestIcon({ count, status, iconProps, updateAttention = "none" 
             {updateAttention !== "none" && updateAttention !== "critical" && (
                 <UpdateAttentionBadge level={updateAttention} />
             )}
-            <span className={`quest-ui-detailed-count ${detailClass(status)}`} aria-hidden="true">
-                {count > 99 ? "99+" : count}
-            </span>
+            <DetailedCount count={count} status={status} />
         </span>
     );
 }

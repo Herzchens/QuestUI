@@ -49,6 +49,7 @@ ub(); assert.equal(removals,1); assert.equal(mediaListeners.size,0);
 const uc=subscribe(()=>{}); assert.equal(additions,2); uc(); assert.equal(removals,2);
 preference="light"; assert.equal(motion.useEffectiveReducedMotion(),true);
 assert.deepEqual(motion.useGraphicsRootClasses(),["quest-ui-quality-low","quest-ui-reduced-motion"]);
+assert.deepEqual(motion.useGraphicsRootClasses(false, true), ["quest-ui-quality-low", "quest-ui-reduced-motion", "quest-ui-quality-light"]);
 console.log("Production motion subscription: system changes, shared listener and cleanup PASS");
 
 const reloadOutput=compile("../../src/quests/reload/QuestReloadControl.tsx");
@@ -81,6 +82,7 @@ function createHarness(initialReduced: boolean) {
     }
     const jsx=(type:any,props:any)=>({type,props});
     const mod=load(reloadOutput,{
+        "./ReloadIcon":load(compile("../../src/quests/reload/ReloadIcon.tsx"),{"react/jsx-runtime":{jsx,jsxs:jsx}},{}),
         "react/jsx-runtime":{jsx,jsxs:jsx},
         "@webpack/common":{useState,useRef,useEffect,showToast:(v:any)=>toasts.push(v.text)},
         "../../eventLog/runtime":{recordQuestUIEvent:async(v:any)=>{events.push(v.eventCode);}},

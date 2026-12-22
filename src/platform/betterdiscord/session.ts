@@ -1,20 +1,12 @@
-import { readBetterDiscordQuests, readPreviewAccountId, type BetterDiscordReadHost, type PreviewSnapshot } from "./readHost";
+import { createSnapshotSource, type SnapshotTimer } from "../../quests/snapshotSource";
+import { questStore, readBetterDiscordQuests, readPreviewAccountId, type BetterDiscordReadHost, type PreviewSnapshot } from "./readHost";
 
-const OFF: PreviewSnapshot = { kind: "unavailable", reason: "Enable QuestUI Preview to view Quests.", quests: [] };
+export const OFF: PreviewSnapshot = { kind: "unavailable", reason: "Enable QuestUI Preview to view Quests.", quests: [] };
 const SWITCHED: PreviewSnapshot = { kind: "unavailable", reason: "Account changed. Open native Quest Home and press Refresh after it loads.", quests: [] };
 const FAILED: PreviewSnapshot = { kind: "unavailable", reason: "BetterDiscord Quest API is unavailable.", quests: [] };
 type UserStore = { addChangeListener?(listener: () => void): void; removeChangeListener?(listener: () => void): void; };
-type Timer = { start(fn: () => void): unknown; stop(handle: unknown): void; };
-const defaultTimer: Timer = {
-    start: fn => setInterval(fn, 2000),
-    stop: handle => clearInterval(handle as ReturnType<typeof setInterval>)
-};
-
-/** Bound to mounted settings panels only. An account switch invalidates the
- * catalogue and requires an explicit read after native Quest Home hydrates. */
-export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer: Timer = defaultTimer) {
+export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer?: SnapshotTimer) {
     let running = false;
-    let handle: unknown;
     let active = false;
     let generation = 0;
     let owner: string | null | undefined;
@@ -26,10 +18,12 @@ export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer
     function publish(value: PreviewSnapshot) {
         snapshot = value;
         for (const listener of [...listeners]) {
+            if (snapshot !== value) break;
+            if (!listeners.has(listener)) continue;
             try { listener(); } catch { /* A view cannot prevent cleanup. */ }
         }
     }
-    function read(manual = false) {
+    function read(manual = false): PreviewSnapshot | undefined {
         if (!running || !active || !listeners.size) return;
         const epoch = generation;
         try {
@@ -38,8 +32,7 @@ export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer
             if (owner !== undefined && id !== owner) {
                 owner = id;
                 switched = true;
-                publish(SWITCHED);
-                return;
+                return SWITCHED;
             }
             owner = id;
             if (switched && !manual) return;
@@ -48,21 +41,25 @@ export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer
             if (!running || !active || epoch !== generation) return;
             if (readPreviewAccountId(host) !== owner) {
                 switched = true;
-                publish(SWITCHED);
-                return;
+                return SWITCHED;
             }
-            publish(next);
+            return next;
         } catch {
-            if (running && active && epoch === generation) publish(FAILED);
+            if (running && active && epoch === generation) return FAILED;
         }
     }
+    // UserStore invalidation remains synchronous even before the quest store hydrates.
+    const source = createSnapshotSource(() => read(), () => {
+        const store = questStore(getHost()) as UserStore | undefined;
+        return store?.addChangeListener && store.removeChangeListener ? store as Required<UserStore> : null;
+    }, 2000, () => publish(FAILED), timer);
+    source.subscribe(value => { if (value) publish(value); });
+
     function deactivate() {
         generation++;
         active = false;
         const errors: unknown[] = [];
-        if (handle !== undefined) {
-            try { timer.stop(handle); handle = undefined; } catch (error) { errors.push(error); }
-        }
+        try { source.stop(); } catch (error) { errors.push(error); }
         if (release) {
             try { release(); release = undefined; } catch (error) { errors.push(error); }
         }
@@ -70,24 +67,22 @@ export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer
     }
     function activate() {
         if (!running || active || !listeners.size) return;
-        if (release || handle !== undefined) deactivate();
+        if (release) deactivate();
         active = true;
         const epoch = ++generation;
         try {
             const store = getHost().Webpack.getStore("UserStore") as UserStore | undefined;
             if (store?.addChangeListener && store.removeChangeListener) {
-                const observe = () => { if (active && epoch === generation) read(); };
+                const observe = () => {
+                    if (!active || epoch !== generation) return;
+                    const next = read();
+                    if (next) publish(next);
+                };
                 release = () => store.removeChangeListener!(observe);
                 store.addChangeListener(observe);
             }
             if (!active || epoch !== generation || !running || !listeners.size) return;
-            const nextHandle = timer.start(() => { if (active && epoch === generation) read(); });
-            if (!active || epoch !== generation || !running || !listeners.size) {
-                timer.stop(nextHandle);
-                return;
-            }
-            handle = nextHandle;
-            read();
+            source.start();
         } catch (error) {
             try { deactivate(); }
             catch (cleanupError) { console.warn("[QuestUI] BetterDiscord preview cleanup failed.", cleanupError); }
@@ -117,6 +112,10 @@ export function createPreviewSession(getHost: () => BetterDiscordReadHost, timer
         },
         getSnapshot: () => snapshot,
         isRunning: () => running,
-        refresh() { if (!active) activate(); read(true); }
+        refresh() {
+            if (!active) activate();
+            const next = read(true);
+            if (next) publish(next);
+        }
     };
 }

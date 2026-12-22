@@ -1,8 +1,36 @@
+import { normalizeOrbBalance } from "../../orbs/balanceState";
+import { safeQuestArtworkUrl } from "../../quests/presentationLogic";
+import { resolveQuestOrbMultiplier, type QuestOrbMultiplierSource } from "../../orbs/eligibility";
 import { normalizeQuest, readRawQuests, type NormalizedQuest, type QuestCatalogueStore } from "../../quests/model";
 
 /** Only the official host API; no token, REST, patcher or native bridge. */
 export interface BetterDiscordReadHost {
-    Webpack: { getStore(name: string): unknown; };
+    Webpack: { getStore(name: string): unknown; getByStrings?(...args: unknown[]): unknown; };
+}
+type Resolver = (raw: unknown, kind: string, theme: string) => { url?: string; } | null;
+const resolvers = new WeakMap<object, Resolver | null>();
+function artwork({ Webpack }: BetterDiscordReadHost, raw: unknown) {
+    if (!resolvers.has(Webpack)) {
+        let fn: unknown;
+        try { fn = Webpack.getByStrings?.('"game_tile"', '"quest_bar_hero"', '"video_player_thumbnail"', { searchExports: true }); } catch {}
+        resolvers.set(Webpack, typeof fn === "function" ? fn as Resolver : null);
+    }
+    const resolve = resolvers.get(Webpack);
+    if (!resolve) return null;
+    const theme = globalThis.document?.documentElement.classList.contains("theme-light") ? "light" : "dark";
+    for (const kind of ["game_tile", "quest_bar_hero_image", "hero_image"]) {
+        try {
+            const url = safeQuestArtworkUrl(resolve(raw, kind, theme)?.url);
+            if (url) return url;
+        } catch {}
+    }
+    return null;
+}
+function balanceOf(host: BetterDiscordReadHost) {
+    try {
+        const store = host.Webpack.getStore("VirtualCurrencyStore") as { getCurrentBalance?(): unknown; balance?: unknown; } | undefined;
+        return normalizeOrbBalance(store?.getCurrentBalance?.() ?? store?.balance);
+    } catch { return null; }
 }
 interface UserStore {
     getCurrentUser?(): { id?: unknown; } | null;
@@ -11,7 +39,7 @@ interface ProductStore {
     getProductsForSku?(id: string): any[] | undefined;
 }
 export type PreviewSnapshot =
-    | { kind: "ready"; quests: NormalizedQuest[]; }
+    | { kind: "ready"; balance: number | null; quests: NormalizedQuest[]; receivesBoost: boolean; source: QuestOrbMultiplierSource; }
     | { kind: "unavailable"; reason: string; quests: []; };
 
 function unavailable(reason: string): PreviewSnapshot {
@@ -22,11 +50,16 @@ export function readPreviewAccountId(host: BetterDiscordReadHost): string | null
     const id = store?.getCurrentUser?.()?.id;
     return typeof id === "string" && id.length > 0 ? id : null;
 }
+export function questStore({ Webpack }: BetterDiscordReadHost) {
+    return Webpack.getStore("QuestStore") ?? Webpack.getStore("QuestsStore");
+}
+
 export function readBetterDiscordQuests(host: BetterDiscordReadHost, now = Date.now()): PreviewSnapshot {
     try {
-        const owner = readPreviewAccountId(host);
+        const user = (host.Webpack.getStore("UserStore") as UserStore | undefined)?.getCurrentUser?.();
+        const owner = typeof user?.id === "string" ? user.id : null;
         if (!owner) return unavailable("Waiting for a Discord account.");
-        const store = (host.Webpack.getStore("QuestStore") ?? host.Webpack.getStore("QuestsStore")) as QuestCatalogueStore | undefined;
+        const store = questStore(host) as QuestCatalogueStore | undefined;
         if (!store?.quests || (typeof store.quests !== "object" && !Array.isArray(store.quests))) {
             return unavailable("Discord Quest catalogue is not available. Open Quest Home and refresh.");
         }
@@ -54,10 +87,12 @@ export function readBetterDiscordQuests(host: BetterDiscordReadHost, now = Date.
             if (quest.id !== id) continue;
             unique.add(id);
             // No Discord object references are retained by the panel.
-            quests.push({ ...quest, name: typeof quest.name === "string" ? quest.name : "Quest " + id, rawQuest: null });
+            quests.push({ ...quest, imageUrl: artwork(host, item) ?? quest.imageUrl, name: typeof quest.name === "string" ? quest.name : "Quest " + id, rawQuest: null });
         }
+        const balance = balanceOf(host);
         if (readPreviewAccountId(host) !== owner) return unavailable("Discord account changed. Refresh again.");
-        return { kind: "ready", quests };
+        const { receivesBoost, source } = resolveQuestOrbMultiplier(user);
+        return { kind: "ready", balance, quests, receivesBoost, source };
     } catch {
         return unavailable("Discord Quest catalogue could not be read. Open Quest Home and retry.");
     }

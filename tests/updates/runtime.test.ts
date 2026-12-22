@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as ts from "typescript";
+import * as runtimeVersion from "../../src/plugin/version";
 import * as scheduling from "../../src/plugin/scheduling";
 import * as logic from "../../src/updates/logic";
 import * as queue from "../../src/updates/serialTaskQueue";
@@ -136,4 +137,41 @@ async function main() {
     console.log("QuestUI updater runtime regression tests - PASS");
 }
 
-void main().catch(error => { console.error(error); process.exitCode = 1; });
+async function betterDiscordLifecycle() {
+    const source = readFileSync(new URL("../../src/platform/betterdiscord/updates.ts", import.meta.url), "utf8");
+    const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const timers = new Set<() => void>();
+    const runtime = {} as typeof import("../../src/platform/betterdiscord/updates");
+    const deps: Record<string, unknown> = {
+        "../../updates/logic": logic,
+        "../../plugin/version": runtimeVersion,
+        "./controls": { preferences: () => ({ updateCheckStep: 1, previews: false }), subscribe: () => () => {} },
+        "./balanceHost": { captureAccountSession: () => null },
+        "./events": {}
+    };
+    let checks = 0;
+    const schedule = (fn: () => void) => { timers.add(fn); return fn; };
+    const cancel = (fn: () => void) => timers.delete(fn);
+    const fetch = async () => { checks++; return { ok: true, json: async () => [] }; };
+    const host = { BdApi: { Data: { load: () => undefined } } };
+    new Function("exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "fetch", "globalThis", code)(
+        runtime, (key: string) => { assert.ok(key in deps, key); return deps[key]; }, schedule, cancel, schedule, cancel, fetch, host
+    );
+    const unmount = runtime.subscribeUpdateState(() => {
+        if (runtime.getUpdateSnapshot().automaticChecksEnabled) runtime.stopUpdates();
+    });
+    runtime.startUpdates();
+    unmount();
+    assert.equal(timers.size, 0, "stop during schedule publication must not strand an interval");
+    runtime.startUpdates();
+    const broken = runtime.subscribeUpdateState(() => { throw Error("unmounted panel"); });
+    await runtime.checkForUpdates();
+    broken();
+    assert.equal(runtime.getUpdateSnapshot().questUI.kind, "up-to-date");
+    await runtime.checkForUpdates();
+    assert.equal(checks, 2, "a stale subscriber cannot lock subsequent requests");
+    runtime.stopUpdates();
+    assert.equal(timers.size, 0);
+}
+
+void main().then(betterDiscordLifecycle).catch(error => { console.error(error); process.exitCode = 1; });

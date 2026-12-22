@@ -302,3 +302,5 @@ export function recordOfficialPreflight(product: UpdateProduct, result: ManagedR
         }
     });
 }
+
+export const installReleasePackage: ((tag: string) => Promise<void>) | null = null;

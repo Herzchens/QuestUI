@@ -535,7 +535,7 @@ function EventLogPanel({ dashboardSurface = false, homeSurface = false }: { dash
                 </div>
 
                 <div className="quest-ui-event-action-island">
-                    <button
+                    {(!IS_WEB || "supportsFolder" in openEventLogFolder) && <button
                         type="button"
                         className="quest-ui-event-island-icon-button"
                         onClick={() => void openEventLogFolder()}
@@ -544,7 +544,7 @@ function EventLogPanel({ dashboardSurface = false, homeSurface = false }: { dash
                         disabled={clearing}
                     >
                         <FolderIcon />
-                    </button>
+                    </button>}
 
                     <div className={`quest-ui-event-clean-island${clearCountdown != null || clearing ? " is-expanded" : ""}${clearing ? " is-clearing" : ""}`}>
                         <button

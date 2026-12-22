@@ -296,3 +296,5 @@ export const DASHBOARD_THEMES: readonly DashboardTheme[] = [
 // Home currently supports Default only, without Dashboard Ultra materials.
 export const DEFAULT_HOME_STYLE_NAMES = DASHBOARD_THEMES[0].styles.filter(name => name !== defaultUltraMaterials);
 
+export { updateCenter as defaultUpdateStyles };
+export { dashboardComponents as shortcutStyles };

@@ -298,7 +298,8 @@ export type DashboardDisplayFilters = {
     dashboardRewardCustomKinds?: string;
 };
 
-export function DashboardFilters({ ignoredCount, display }: {
+export function DashboardFilters({ ignoredCount, display, allowIgnore = true }: {
+    allowIgnore?: boolean;
     ignoredCount: number;
     display?: { value: DashboardDisplayFilters; onChange: (patch: Partial<DashboardDisplayFilters>) => void; };
 }) {
@@ -355,12 +356,12 @@ export function DashboardFilters({ ignoredCount, display }: {
                     <FilterCheckRow checked={store.dashboardShowInProgress !== false} label="In Progress" tone="progress" onClick={() => { write({ dashboardShowInProgress: store.dashboardShowInProgress === false }); }} />
                     <FilterCheckRow checked={store.dashboardShowClaimed === true} label="Claimed" tone="claimed" onClick={() => { write({ dashboardShowClaimed: store.dashboardShowClaimed !== true }); }} />
                     <FilterCheckRow checked={store.dashboardShowExpired === true} label="Expired" tone="expired" onClick={() => { write({ dashboardShowExpired: store.dashboardShowExpired !== true }); }} />
-                    <FilterCheckRow
+                    {allowIgnore && <FilterCheckRow
                         checked={store.dashboardShowIgnored === true}
                         label={`Ignored (${ignoredCount})`}
                         tone="ignored"
                         onClick={() => { write({ dashboardShowIgnored: store.dashboardShowIgnored !== true }); }}
-                    />
+                    />}
                     </div>
                 </section>
 
@@ -403,10 +404,10 @@ export function DashboardFilters({ ignoredCount, display }: {
                             ))}
                         </div>
                         <div className="quest-ui-reward-detail-divider" aria-hidden="true" />
-                        <FilterCheckRow checked={policy !== null} disabled={disabled}
+                        {allowIgnore && !("supportsAutoIgnore" in ignore && ignore.supportsAutoIgnore === false) && <FilterCheckRow checked={policy !== null} disabled={disabled}
                             label="Auto-ignore excluded rewards"
                             onClick={() => void savePolicy(policy ? null : { preset: rewardPreset,
-                                customKinds: serializeDashboardRewardKinds(activeRewardKinds) })} />
+                                customKinds: serializeDashboardRewardKinds(activeRewardKinds) })} />}
                     </div>
                 </section>
 
@@ -426,7 +427,7 @@ export function DashboardFilters({ ignoredCount, display }: {
     );
 }
 
-export function QuestDashboardFilterSortControls() {
+export function QuestDashboardFilterSortControls({ allowIgnore = true }: { allowIgnore?: boolean; }) {
     const dashboardSettings = settings.use([...DASHBOARD_SETTING_KEYS]);
     const quests = useQuestSnapshot();
     const { ids: ignoredIds, autoIgnorePolicy } = useIgnoredQuests();
@@ -483,7 +484,7 @@ export function QuestDashboardFilterSortControls() {
                 shouldShow={filtersOpen}
                 onRequestClose={() => setFiltersOpen(false)}
                 targetElementRef={filterButtonRef}
-                renderPopout={() => <DashboardFilters ignoredCount={ignoredCount} />}
+                renderPopout={() => <DashboardFilters allowIgnore={allowIgnore} ignoredCount={ignoredCount} />}
             >
                 {(_, { isShown }) => (
                     <button

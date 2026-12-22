@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
   schedule:
     - cron: "0 6 * * 1"
 
@@ -252,21 +253,6 @@ jobs:
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/quests/quickOpen.test.ts
 
-      - name: Test BetterDiscord preview adapter
-        working-directory: vencord
-        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscord.test.ts
-
-      - name: Build BetterDiscord preview package
-        working-directory: vencord
-        run: node src/userplugins/QuestUI/scripts/buildBetterDiscord.mjs dist/QuestUI.plugin.js
-
-      - name: Upload BetterDiscord development package
-        uses: actions/upload-artifact@v4
-        with:
-          name: questui-betterdiscord-development
-          path: vencord/dist/QuestUI.plugin.js
-          if-no-files-found: error
-
       - name: Test Quest Home settings and overall progress
         working-directory: vencord
         run: |
@@ -284,6 +270,27 @@ jobs:
       - name: Test Dashboard theme lifecycle
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/themes/controller.test.ts
+
+      - name: Test shared graphics surface parity
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/themes/surfaceParity.test.ts
+
+      - name: Test shared account session lifecycle
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/accountSessionParity.test.ts
+
+      - name: Test shared account appearance and toast boundary
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/appearanceParity.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
+          node src/userplugins/QuestUI/tests/platform/toastContract.test.mjs
+
+      - name: Test Christmas artwork and snow physics
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmas.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmasSnow.test.ts
 
       - name: Test shader layer resource ownership
         working-directory: vencord
@@ -377,33 +384,6 @@ jobs:
             echo 'Found stale/speculative Orion API integration.' >&2
             exit 1
           fi
-
-      - name: Test shared account session lifecycle
-        working-directory: vencord
-        run: |
-          pnpm exec tsx src/userplugins/QuestUI/tests/platform/accountSessionParity.test.ts
-
-      - name: Test shared appearance and filter migrations
-        working-directory: vencord
-        run: |
-          pnpm exec tsx src/userplugins/QuestUI/tests/platform/appearanceParity.test.ts
-          pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
-
-      - name: Test verified package transaction
-        working-directory: vencord
-        run: |
-          pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscordPackage.test.ts
-
-      - name: Test shared graphics surface parity
-        working-directory: vencord
-        run: |
-          pnpm exec tsx src/userplugins/QuestUI/tests/themes/surfaceParity.test.ts
-
-      - name: Test Christmas artwork and snow physics
-        working-directory: vencord
-        run: |
-          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmas.test.ts
-          pnpm exec tsx src/userplugins/QuestUI/tests/themes/christmasSnow.test.ts
 
       - name: Build Vencord
         working-directory: vencord
@@ -514,28 +494,7 @@ jobs:
             echo 'QuestUI must not use the removed Toasts.Type API.' >&2
             exit 1
           fi
-          node <<'NODE'
-          const fs = require("fs");
-          const path = require("path");
-          const root = "src/userplugins/QuestUI";
-          const legacy = [];
-          const walk = dir => {
-              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                  const file = path.join(dir, entry.name);
-                  if (entry.isDirectory()) walk(file);
-                  else if (/\.(?:ts|tsx)$/.test(entry.name)) {
-                      const source = fs.readFileSync(file, "utf8");
-                      if (/\bshowToast\s*\(\s*(?!\{)/s.test(source)) legacy.push(file);
-                  }
-              }
-          };
-          walk(root);
-          if (legacy.length) {
-              console.error("QuestUI must use Vencord's object-form showToast API:");
-              for (const file of legacy) console.error(" - " + file);
-              process.exit(1);
-          }
-          NODE
+          node src/userplugins/QuestUI/tests/platform/toastContract.test.mjs
 
           grep -Fq 'Processing…' src/userplugins/QuestUI/src/quests/actions/QuestCardActions.tsx
           grep -Fq 'MAX_LOG_BYTES = 10 * 1024 * 1024' src/userplugins/QuestUI/src/eventLog/native.ts
@@ -608,6 +567,167 @@ jobs:
         run: |
           node questui/scripts/checkQuestUIReporter.mjs --self-test
           node questui/scripts/instrumentQuestUIReporter.mjs --self-test
+
+  betterdiscord-package:
+    name: BetterDiscord shared package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout QuestUI
+        uses: actions/checkout@v7
+        with:
+          path: questui
+
+      - name: Checkout Vencord
+        uses: actions/checkout@v7
+        with:
+          repository: Vendicated/Vencord
+          path: vencord
+
+      - name: Install QuestUI in Vencord
+        run: |
+          mkdir -p vencord/src/userplugins/QuestUI
+          rsync -a --delete --exclude=.git questui/ vencord/src/userplugins/QuestUI/
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: vencord/package.json
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: vencord/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: vencord
+        run: pnpm install --frozen-lockfile
+
+      - name: Test shared graphics surface parity
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/themes/surfaceParity.test.ts
+
+      - name: Test shared account session lifecycle
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/accountSessionParity.test.ts
+
+      - name: Test shared account appearance and toast boundary
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/appearanceParity.test.ts
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
+          node src/userplugins/QuestUI/tests/platform/toastContract.test.mjs
+
+      - name: Test BetterDiscord PTB adapter
+        working-directory: vencord
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscord.test.ts
+
+      - name: Build BetterDiscord PTB package
+        working-directory: vencord
+        run: node src/userplugins/QuestUI/scripts/buildBetterDiscord.mjs dist/QuestUI.plugin.js
+
+      - name: Check reproducible packaging and filename under a path with spaces
+        working-directory: vencord
+        run: |
+          mkdir -p "dist/repeat build" "repeat source/QuestUI"
+          rsync -a --exclude=.git src/userplugins/QuestUI/ "repeat source/QuestUI/"
+          (cd "repeat source/QuestUI" && node scripts/buildBetterDiscord.mjs "../../dist/repeat build/QuestUI.plugin.js")
+          cmp dist/QuestUI.plugin.js "dist/repeat build/QuestUI.plugin.js"
+
+      - name: Verify BetterDiscord package integrity and metadata
+        working-directory: vencord
+        env:
+          QUESTUI_PACKAGE_TEST: dist/QuestUI.plugin.js
+        run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscordPackage.test.ts
+
+      - name: Upload BetterDiscord development package
+        uses: actions/upload-artifact@v4
+        with:
+          name: questui-betterdiscord-development
+          path: vencord/dist/QuestUI.plugin.js
+          if-no-files-found: error
+
+  betterdiscord-browser:
+    name: BetterDiscord packaged browser compatibility
+    needs: betterdiscord-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout QuestUI
+        uses: actions/checkout@v7
+        with:
+          path: questui
+          persist-credentials: false
+
+      - name: Checkout Vencord
+        uses: actions/checkout@v7
+        with:
+          repository: Vendicated/Vencord
+          path: vencord
+          persist-credentials: false
+
+      - name: Install QuestUI test sources
+        run: |
+          mkdir -p vencord/src/userplugins/QuestUI
+          rsync -a --delete --exclude=.git questui/ vencord/src/userplugins/QuestUI/
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: vencord/package.json
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: vencord/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: vencord
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: questui-betterdiscord-development
+          path: vencord/dist
+
+      - name: Verify packaged BetterDiscord dashboard in Chrome
+        working-directory: vencord
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          BD_REACT_MODULES: ${{ runner.temp }}/questui-bd/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/questui-bd" --ignore-scripts --no-audit --no-fund react@19.2.4 react-dom@19.2.4
+          node src/userplugins/QuestUI/tests/platform/betterDiscordBrowser.test.cjs dist/QuestUI.plugin.js
+
+  betterdiscord-runtime:
+    name: BetterDiscord bundle (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: betterdiscord-package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: questui-betterdiscord-development
+          path: package
+      - name: CommonJS load, host isolation and missing API recovery
+        run: node tests/platform/betterDiscordBundle.test.cjs package/QuestUI.plugin.js
+      - name: Verify downloaded bytes, updater preflight and local file preservation
+        env:
+          QUESTUI_PACKAGE_TEST: package/QuestUI.plugin.js
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/platform/betterDiscordPackage.test.ts
+      - name: Verify catalogue and account transitions
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx tests/platform/betterDiscord.test.ts
 
   orion-companion:
     name: Build with OrionQuests (${{ matrix.variant }})
