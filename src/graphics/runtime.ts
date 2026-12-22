@@ -38,8 +38,10 @@ export function useEffectiveReducedMotion(ultraAvailable = false): boolean {
     return effectiveReducedMotion(dashboardGraphicsPreference, system, ultraAvailable);
 }
 
-export function useGraphicsRootClasses(ultraAvailable = false): string[] {
+export function useGraphicsRootClasses(ultraAvailable = false, distinguishLight = false): string[] {
     const { graphics: dashboardGraphicsPreference } = useAccountAppearance();
     const system = useSystemReducedMotion();
-    return graphicsRootClasses(dashboardGraphicsPreference, system, ultraAvailable);
+    const classes = graphicsRootClasses(dashboardGraphicsPreference, system, ultraAvailable);
+    if (distinguishLight && dashboardGraphicsPreference === "light") classes.push("quest-ui-quality-light");
+    return classes;
 }

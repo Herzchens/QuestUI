@@ -1,3 +1,4 @@
+import * as rootClasses from "../../src/themes/rootClasses";
 import { withSeasonalThemePreviews } from "../../src/themes/seasonalPreviews";
 import { createThemeSDK } from "../../src/themes/sdk";
 import { scopeDashboardThemeCSS } from "../../src/themes/scope";
@@ -621,6 +622,9 @@ import * as appearanceTS from "typescript";
             compileStyle(style:{source:string;dom:{textContent:string}}){style.dom.textContent=style.source;}
         },
         "@webpack/common":{React:{useSyncExternalStore:(_:unknown,read:()=>unknown)=>read()}},
+        "./rootClasses":rootClasses,
+        // This fixture verifies style ownership; the shared renderer has its own lifecycle test.
+        "./surfaceRuntime":{useThemeSurfaceRuntime(){throw new Error("Unexpected renderer mount in style fixture");}},
         "./lifecycle":{createThemePluginLifecycle},
         "./controller":{createDashboardThemeController},
         "../graphics/runtime":{useGraphicsRootClasses:(ultraAvailable=false)=>["quest-ui-quality-"+graphicsQualityPolicy(appearance.getSnapshot().graphics,ultraAvailable).id],useEffectiveReducedMotion:()=>false,useGraphicsQualityPolicy:()=>graphicsQualityPolicy("3")},

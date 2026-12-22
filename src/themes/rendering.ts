@@ -142,3 +142,19 @@ export function afterSurfacePaint(win: Pick<Window, "requestAnimationFrame" | "c
         if (typeof dispose === "function") dispose();
     };
 }
+
+/** The same paint, validity and ownership boundary on both hosts. */
+export function mountThemeSurface(
+    rendering: ReturnType<typeof createThemeRendering>, renderer: ThemeRenderer,
+    context: Omit<ThemeRenderContext, "signal" | "defer">,
+    isCurrent: () => boolean, epoch = rendering.getEpoch()
+): (() => void) | undefined {
+    const { root, graphics } = context;
+    const mount = () => {
+        if (!root.isConnected || rendering.getEpoch() !== epoch || !isCurrent()) return;
+        return rendering.attach(renderer, context);
+    };
+    if (rendering.getEpoch() !== epoch || !isCurrent()) return;
+    const win = root.ownerDocument.defaultView;
+    return graphics.id === "ultra" && win ? afterSurfacePaint(win, mount) : mount();
+}
