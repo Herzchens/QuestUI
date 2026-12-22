@@ -41,13 +41,17 @@ export function renderObsidianUltra(context:ThemeRenderContext){
                 let failed=false;
                 // Prioritize the visible dashboard shell and initially visible
                 // card variants; never wait for all eleven maps to wake Ultra.
-                const visible=new Set<number>([MATERIAL_LAYERS-1]);
-                const content=root.querySelector(".quest-ui-dashboard-content");
-                const clip=content?.getBoundingClientRect();
-                if(clip)for(const card of root.querySelectorAll<HTMLElement>(".quest-ui-card[data-obsidian-fracture]")){
-                    const layer=Number(card.dataset.obsidianFracture),rect=card.getBoundingClientRect();
-                    if(Number.isInteger(layer)&&layer>=0&&layer<MATERIAL_LAYERS-1&&rect.bottom>clip.top&&rect.top<clip.bottom&&rect.right>clip.left&&rect.left<clip.right)visible.add(layer);
+                function visibleLayers() {
+                    const visible=new Set<number>([MATERIAL_LAYERS-1]);
+                    const content=root.querySelector(".quest-ui-dashboard-content");
+                    const clip=content?.getBoundingClientRect();
+                    if(clip)for(const card of root.querySelectorAll<HTMLElement>(".quest-ui-card[data-obsidian-fracture]")){
+                        const layer=Number(card.dataset.obsidianFracture),rect=card.getBoundingClientRect();
+                        if(Number.isInteger(layer)&&layer>=0&&layer<MATERIAL_LAYERS-1&&rect.bottom>clip.top&&rect.top<clip.bottom&&rect.right>clip.left&&rect.left<clip.right)visible.add(layer);
+                    }
+                    return visible;
                 }
+                const visible = visibleLayers();
                 const order=[...visible,...sources.map((_,i)=>i).filter(i=>!visible.has(i))];
                 for(const layer of order){
                     if(controller.signal.aborted||context.signal.aborted)return;

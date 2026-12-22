@@ -616,15 +616,7 @@ function nativeHomeStyleFailures(source) {
     return failures;
 }
 
-function validateRepository() {
-    const cssFiles = walk(srcRoot, file => file.endsWith(".css"));
-    const sourceFiles = [
-        path.join(root, "index.tsx"),
-        ...walk(srcRoot, file => /\.(?:ts|tsx)$/.test(file))
-    ].filter(fs.existsSync);
-
-    const failures = [];
-
+function validateCssFiles(cssFiles, failures) {
     for (const file of cssFiles) {
         const source = fs.readFileSync(file, "utf8");
         const rel = relative(file);
@@ -658,7 +650,9 @@ function validateRepository() {
 
 
     }
+}
 
+function validateSourceStyles(sourceFiles, failures) {
     const inlineColorPattern = /#[0-9a-fA-F]{3,8}\b|rgba?\s*\(|hsla?\s*\(/g;
     const namedInlineStylePattern = /\b(?:color|background(?:Color)?|border(?:Color)?|fill|stroke)\s*:\s*["'`](?:white|black|red|blue|green|yellow|orange|purple|gray|grey)["'`]/gi;
     for (const file of sourceFiles) {
@@ -680,7 +674,9 @@ function validateRepository() {
             failures.push(`${relative(file)}: theme root classes must be applied through the shared surfaceThemeClasses() helper`);
         }
     }
+}
 
+function validateStyleRegistry(cssFiles, sourceFiles, failures) {
     // All theme CSS must be registered exactly once as Vencord managed styles.
     const registryPath = path.join(srcRoot, "themes", "registry.ts");
     const registrySource = fs.readFileSync(registryPath, "utf8");
@@ -710,7 +706,9 @@ function validateRepository() {
     if (nativeImports !== 1 || !cssFiles.some(file => relative(file) === nativeHomeStyle)) {
         failures.push(nativeHomeStyle + ": expected exactly one native surface import");
     }
+}
 
+function validateThemeTokens(cssFiles, sourceFiles, failures) {
     // Validate each theme independently: a token from another theme cannot hide a missing definition.
     const themeGroups = new Map();
     for (const file of cssFiles) {
@@ -746,6 +744,25 @@ function validateRepository() {
             }
         }
     }
+    return { tokenCount, themeGroups };
+}
+
+function validateRepository() {
+    const cssFiles = walk(srcRoot, file => file.endsWith(".css"));
+    const sourceFiles = [
+        path.join(root, "index.tsx"),
+        ...walk(srcRoot, file => /\.(?:ts|tsx)$/.test(file))
+    ].filter(fs.existsSync);
+
+    const failures = [];
+
+    validateCssFiles(cssFiles, failures);
+
+    validateSourceStyles(sourceFiles, failures);
+
+    validateStyleRegistry(cssFiles, sourceFiles, failures);
+
+    const { tokenCount, themeGroups } = validateThemeTokens(cssFiles, sourceFiles, failures);
 
     if (failures.length) {
         console.error("QuestUI theme contract verification failed:");
@@ -756,7 +773,7 @@ function validateRepository() {
     console.log(`QuestUI theme contract OK: ${cssFiles.length} CSS files, ${sourceFiles.length} TS/TSX files, ${tokenCount} QuestUI tokens across ${themeGroups.size} theme(s).`);
 }
 
-function selfTest() {
+function selfTestNativeHome() {
     const computed = 'style.getPropertyValue("--quest-ui-sakura-test").trim(); style.getPropertyValue("--quest-ui-sakura-" + id);';
     if (themeComputedTokenReads(computed, "src/themes/sakura/ultra/environment.ts", "sakura").map(m => m[1]).join(",") !== "--quest-ui-sakura-test")
         throw new Error("self-test: literal theme-local computed token reads must be recognized");
@@ -767,6 +784,9 @@ function selfTest() {
     for (const source of ['.quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-claimable) { display: none; }', ".quest-ui-home-slot button, body { color: red; }", ".quest-ui-home-slot + div { color: red; }", ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions + body { color: red; }", ".quest-ui-home-preview-feature-badge + div { color: red; }", "@import \"outside.css\";", ".quest-ui-home-slot button { background: url(test); }"]) {
         if (!nativeHomeStyleFailures(source).length) throw Error("self-test: native Home style escape accepted");
     }
+}
+
+function selfTestShadowing() {
     const shadowed = ".x { width: 10px; }\n.x { width: 12px; }";
     if (shadowedDeclarations(shadowed).length !== 1) throw new Error("self-test: later identical selector must shadow earlier declaration");
 
@@ -793,7 +813,9 @@ function selfTest() {
     if (emptyAtRules("@media (max-width: 500px) { .x { display: block; } }").length !== 0) {
         throw new Error("self-test: non-empty at-rules must remain allowed");
     }
+}
 
+function selfTestTokenGraph() {
     const selfCycleRule = parseCssRules(".x { --quest-ui-test: var(--quest-ui-test); }")[0];
     if (!selfCycleRule || !selfCycleRule.declarations.some(hasCustomPropertySelfReference)) {
         throw new Error("self-test: custom-property self-cycles must remain detectable");
@@ -820,8 +842,9 @@ function selfTest() {
     if (selectorList.length !== 2 || selectorList[1] !== ".unscoped:is(.b, .c)") {
         throw new Error("self-test: mixed selector lists must preserve unscoped selectors");
     }
+}
 
-
+function selfTestCrossFileOwnership() {
     const acrossFiles = (...sources) => crossFileDeclarationOwners(sources.map((source, index) => ({ file: `theme/${index}.css`, source })));
     const crossFileHits = acrossFiles(".x, .y { color: red; }", ".y { color: blue; }");
     if (crossFileHits.length !== 1 || crossFileHits[0].selector !== ".y" || crossFileHits[0].locations.size !== 2) {
@@ -842,6 +865,16 @@ function selfTest() {
     if (acrossFiles(".x { --quest-ui-A: 1; }", ".x { --quest-ui-a: 2; }").length !== 0) {
         throw new Error("self-test: custom-property names must remain case-sensitive");
     }
+}
+
+function selfTest() {
+    selfTestNativeHome();
+    selfTestShadowing();
+
+    selfTestTokenGraph();
+
+
+    selfTestCrossFileOwnership();
 
     console.log("QuestUI theme contract verifier self-test OK.");
 }

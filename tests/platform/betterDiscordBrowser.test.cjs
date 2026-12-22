@@ -200,7 +200,7 @@ async function test() {
         await page.keyboard.press("Escape");
         await page.click(".quest-ui-update-center-button");
         await page.waitForSelector(".quest-ui-update-check-button");
-        assert.ok(await page.$eval(".quest-ui-update-panel", el => el.innerText.includes("v1.6.1")));
+        assert.ok(await page.$eval(".quest-ui-update-panel", el => el.innerText.includes("v1.6.2")));
         await page.evaluate(() => { window.realFeed = window.fetch; window.fetch = async () => new Response("[]"); });
         await page.click(".quest-ui-update-check-button");
         await page.waitForFunction(() => document.querySelector(".quest-ui-update-panel").innerText.includes("Up to date"));
@@ -304,7 +304,9 @@ async function test() {
                 await setQuality(value);
                 const root = "dialog .quest-ui-dashboard-shell.quest-ui-theme-" + id + ".quest-ui-quality-" + quality;
                 await page.waitForSelector('dialog .quest-ui-graphics-trigger[data-graphics-index="' + value + '"]', { timeout: 20000 });
-                await page.waitForSelector(root + " article", { visible: true, timeout: 5000 });
+                // Software WebGL can delay the first visible card after an Ultra switch.
+                // Use the same readiness budget as the graphics interaction above.
+                await page.waitForSelector(root + " article", { visible: true, timeout: 20000 });
                 if (id === "terminal" && value === "4") {
                     assert.equal(await page.$(".quest-ui-terminal-frame,.quest-ui-terminal-terrain,.quest-ui-terminal-crt"), null);
                     assert.ok(await page.$eval(".quest-ui-terminal-panorama", el => getComputedStyle(el).pointerEvents === "none"));

@@ -109,59 +109,74 @@ function stage(s: SpriteSurface, t: number) {
     }
     c.globalAlpha = envelope;
     if (name === "koi" || name === "whale" || name === "turtle") {
-        const origin = name === "koi" ? -22 : name === "whale" ? 24 : 9;
-        const line = name === "whale" ? 6 : 15;
-        for (let j = 0; j < 3; j++) {
-            const p = (t - .12 - .13 * j) / .64;
-            if (p <= 0 || p >= 1) continue;
-            c.globalAlpha = envelope * Math.sin(Math.PI * p);
-            const r = 5 + 50 * (1 - (1 - p) ** 2);
-            for (let i = 0; i < 16; i++) {
-                const a = tau * i / 16, b = a + tau / 16;
-                const x = origin + r * Math.cos(a), y = line + .23 * r * Math.sin(a);
-                const u = origin + r * Math.cos(b), v = line + .23 * r * Math.sin(b);
-                face(i % 3 ? paper.foam : paper.water, x, y, u, v, u, v + 1.5, x, y + .5);
-                face(paper.deep, x, y + .5, u, v + 1.5, x, y + 2);
+        function drawWater() {
+            const origin = name === "koi" ? -22 : name === "whale" ? 24 : 9;
+            const line = name === "whale" ? 6 : 15;
+            for (let j = 0; j < 3; j++) {
+                const p = (t - .12 - .13 * j) / .64;
+                if (p <= 0 || p >= 1) continue;
+                c.globalAlpha = envelope * Math.sin(Math.PI * p);
+                const r = 5 + 50 * (1 - (1 - p) ** 2);
+                for (let i = 0; i < 16; i++) {
+                    const a = tau * i / 16, b = a + tau / 16;
+                    const x = origin + r * Math.cos(a), y = line + .23 * r * Math.sin(a);
+                    const u = origin + r * Math.cos(b), v = line + .23 * r * Math.sin(b);
+                    face(i % 3 ? paper.foam : paper.water, x, y, u, v, u, v + 1.5, x, y + .5);
+                    face(paper.deep, x, y + .5, u, v + 1.5, x, y + 2);
+                }
+            }
+            if (name === "turtle") return;
+            for (let i = 0; i < 7; i++) {
+                const p = (t - .12 - .035 * i) / .46;
+                if (p < 0 || p > 1) continue;
+                c.globalAlpha = envelope;
+                const dir = i % 2 ? -1 : 1;
+                leaf(origin + dir * (7 + i * 6) * p, line - (24 + i * 3) * 4 * p * (1 - p),
+                    Math.atan2(5 * (p - .5), dir), 8 * Math.sin(p * Math.PI), 1, paper.white, paper.spray);
             }
         }
-        if (name === "turtle") return;
-        for (let i = 0; i < 7; i++) {
-            const p = (t - .12 - .035 * i) / .46;
-            if (p < 0 || p > 1) continue;
-            c.globalAlpha = envelope;
-            const dir = i % 2 ? -1 : 1;
-            leaf(origin + dir * (7 + i * 6) * p, line - (24 + i * 3) * 4 * p * (1 - p),
-                Math.atan2(5 * (p - .5), dir), 8 * Math.sin(p * Math.PI), 1, paper.white, paper.spray);
-        }
+        drawWater();
+
     } else if (name === "wolf" || name === "owl") {
-        for (let i = 0; i < 6; i++) {
-            const p = Math.max(0, 1 - Math.abs(t - .25 - i * .09) * 4);
-            if (!p) continue;
-            for (let j = 0; j < 4; j++) leaf((i % 2 ? 1 : -1) * (26 + i * 7), 6 - (i * 13 % 37), j * tau / 4 + p * .35, (name === "owl" ? 10 : 5) * p, .8, paper.star, paper.gold);
+        function drawEcho() {
+            for (let i = 0; i < 6; i++) {
+                const p = Math.max(0, 1 - Math.abs(t - .25 - i * .09) * 4);
+                if (!p) continue;
+                for (let j = 0; j < 4; j++) leaf((i % 2 ? 1 : -1) * (26 + i * 7), 6 - (i * 13 % 37), j * tau / 4 + p * .35, (name === "owl" ? 10 : 5) * p, .8, paper.star, paper.gold);
+            }
         }
+        drawEcho();
+
     } else if (name === "butterfly" || name === "crane") {
-        for (let i = 0; i < 3; i++) {
-            const bloom = Math.min(1, Math.max(0, (t - i * .12) * 3), (1 - t) * 4);
-            const x = [-41, 37, 54][i], y = [17, 12, -9][i];
-            for (let j = 0; j < 5; j++) leaf(x, y, j * tau / 5 - 1.6 + .6 * bloom, (i === 2 ? 9 : 14) * bloom,
-                bloom * 1.45, paper.petal, name === "crane" ? paper.rose : paper.lilac);
-            face(paper.pollen, x - 3, y, x, y - 3, x + 3, y, x, y + 3);
+        function drawWings() {
+            for (let i = 0; i < 3; i++) {
+                const bloom = Math.min(1, Math.max(0, (t - i * .12) * 3), (1 - t) * 4);
+                const x = [-41, 37, 54][i], y = [17, 12, -9][i];
+                for (let j = 0; j < 5; j++) leaf(x, y, j * tau / 5 - 1.6 + .6 * bloom, (i === 2 ? 9 : 14) * bloom,
+                    bloom * 1.45, paper.petal, name === "crane" ? paper.rose : paper.lilac);
+                face(paper.pollen, x - 3, y, x, y - 3, x + 3, y, x, y + 3);
+            }
         }
+        drawWings();
+
     } else {
-        const kick = name === "rabbit" ? .42 : name === "fox" ? .16 : .29;
-        for (let i = 0; i < 9; i++) {
-            const p = (t - kick - i * .018) / .48;
-            if (p < 0 || p > 1) continue;
-            const dir = i % 2 ? 1 : -1;
-            const h = 19 + (i * 17 % 34);
-            c.globalAlpha = envelope * Math.min(1, (1 - p) * 5);
-            leaf(dir * (14 + (25 + i * 4) * p), 24 - 4 * h * p * (1 - p), dir * (p * 5 + i),
-                8 + i % 5, Math.cos(8 * p + i), name === "rabbit" ? paper.lime : paper.ochre,
-                name === "rabbit" ? paper.green : paper.rust);
+        function drawLeaves() {
+            const kick = name === "rabbit" ? .42 : name === "fox" ? .16 : .29;
+            for (let i = 0; i < 9; i++) {
+                const p = (t - kick - i * .018) / .48;
+                if (p < 0 || p > 1) continue;
+                const dir = i % 2 ? 1 : -1;
+                const h = 19 + (i * 17 % 34);
+                c.globalAlpha = envelope * Math.min(1, (1 - p) * 5);
+                leaf(dir * (14 + (25 + i * 4) * p), 24 - 4 * h * p * (1 - p), dir * (p * 5 + i),
+                    8 + i % 5, Math.cos(8 * p + i), name === "rabbit" ? paper.lime : paper.ochre,
+                    name === "rabbit" ? paper.green : paper.rust);
+            }
         }
+        drawLeaves();
+
     }
 }
-
 
 // Match the head panel's contain projection, perspective and hinge. The
 // opening between the jaws is (23, 20) in the original 237 x 284 artwork.
@@ -206,28 +221,37 @@ function settle(state:HingeState,target:number):HingeState{
 export function updateSprite(s:SpriteSurface,dt:number,hover:boolean,x:number,y:number,reduced:boolean,measure=false):boolean{
     if(measure)s.geometry=undefined;
     const d=SPRITE_ACTIONS[s.name];
-    if(reduced){s.gestureElapsed=undefined;s.hoverElapsed=undefined;}
-    else if(hover){
-        if(!s.wasHovered){s.hoverElapsed=0;s.gestureElapsed=undefined;}
-        s.hoverElapsed=Math.min(d.duration,(s.hoverElapsed??0)+dt);
-    }else{
-        s.hoverElapsed=undefined;
-        if(s.gestureElapsed!==undefined){s.gestureElapsed+=dt;if(s.gestureElapsed>=d.duration)s.gestureElapsed=undefined;}
+    function advanceGesture() {
+        if(reduced){s.gestureElapsed=undefined;s.hoverElapsed=undefined;}
+        else if(hover){
+            if(!s.wasHovered){s.hoverElapsed=0;s.gestureElapsed=undefined;}
+            s.hoverElapsed=Math.min(d.duration,(s.hoverElapsed??0)+dt);
+        }else{
+            s.hoverElapsed=undefined;
+            if(s.gestureElapsed!==undefined){s.gestureElapsed+=dt;if(s.gestureElapsed>=d.duration)s.gestureElapsed=undefined;}
+        }
+        s.wasHovered=hover&&!reduced;
     }
-    s.wasHovered=hover&&!reduced;
+    advanceGesture();
+
     const t=hover?s.hoverElapsed:s.gestureElapsed;
     stage(s, reduced || t === undefined ? 0 : t / d.duration);
-    const goals=reduced||t===undefined?s.states.map(()=>0):actionPose(s.name,t,hover,x,y);
-    const limits=[...d.body,...d.panels.map(p=>p.range)];
-    let moving=false;
-    const response=s.name==="elephant"||s.name==="whale" ? .86 : s.name==="butterfly"||s.name==="rabbit" ? 1.14 : 1;
-    const old=s.states;
-    s.states=goals.map((target,i)=>{
-        const next=reduced?zero():settle(stepHinge(old[i],target,dt,{min:-limits[i],max:limits[i],frequency:(i<3?16:21)*response}),target);
-        moving ||= next.angle!==target||next.velocity!==0;
-        return next;
-    });
-    for(let i=0;i<3;i++)if(old[i].angle!==s.states[i].angle)s.host.style.setProperty(vars[i],(i===1?-s.states[i].angle:s.states[i].angle)+(i===0?"deg":"px"));
+    function updatePose() {
+        const goals=reduced||t===undefined?s.states.map(()=>0):actionPose(s.name,t,hover,x,y);
+        const limits=[...d.body,...d.panels.map(p=>p.range)];
+        let moving=false;
+        const response=s.name==="elephant"||s.name==="whale" ? .86 : s.name==="butterfly"||s.name==="rabbit" ? 1.14 : 1;
+        const old=s.states;
+        s.states=goals.map((target,i)=>{
+            const next=reduced?zero():settle(stepHinge(old[i],target,dt,{min:-limits[i],max:limits[i],frequency:(i<3?16:21)*response}),target);
+            moving ||= next.angle!==target||next.velocity!==0;
+            return next;
+        });
+        for(let i=0;i<3;i++)if(old[i].angle!==s.states[i].angle)s.host.style.setProperty(vars[i],(i===1?-s.states[i].angle:s.states[i].angle)+(i===0?"deg":"px"));
+        return { moving, old };
+    }
+    const { moving, old } = updatePose();
+
     const active=s.states.slice(3).some(h=>Math.abs(h.angle)>.025);
     if(active){
         if(!s.geometry){
@@ -236,20 +260,24 @@ export function updateSprite(s:SpriteSurface,dt:number,hover:boolean,x:number,y:
         }
         const g=s.geometry;
         if(g){
-            if(!s.wrapper||s.wrapper.parentElement!==s.host){
-                clearPanels(s);
-                const doc=s.host.ownerDocument,wrap=doc.createElement("span");wrap.className="quest-ui-origami-ultra-sprite-wrapper";wrap.setAttribute("aria-hidden","true");
-                s.backings=g.panels.filter(p=>p.backing).map(p=>{
-                    const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-backing";
-                    el.style.clipPath=p.backing!;wrap.appendChild(el);return el;
-                });
-                s.panels=g.panels.map(()=>{const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-panel";wrap.appendChild(el);return el;});
-                s.roots=g.panels.filter(p=>p.root).map(p=>{
-                    const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-root";
-                    el.style.clipPath=p.root!;wrap.appendChild(el);return el;
-                });
-                s.host.appendChild(wrap);s.wrapper=wrap;
+            function ensurePanels(g: NonNullable<SpriteSurface["geometry"]>) {
+                if(!s.wrapper||s.wrapper.parentElement!==s.host){
+                    clearPanels(s);
+                    const doc=s.host.ownerDocument,wrap=doc.createElement("span");wrap.className="quest-ui-origami-ultra-sprite-wrapper";wrap.setAttribute("aria-hidden","true");
+                    s.backings=g.panels.filter(p=>p.backing).map(p=>{
+                        const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-backing";
+                        el.style.clipPath=p.backing!;wrap.appendChild(el);return el;
+                    });
+                    s.panels=g.panels.map(()=>{const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-panel";wrap.appendChild(el);return el;});
+                    s.roots=g.panels.filter(p=>p.root).map(p=>{
+                        const el=doc.createElement("span");el.className="quest-ui-origami-ultra-sprite-root";
+                        el.style.clipPath=p.root!;wrap.appendChild(el);return el;
+                    });
+                    s.host.appendChild(wrap);s.wrapper=wrap;
+                }
             }
+            ensurePanels(g);
+
             const geometryChanged=s.appliedGeometry!==g;
             if(geometryChanged)s.host.style.setProperty(vars[3],g.remainder);
             let backingIndex=0,rootIndex=0;
@@ -285,5 +313,9 @@ export function updateSprite(s:SpriteSurface,dt:number,hover:boolean,x:number,y:
             if(geometryChanged){s.appliedGeometry=g;s.host.dataset.questuiOrigamiFold="active";}
         }else clearPanels(s);
     }else if(s.wrapper)clearPanels(s);
-    return moving||s.gestureElapsed!==undefined||s.hoverElapsed!==undefined&&s.hoverElapsed<d.duration;
+    return moving || gestureActive(s, d.duration);
+}
+
+function gestureActive(s: SpriteSurface, duration: number) {
+    return s.gestureElapsed !== undefined || (s.hoverElapsed !== undefined && s.hoverElapsed < duration);
 }

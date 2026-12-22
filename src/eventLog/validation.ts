@@ -23,6 +23,41 @@ export function normalizePersistedEvent(value: unknown): EventLogEvent | null {
     try { return normalize(value); } catch { return null; }
 }
 
+function persistedAccountFields(raw: Record<string, unknown>) {
+    const hasAccountId = Object.prototype.hasOwnProperty.call(raw, "accountId");
+    if (hasAccountId && raw.accountId != null && (typeof raw.accountId !== "string" || raw.accountId.length > 128 || sanitizeEventText(raw.accountId) !== raw.accountId)) return null;
+    const hasAccountUsername = Object.prototype.hasOwnProperty.call(raw, "accountUsername");
+    if (hasAccountUsername && raw.accountUsername != null && typeof raw.accountUsername !== "string") return null;
+    return { hasAccountId, hasAccountUsername };
+}
+
+function persistedQuest(raw: Record<string, unknown>): EventLogEvent["quest"] {
+    let quest: EventLogEvent["quest"] = null;
+    if (raw.quest && typeof raw.quest === "object" && !Array.isArray(raw.quest)) {
+        const rawQuest = raw.quest as Record<string, unknown>;
+        quest = {
+            id: optionalString(rawQuest.id),
+            name: optionalString(rawQuest.name),
+            taskType: optionalString(rawQuest.taskType),
+            ...normalizeQuestPresentationMetadata(rawQuest)
+        };
+    }
+    return quest;
+}
+
+function applyPersistedAccount(event: EventLogEvent, raw: Record<string, unknown>, { hasAccountId, hasAccountUsername }: { hasAccountId: boolean; hasAccountUsername: boolean; }) {
+    if (hasAccountId) {
+        event.accountId = typeof raw.accountId === "string" && raw.accountId.trim()
+            ? raw.accountId.trim()
+            : null;
+    }
+    if (hasAccountUsername) {
+        event.accountUsername = typeof raw.accountUsername === "string" && raw.accountUsername.trim()
+            ? sanitizeEventText(raw.accountUsername.trim(), 80)
+            : null;
+    }
+}
+
 function normalize(value: unknown): EventLogEvent | null {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const raw = value as Record<string, unknown>;
@@ -48,25 +83,14 @@ function normalize(value: unknown): EventLogEvent | null {
         return null;
     }
 
-    const hasAccountId = Object.prototype.hasOwnProperty.call(raw, "accountId");
-    if (hasAccountId && raw.accountId != null && (typeof raw.accountId !== "string" || raw.accountId.length > 128 || sanitizeEventText(raw.accountId) !== raw.accountId)) return null;
-    const hasAccountUsername = Object.prototype.hasOwnProperty.call(raw, "accountUsername");
-    if (hasAccountUsername && raw.accountUsername != null && typeof raw.accountUsername !== "string") return null;
+    const account = persistedAccountFields(raw);
+    if (account === null) return null;
 
     const category = EVENT_CATEGORIES.has(raw.category as EventLogCategory)
         ? raw.category as EventLogCategory
         : undefined;
 
-    let quest: EventLogEvent["quest"] = null;
-    if (raw.quest && typeof raw.quest === "object" && !Array.isArray(raw.quest)) {
-        const rawQuest = raw.quest as Record<string, unknown>;
-        quest = {
-            id: optionalString(rawQuest.id),
-            name: optionalString(rawQuest.name),
-            taskType: optionalString(rawQuest.taskType),
-            ...normalizeQuestPresentationMetadata(rawQuest)
-        };
-    }
+    const quest = persistedQuest(raw);
 
     const detail = sanitizeDiagnosticDetail(raw.detail) as EventLogEvent["detail"];
 
@@ -84,16 +108,7 @@ function normalize(value: unknown): EventLogEvent | null {
     };
 
     if (category) event.category = category;
-    if (hasAccountId) {
-        event.accountId = typeof raw.accountId === "string" && raw.accountId.trim()
-            ? raw.accountId.trim()
-            : null;
-    }
-    if (hasAccountUsername) {
-        event.accountUsername = typeof raw.accountUsername === "string" && raw.accountUsername.trim()
-            ? sanitizeEventText(raw.accountUsername.trim(), 80)
-            : null;
-    }
+    applyPersistedAccount(event, raw, account);
 
     return event;
 }

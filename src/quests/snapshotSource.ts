@@ -84,6 +84,35 @@ export function createSnapshotSource<T>(read: () => T, getStore: () => Store | n
         if (timer && !poll) deactivate();
         if (timer) return;
         const owner = ++generation;
+        function bindStore(nextStore: Store | null | undefined) {
+            if (!binding && !retired.size && nextStore && typeof nextStore.addChangeListener === "function") {
+                const entry: Binding = { store: nextStore, callback: () => {
+                    if (entry.active && binding === entry) refresh(false);
+                }, active: false };
+                binding = entry;
+                try {
+                    nextStore.addChangeListener(entry.callback);
+                    if (enabled && generation === owner && binding === entry) entry.active = true;
+                    else {
+                        detach(entry);
+                    }
+                } catch {
+                    try { detach(entry); } catch { /* preserve the release record */ }
+                }
+            }
+        }
+
+        function deliverSnapshot(force: boolean) {
+            if (!enabled || generation !== owner) return;
+            const snapshot = readCurrent();
+            if (!snapshot || !enabled || generation !== owner) return;
+            for (const listener of Array.from(listeners)) {
+                if (!enabled || generation !== owner) break;
+                if (!listeners.has(listener)) continue;
+                try { listener(snapshot.value, force); } catch { }
+            }
+        }
+
         function refresh(force: boolean) {
             if (!enabled || generation !== owner || !listeners.size) return;
             retryRetired();
@@ -93,30 +122,9 @@ export function createSnapshotSource<T>(read: () => T, getStore: () => Store | n
             if (!binding?.active || nextStore !== binding.store) {
                 try { detach(); } catch { /* retry on the next poll */ }
                 if (!enabled || generation !== owner || !listeners.size) return;
-                if (!binding && !retired.size && nextStore && typeof nextStore.addChangeListener === "function") {
-                    const entry: Binding = { store: nextStore, callback: () => {
-                        if (entry.active && binding === entry) refresh(false);
-                    }, active: false };
-                    binding = entry;
-                    try {
-                        nextStore.addChangeListener(entry.callback);
-                        if (enabled && generation === owner && binding === entry) entry.active = true;
-                        else {
-                            detach(entry);
-                        }
-                    } catch {
-                        try { detach(entry); } catch { /* preserve the release record */ }
-                    }
-                }
+                bindStore(nextStore);
             }
-            if (!enabled || generation !== owner) return;
-            const snapshot = readCurrent();
-            if (!snapshot || !enabled || generation !== owner) return;
-            for (const listener of Array.from(listeners)) {
-                if (!enabled || generation !== owner) break;
-                if (!listeners.has(listener)) continue;
-                try { listener(snapshot.value, force); } catch { }
-            }
+            deliverSnapshot(force);
         }
         poll = () => refresh(true);
         armTimer();

@@ -109,6 +109,71 @@ export function useDashboardCatalogue() {
     return { dashboardSettings, quests, ignoredIds, partition, filteredNormal, hiddenNormal };
 }
 
+function selectedDashboardSummaryView(dashboardSettings: ReturnType<typeof useDashboardCatalogue>["dashboardSettings"], showHiddenOnly: boolean): DashboardSummaryView | null {
+    const normalStatusFlags = {
+        available: dashboardSettings.dashboardShowAvailable !== false,
+        "in-progress": dashboardSettings.dashboardShowInProgress !== false,
+        claimable: dashboardSettings.dashboardShowClaimable !== false,
+        claimed: dashboardSettings.dashboardShowClaimed === true,
+        expired: dashboardSettings.dashboardShowExpired === true
+    };
+    const normalEnabledCount = Object.values(normalStatusFlags).filter(Boolean).length;
+    return showHiddenOnly
+        ? "hidden"
+        : normalEnabledCount === 5
+            && dashboardSettings.dashboardShowIgnored === true
+            && Number(dashboardSettings.dashboardExpiredAgeDays ?? 0) === 0
+            ? "all"
+            : normalEnabledCount === 0 && dashboardSettings.dashboardShowIgnored === true
+                ? "ignored"
+                : normalEnabledCount === 1 && dashboardSettings.dashboardShowIgnored !== true
+                    ? normalStatusFlags.available
+                        ? "available"
+                        : normalStatusFlags.claimable
+                            ? "claimable"
+                            : normalStatusFlags["in-progress"]
+                                ? "in-progress"
+                                : normalStatusFlags.claimed
+                                    ? "claimed"
+                                    : normalStatusFlags.expired
+                                        ? "expired"
+                                        : null
+                    : null;
+}
+
+function renderEmptyDashboard(hiddenCount: number, ignoredCount: number, showIgnored: boolean) {
+    return (
+        <div className="quest-ui-dashboard-empty">
+            <EmptyStateIllustration />
+            <strong>{ignoredCount > 0 && hiddenCount === 0 ? "No visible quests" : "No quests match your filters"}</strong>
+            {hiddenCount > 0
+                ? <span>{hiddenCount} other {hiddenCount === 1 ? "quest is" : "quests are"} currently hidden by filters.</span>
+                : ignoredCount > 0 && !showIgnored
+                    ? <span>{ignoredCount} {ignoredCount === 1 ? "quest is" : "quests are"} ignored in QuestUI.</span>
+                    : <span>No Quest data is currently available in Discord.</span>}
+
+            {(hiddenCount > 0 || (ignoredCount > 0 && !showIgnored)) && (
+                <div className="quest-ui-dashboard-empty-actions">
+                    {hiddenCount > 0 && (
+                        <button type="button" className="quest-ui-dashboard-primary-action" onClick={clearDashboardFilters}>
+                            Clear Display Filters
+                        </button>
+                    )}
+                    {ignoredCount > 0 && !showIgnored && (
+                        <button
+                            type="button"
+                            className="quest-ui-dashboard-primary-action"
+                            onClick={() => { settings.store.dashboardShowIgnored = true; }}
+                        >
+                            Show Ignored
+                        </button>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, setShowHiddenOnly }: {
     closePopout?: () => void;
     catalogueState: ReturnType<typeof useDashboardCatalogue>;
@@ -178,35 +243,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
     const hiddenCount = hiddenNormal.length;
     const ignoredCount = partition.ignored.length;
 
-    const normalStatusFlags = {
-        available: dashboardSettings.dashboardShowAvailable !== false,
-        "in-progress": dashboardSettings.dashboardShowInProgress !== false,
-        claimable: dashboardSettings.dashboardShowClaimable !== false,
-        claimed: dashboardSettings.dashboardShowClaimed === true,
-        expired: dashboardSettings.dashboardShowExpired === true
-    };
-    const normalEnabledCount = Object.values(normalStatusFlags).filter(Boolean).length;
-    const selectedSummaryView: DashboardSummaryView | null = showHiddenOnly
-        ? "hidden"
-        : normalEnabledCount === 5
-            && dashboardSettings.dashboardShowIgnored === true
-            && Number(dashboardSettings.dashboardExpiredAgeDays ?? 0) === 0
-            ? "all"
-            : normalEnabledCount === 0 && dashboardSettings.dashboardShowIgnored === true
-                ? "ignored"
-                : normalEnabledCount === 1 && dashboardSettings.dashboardShowIgnored !== true
-                    ? normalStatusFlags.available
-                        ? "available"
-                        : normalStatusFlags.claimable
-                            ? "claimable"
-                            : normalStatusFlags["in-progress"]
-                                ? "in-progress"
-                                : normalStatusFlags.claimed
-                                    ? "claimed"
-                                    : normalStatusFlags.expired
-                                        ? "expired"
-                                        : null
-                    : null;
+    const selectedSummaryView = selectedDashboardSummaryView(dashboardSettings, showHiddenOnly);
 
     const selectSummaryView = (view: DashboardSummaryView) => {
         if (view === "hidden") {
@@ -316,34 +353,7 @@ export function QuestDashboard({ closePopout, catalogueState, showHiddenOnly, se
                         />
                     ))
                 ) : (
-                    <div className="quest-ui-dashboard-empty">
-                        <EmptyStateIllustration />
-                        <strong>{ignoredCount > 0 && hiddenCount === 0 ? "No visible quests" : "No quests match your filters"}</strong>
-                        {hiddenCount > 0
-                            ? <span>{hiddenCount} other {hiddenCount === 1 ? "quest is" : "quests are"} currently hidden by filters.</span>
-                            : ignoredCount > 0 && dashboardSettings.dashboardShowIgnored !== true
-                                ? <span>{ignoredCount} {ignoredCount === 1 ? "quest is" : "quests are"} ignored in QuestUI.</span>
-                                : <span>No Quest data is currently available in Discord.</span>}
-
-                        {(hiddenCount > 0 || (ignoredCount > 0 && dashboardSettings.dashboardShowIgnored !== true)) && (
-                            <div className="quest-ui-dashboard-empty-actions">
-                                {hiddenCount > 0 && (
-                                    <button type="button" className="quest-ui-dashboard-primary-action" onClick={clearDashboardFilters}>
-                                        Clear Display Filters
-                                    </button>
-                                )}
-                                {ignoredCount > 0 && dashboardSettings.dashboardShowIgnored !== true && (
-                                    <button
-                                        type="button"
-                                        className="quest-ui-dashboard-primary-action"
-                                        onClick={() => { settings.store.dashboardShowIgnored = true; }}
-                                    >
-                                        Show Ignored
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    renderEmptyDashboard(hiddenCount, ignoredCount, dashboardSettings.dashboardShowIgnored === true)
                 )}
             </div>
         </section>

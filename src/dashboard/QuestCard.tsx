@@ -42,6 +42,20 @@ function ProgressShape({ angular, sakura, terminal, progress, ...props }: { angu
         : <circle cx="28" cy="28" r="21" pathLength="100" {...props} />;
 }
 
+function progressRingValues(quest: NormalizedQuest, completion: DiscordQuestCompletion, ratioOverride: number | null) {
+    const hasRatioOverride = Number.isFinite(ratioOverride);
+    const ratio = hasRatioOverride
+        ? Number(ratioOverride)
+        : Number.isFinite(completion?.completedRatio)
+            ? completion.completedRatio
+            : quest.progress / 100;
+    const progress = Math.max(0, Math.min(100, ratio * 100));
+    const display = hasRatioOverride
+        ? `${Math.floor(progress)}%`
+        : completion?.completedRatioDisplay ?? `${Math.round(progress)}%`;
+    return { progress, display };
+}
+
 function ProgressRing({
     quest,
     completion,
@@ -61,16 +75,7 @@ function ProgressRing({
     christmas?: boolean;
     origami?: boolean;
 }) {
-    const hasRatioOverride = Number.isFinite(ratioOverride);
-    const ratio = hasRatioOverride
-        ? Number(ratioOverride)
-        : Number.isFinite(completion?.completedRatio)
-            ? completion.completedRatio
-            : quest.progress / 100;
-    const progress = Math.max(0, Math.min(100, ratio * 100));
-    const display = hasRatioOverride
-        ? `${Math.floor(progress)}%`
-        : completion?.completedRatioDisplay ?? `${Math.round(progress)}%`;
+    const { progress, display } = progressRingValues(quest, completion, ratioOverride);
     const isClaimed = quest.status === "claimed";
     const isExpired = quest.status === "expired";
 
@@ -325,6 +330,30 @@ function IgnoredQuestTag() {
     );
 }
 
+function achievementProgressValues(primaryTask: NormalizedQuest["primaryTask"], storedCurrent: number | null) {
+    const isAchievement = primaryTask?.key?.includes("ACHIEVEMENT") === true && (primaryTask?.target ?? 0) > 0;
+    const achievementCurrent = primaryTask ? (storedCurrent ?? primaryTask.current) : 0;
+    return { isAchievement, achievementCurrent };
+}
+
+function cardProgress(quest: NormalizedQuest, completion: DiscordQuestCompletion, orionSnapshot: OrionControlSnapshot | null) {
+    const taskType = quest.primaryTask?.type ?? quest.tasks[0]?.type ?? "other";
+    const primaryTask = quest.primaryTask;
+    const progressSource = orionQuestProgressSource(orionSnapshot, quest.id);
+    const storedCurrent = progressSource === "stored" && primaryTask
+        ? storedQuestTaskProgress(quest.rawQuest, primaryTask)
+        : null;
+    const timedProgress = timedProgressParts(quest, storedCurrent);
+    const { isAchievement, achievementCurrent } = achievementProgressValues(primaryTask, storedCurrent);
+    const progressRatioOverride = timedProgress != null && storedCurrent != null && primaryTask && primaryTask.target > 0
+        ? Math.min(storedCurrent / primaryTask.target, 1)
+        : null;
+    const progressCopy = timedProgress == null ? formatQuestProgress(quest) : null;
+    const progressTone = questProgressTone(completion, quest, progressRatioOverride);
+    const showProgressCopy = !isAchievement && quest.status !== "claimable" && quest.status !== "claimed";
+    return { taskType, primaryTask, timedProgress, isAchievement, achievementCurrent, progressRatioOverride, progressCopy, progressTone, showProgressCopy };
+}
+
 export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, claimBatchActive, closePopout, christmasScene, obsidianFractureVariant, sakuraOrnamentVariant, origamiSceneVariant, graphics }: {
     quest: NormalizedQuest;
     graphics: GraphicsQualityPolicy;
@@ -351,21 +380,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
     const now = Date.now();
     const expiry = dashboardExpiry(quest, now);
     const urgency = expiryUrgency(quest.expiresAt, now);
-    const taskType = quest.primaryTask?.type ?? quest.tasks[0]?.type ?? "other";
-    const primaryTask = quest.primaryTask;
-    const progressSource = orionQuestProgressSource(orionSnapshot, quest.id);
-    const storedCurrent = progressSource === "stored" && primaryTask
-        ? storedQuestTaskProgress(quest.rawQuest, primaryTask)
-        : null;
-    const timedProgress = timedProgressParts(quest, storedCurrent);
-    const isAchievement = primaryTask?.key?.includes("ACHIEVEMENT") === true && (primaryTask?.target ?? 0) > 0;
-    const achievementCurrent = primaryTask ? (storedCurrent ?? primaryTask.current) : 0;
-    const progressRatioOverride = timedProgress != null && storedCurrent != null && primaryTask && primaryTask.target > 0
-        ? Math.min(storedCurrent / primaryTask.target, 1)
-        : null;
-    const progressCopy = timedProgress == null ? formatQuestProgress(quest) : null;
-    const progressTone = questProgressTone(completion, quest, progressRatioOverride);
-    const showProgressCopy = !isAchievement && quest.status !== "claimable" && quest.status !== "claimed";
+    const { taskType, primaryTask, timedProgress, isAchievement, achievementCurrent, progressRatioOverride, progressCopy, progressTone, showProgressCopy } = cardProgress(quest, completion, orionSnapshot);
     const displayedOrbQuantity = effectiveOrbRewardAmount(
         { base: quest.reward.orbQuantity, boosted: quest.reward.boostedOrbQuantity },
         receivesOrbBoost
@@ -376,19 +391,16 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
         ? orionQuestTagState(orionSnapshot, quest.id)
         : null;
 
-    return (
-        <article
-            className={`quest-ui-card quest-ui-card-${quest.status}${isAchievement ? " quest-ui-card-achievement" : ""}${ignored ? " quest-ui-card-ignored" : ""}`}
-            data-christmas-scene={christmasScene}
-            data-origami-scene={origami ? (origamiSceneVariant ?? origamiScene(quest.id)) : undefined}
-            data-obsidian-fracture={obsidian ? obsidianFractureVariant : undefined}
-            data-sakura-ornament={dashboardThemeId === "sakura" ? sakuraOrnamentVariant : undefined}
-            style={origami && origamiColor
+    function cardArtworkStyle() {
+        return origami && origamiColor
                 ? { "--origami-animal-rgb": origamiColor.join(" ") } as CSSProperties
                 : obsidian && artworkColor
                     ? { "--obsidian-artwork-rgb": artworkColor.join(" ") } as CSSProperties
-                    : undefined}
-        >
+                    : undefined;
+    }
+
+    function renderArtworkDecoration() {
+        return (<>
             {graphics.ambientArtwork && dashboardThemeId !== "christmas" && !obsidian && !origami && dashboardThemeId !== "sakura" && dashboardThemeId !== "terminal" && artworkUrl && (
                 <span className="quest-ui-card-backdrop" aria-hidden="true">
                     <img
@@ -409,6 +421,40 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
                 <span className="quest-ui-origami-card-paper" aria-hidden="true" />
                 <span className="quest-ui-origami-card-animal" aria-hidden="true" />
             </>}
+        </>);
+    }
+
+    function renderProgressSide() {
+        return (
+            <div className={`quest-ui-card-side${isAchievement ? " is-achievement" : ""}`}>
+                {isAchievement && primaryTask ? (
+                    <AchievementProgress
+                        current={achievementCurrent}
+                        total={primaryTask.target}
+                        complete={quest.status === "claimable" || quest.status === "claimed"}
+                    />
+                ) : (
+                    <ProgressRing christmas={dashboardThemeId === "christmas"} quest={quest} completion={completion} ratioOverride={progressRatioOverride} angular={obsidian} sakura={dashboardThemeId === "sakura"} terminal={dashboardThemeId === "terminal"} origami={origami} />
+                )}
+                {expiry && (
+                    <span className={`quest-ui-card-expiry quest-ui-expiry-${urgency}`} title={expiry}>
+                        {expiry}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <article
+            className={`quest-ui-card quest-ui-card-${quest.status}${isAchievement ? " quest-ui-card-achievement" : ""}${ignored ? " quest-ui-card-ignored" : ""}`}
+            data-christmas-scene={christmasScene}
+            data-origami-scene={origami ? (origamiSceneVariant ?? origamiScene(quest.id)) : undefined}
+            data-obsidian-fracture={obsidian ? obsidianFractureVariant : undefined}
+            data-sakura-ornament={dashboardThemeId === "sakura" ? sakuraOrnamentVariant : undefined}
+            style={cardArtworkStyle()}
+        >
+            {renderArtworkDecoration()}
             <QuestArtwork imageUrl={artworkUrl} type={taskType} eager={obsidian} pixel={terminalPixel} />
 
             <div className="quest-ui-card-main">
@@ -449,22 +495,7 @@ export function QuestCard({ quest, orionSnapshot, ignored, receivesOrbBoost, cla
                 </div>
             </div>
 
-            <div className={`quest-ui-card-side${isAchievement ? " is-achievement" : ""}`}>
-                {isAchievement && primaryTask ? (
-                    <AchievementProgress
-                        current={achievementCurrent}
-                        total={primaryTask.target}
-                        complete={quest.status === "claimable" || quest.status === "claimed"}
-                    />
-                ) : (
-                    <ProgressRing christmas={dashboardThemeId === "christmas"} quest={quest} completion={completion} ratioOverride={progressRatioOverride} angular={obsidian} sakura={dashboardThemeId === "sakura"} terminal={dashboardThemeId === "terminal"} origami={origami} />
-                )}
-                {expiry && (
-                    <span className={`quest-ui-card-expiry quest-ui-expiry-${urgency}`} title={expiry}>
-                        {expiry}
-                    </span>
-                )}
-            </div>
+            {renderProgressSide()}
         </article>
     );
 }

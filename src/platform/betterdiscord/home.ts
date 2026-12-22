@@ -29,38 +29,46 @@ export function startHome(session: ReturnType<typeof createPreviewSession>) {
             }
             owned.delete(tile);
         }
+        function applyTileProps(tile: Element, attrs: ReturnType<typeof questHomeTileProps>, live: Set<Element>) {
+            if (!attrs.className) return;
+            live.add(tile);
+            const names = attrs.className.trim().split(/\s+/);
+            const data = Object.entries(attrs).filter(([key, value]) => key.startsWith("data-") && value != null);
+            const next = [...names, ...data.map(([key]) => key)];
+            if (owned.get(tile)?.join() !== next.join()) clear(tile);
+            owned.set(tile, next);
+            for (const name of names) if (!tile.classList.contains(name)) tile.classList.add(name);
+            for (const [key, value] of data) if (tile.getAttribute(key) !== value) tile.setAttribute(key, String(value));
+        }
+
+        function scanNode(node: Element, host: Element, live: Set<Element>) {
+            if (node.closest(".quest-ui-home-slot,.quest-ui-home-tile-chips,.quest-ui-home-card-actions-host")) return;
+            const parent = node.closest(".quest-ui-home-tile");
+            if (parent && live.has(parent)) return;
+            let tile: Element | undefined;
+            let fiber = api.ReactUtils.getInternalInstance(node);
+            for (let depth = 0; fiber && depth < 24; depth++, fiber = fiber.return) {
+                const el = fiber.stateNode;
+                if (el === host) break;
+                const props = fiber.memoizedProps;
+                if (el instanceof HTMLElement && props?.onMouseEnter && typeof props.className === "string"
+                    && !el.matches("button,a,[role=button]")) tile = el;
+                if (!tile || !props?.quest?.config) continue;
+                if (live.has(tile) || !host.contains(tile)) break;
+                if (tile.classList.contains("quest-ui-home-tile") && !owned.has(tile)) break;
+                const quest = QuestsStore.getQuest?.(props.quest.id) ?? props.quest;
+                const attrs = questHomeTileProps("", quest);
+                applyTileProps(tile, attrs, live);
+                break;
+            }
+        }
+
         function scan() {
             const live = new Set<Element>();
             const host = root.querySelector(".quest-ui-home-enhanced");
             if (host && api.ReactUtils?.getInternalInstance) {
                 for (const node of host.querySelectorAll('[class*="tile" i],[class*="card" i],[aria-labelledby],h1,h2,h3,[role="heading"],img,button')) {
-                    if (node.closest(".quest-ui-home-slot,.quest-ui-home-tile-chips,.quest-ui-home-card-actions-host")) continue;
-                    const parent = node.closest(".quest-ui-home-tile");
-                    if (parent && live.has(parent)) continue;
-                    let tile: Element | undefined;
-                    let fiber = api.ReactUtils.getInternalInstance(node);
-                    for (let depth = 0; fiber && depth < 24; depth++, fiber = fiber.return) {
-                        const el = fiber.stateNode;
-                        if (el === host) break;
-                        const props = fiber.memoizedProps;
-                        if (el instanceof HTMLElement && props?.onMouseEnter && typeof props.className === "string"
-                            && !el.matches("button,a,[role=button]")) tile = el;
-                        if (!tile || !props?.quest?.config) continue;
-                        if (live.has(tile) || !host.contains(tile)) break;
-                        if (tile.classList.contains("quest-ui-home-tile") && !owned.has(tile)) break;
-                        const quest = QuestsStore.getQuest?.(props.quest.id) ?? props.quest;
-                        const attrs = questHomeTileProps("", quest);
-                        if (!attrs.className) break;
-                        live.add(tile);
-                        const names = attrs.className.trim().split(/\s+/);
-                        const data = Object.entries(attrs).filter(([key, value]) => key.startsWith("data-") && value != null);
-                        const next = [...names, ...data.map(([key]) => key)];
-                        if (owned.get(tile)?.join() !== next.join()) clear(tile);
-                        owned.set(tile, next);
-                        for (const name of names) if (!tile.classList.contains(name)) tile.classList.add(name);
-                        for (const [key, value] of data) if (tile.getAttribute(key) !== value) tile.setAttribute(key, String(value));
-                        break;
-                    }
+                    scanNode(node, host, live);
                 }
             }
             for (const tile of owned.keys()) if (!live.has(tile)) clear(tile);

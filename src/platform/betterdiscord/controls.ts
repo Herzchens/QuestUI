@@ -57,7 +57,7 @@ let owner: AccountSession | null = null;
 let appearance = createBetterDiscordAppearance(captureAccountSession, () => storage);
 let releaseAppearance: (() => void) | undefined;
 function publish() {
-    for (const fn of [...listeners]) {
+    for (const fn of Array.from(listeners)) {
         if (!listeners.has(fn)) continue;
         try { fn(); } catch { /* Keep other preference consumers synchronized. */ }
     }
