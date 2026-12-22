@@ -19,6 +19,7 @@ uniform vec4 u_protect[80];
 uniform int u_lightCount;
 uniform vec4 u_lightBounds[12];
 uniform vec4 u_lightColor[12];
+uniform vec4 u_opening; // card-local centre, normalized time, packed card index
 uniform sampler2DArray u_emission;
 uniform sampler2DArray u_fissure;
 uniform float u_time;
@@ -65,6 +66,15 @@ void main(){
         if(r.z>r.x&&r.w>r.y)coverage*=smoothstep(2.0,8.0,rectDistance(p,r));
     }
     if(coverage<=.001)return;
+    if(float(id)==u_opening.w){
+        // Withdraw along both sides of the fracture, then reconnect from the outside in.
+        float t=u_opening.z;
+        float opening=smoothstep(0.0,.36,t)*(1.0-smoothstep(.77,1.0,t));
+        float d=length((local-u_opening.xy)*vec2(1.0,1.42));
+        float radius=155.0*opening;
+        coverage*=smoothstep(radius-65.0,radius,d);
+        if(coverage<=.001)return;
+    }
     float layer=meta.x;
     vec2 uv=local/size;
     vec4 field=texture(u_emission,vec3(uv,layer));

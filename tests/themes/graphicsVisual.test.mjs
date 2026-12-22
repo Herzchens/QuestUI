@@ -183,7 +183,11 @@ for (const menu of document.querySelectorAll(".quest-ui-graphics-menu")) {
         check(title.backgroundImage.includes(rgb(stop)), n + ": missing title gradient stop");
     }
     check(title.backgroundClip === "text", "title gradient not clipped");
-    check(getComputedStyle(thumb).backgroundColor === "rgb(250, 250, 250)", n + ": thumb not white");
+    if (actualMenu.classList.contains("quest-ui-theme-obsidian")) {
+        for (const style of [getComputedStyle(thumb), getComputedStyle(thumb, "::after")]) {
+            check(style.clipPath.startsWith("polygon(") && style.backgroundImage.includes("linear-gradient("), n + ": missing faceted thumb");
+        }
+    } else check(getComputedStyle(thumb).backgroundColor === "rgb(250, 250, 250)", n + ": thumb not white");
     if (n === 4) check(Math.abs(fill.getBoundingClientRect().width - track.getBoundingClientRect().width) < 1, "Ultra preview not full");
     if (n === 5) check(getComputedStyle(bolt.querySelector("svg")).fill === colors[n], "Light bolt not filled");
     if (menu.classList.contains("is-reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -224,7 +228,9 @@ for (const fixture of document.querySelectorAll(".graphics-policy-fixture")) {
         check(q === "low" ? getComputedStyle(fixture).backdropFilter === "none" : getComputedStyle(fixture).backdropFilter.includes("blur("+expected[q]+"px)"),q+" shell blur mismatch");
     }
     if (theme === "obsidian") {
-        const count = {max:3,high:2,medium:1,low:1}[q];
+        // The authored mask is shared across levels. Max adds a separate glass surface.
+        const count = 1;
+        check(getComputedStyle(fixture.querySelector("[data-obsidian-fracture]"),"::before").backgroundImage.includes("url("),"Missing Obsidian stone "+q);
         const mask = getComputedStyle(fixture.querySelector("[data-obsidian-fracture]"),"::after").maskImage;
         check((mask.match(/url\\(/g)||[]).length === count,"Obsidian "+q+" fracture masks "+mask.slice(0,60));
     }

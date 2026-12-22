@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import * as ts from "typescript";
 
 const paths = {
+    "./cleave": "themes/obsidian/ultra/cleave.ts",
     "./material": "themes/obsidian/ultra/material.ts",
     "./physics": "themes/obsidian/ultra/physics.ts",
     "./shader": "themes/obsidian/ultra/shader.ts",
@@ -187,6 +188,37 @@ const script = "const sources="+JSON.stringify(sources).replace(/</g,"\\u003c")+
     check(reducedA.every((v,i)=>v===reducedB[i]),"Reduced Motion GPU output must not vary over time");
     check(reducedA.some((v,i)=>i%4===3&&v>8),"Reduced Motion must retain static Ultra lighting");
     root.dispatchEvent(new Event("scroll"));tick(now);
+    const hit=()=>card.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0,clientX:370,clientY:270}));
+    hit();
+    const stage=card.querySelector(".quest-ui-obsidian-cleave");
+    check(stage&&stage.children.length>10,"missing cut fragments");
+    hit();
+    const shape=el=>Array.from(el.children).map(child=>child.style.clipPath).join("|");
+    check(shape(stage)!==shape(card.querySelector(".quest-ui-obsidian-cleave")),"same impact repeated fracture pattern");
+    check(!stage.isConnected&&card.querySelectorAll(".quest-ui-obsidian-cleave").length===1,"repeated impact leaked fragments");
+    const opening=gl.getUniformLocation(program,"u_opening");
+    const curtain=card.querySelector(".quest-ui-obsidian-cleave").getAnimations()[0];
+    const fragments=Array.from(card.querySelector(".quest-ui-obsidian-cleave").children).slice(1);
+    const endings=new Set();
+    for(const shard of fragments){
+        const frames=shard.getAnimations()[0].effect.getKeyframes();
+        const last=frames[frames.length-1];
+        endings.add(last.computedOffset);
+        check(last.transform.includes("scale(0)"),"fragment did not collapse into the core");
+    }
+    check(endings.size>1,"fragments collapsed simultaneously");
+    curtain.pause();curtain.currentTime=870;tick(now+=60);
+    const active=gl.getUniform(program,opening);
+    check(active[3]>=0&&active[2]>.3&&active[2]<.5,"opening lost its fragment timeline");
+    const px=(Math.floor((520-targetY)*gl.drawingBufferHeight/520)*gl.drawingBufferWidth+Math.floor(targetX*gl.drawingBufferWidth/600))*4+3;
+    const drawAt=t=>{
+        gl.uniform4f(opening,targetX+rootRect.left-cardRect.left-6,targetY+rootRect.top-cardRect.top-3,t,active[3]);
+        gl.drawArrays(gl.TRIANGLES,0,6);
+        return buffer()[px];
+    };
+    const intact=drawAt(0);
+    check(intact>0&&drawAt(.4)===0&&drawAt(1)===intact,"fracture must clear and restore the impact centre");
+    curtain.currentTime=0;curtain.play();tick(now+=60);
     const before=buffer();
     card.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}));
     tick(now+=50);tick(now+=100);tick(now+=100);tick(now+=100);
@@ -201,8 +233,10 @@ const script = "const sources="+JSON.stringify(sources).replace(/</g,"\\u003c")+
     check(frames.size===1,"scrolling retains exactly one owned animation loop");
     canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
     check(!root.querySelector("canvas")&&root.dataset.questuiObsidianRenderer==="fallback"&&frames.size===0,"context-loss fallback failed");
+    hit();
     controller.abort();for(const dispose of disposers.reverse())dispose();
     check(!root.querySelector("canvas")&&frames.size===0&&!root.dataset.questuiObsidianRenderer,"renderer cleanup failed");
+    check(!card.querySelector(".quest-ui-obsidian-cleave"),"renderer cleanup left broken glass");
     const detached=root.cloneNode(true);
     document.body.appendChild(detached);
     const detachAbort=new AbortController(),detachDisposers=[];

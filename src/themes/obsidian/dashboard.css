@@ -2474,10 +2474,7 @@
     height: 180px;
     z-index: -1;
     background: radial-gradient(ellipse 48% 130% at 76% 52%, #f9edff 0%, #e1baff 12%, #c183ff 42%, #bb6bff 100%);
-    mask: var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat,
-        var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat,
-        var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat;
-    mask-composite: add;
+    mask: var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat;
 }
 .quest-ui-theme-obsidian .quest-ui-dashboard,
 .quest-ui-theme-obsidian .quest-ui-dashboard-topbar,
@@ -3690,7 +3687,8 @@
 )::after {
     z-index: -1;
     clip-path: var(--quest-ui-obsidian-face-cut);
-    background: linear-gradient(164deg, color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 45%, var(--quest-ui-obsidian-face-base)) 0%,
+    background: var(--quest-ui-obsidian-polish, linear-gradient(transparent,transparent)),
+        linear-gradient(164deg, color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 45%, var(--quest-ui-obsidian-face-base)) 0%,
         color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 15%, var(--quest-ui-obsidian-face-base)) 19%,
         var(--quest-ui-obsidian-face-base) 45%, var(--quest-ui-obsidian-face-base) 72%,
         color-mix(in srgb, var(--quest-ui-obsidian-face-tone) 26%, var(--quest-ui-obsidian-face-base)) 100%);
@@ -4135,10 +4133,15 @@
     z-index: -1;
     clip-path: var(--quest-ui-obsidian-status-face);
     background: linear-gradient(90deg, #c27bff 0%, rgba(175,70,255,.18) 20%, rgba(175,70,255,.13) 68%, #d49bff 88%, #f1d8ff 100%);
-    mask: var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat,
-        var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat,
-        var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat;
-    mask-composite: add;
+    mask: var(--quest-ui-obsidian-shell-fissures) 0 0 / 100% 100% no-repeat;
+}
+.quest-ui-theme-obsidian .quest-ui-default-status-strip > .quest-ui-default-status-product.is-orion::after,
+.quest-ui-theme-obsidian .quest-ui-default-status-strip > .quest-ui-default-status-product.is-orion .quest-ui-default-status-identity::before {
+    transform: scaleX(-1);
+    clip-path: polygon(calc(100% - 15px) 2.5px, 24px 2.5px, 10.5px 9px, 2.5px 21px, 2.5px calc(100% - 16px), 12px calc(100% - 2.5px), calc(100% - 11px) calc(100% - 2.5px), calc(100% - 2.5px) calc(100% - 11px), calc(100% - 2.5px) 15px);
+}
+.quest-ui-theme-obsidian .quest-ui-default-status-strip > .quest-ui-default-status-product.is-orion .quest-ui-default-status-identity::before {
+    opacity: .44;
 }
 .quest-ui-theme-obsidian .quest-ui-default-status-strip .quest-ui-default-status-identity-row {
     flex-wrap: wrap;

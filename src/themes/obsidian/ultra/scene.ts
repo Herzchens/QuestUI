@@ -121,14 +121,27 @@ export function createObsidianScene(root:HTMLElement,invalidate:()=>void,defer:(
         observed.clear();for(const el of nextObserved)observed.add(el);
         patches=next;dirty=false;lastRect=rootRect;
     }
-    function frame(rect:DOMRectReadOnly,elapsed:number,ready:readonly boolean[]){
+    let previousPatches: Patch[] | undefined;
+    let previousReady = -1;
+    function frame(rect:DOMRectReadOnly,elapsed:number,ready:readonly boolean[], hit?: HTMLElement){
+        let hitIndex = -1;
         if(dirty||!lastRect||lastRect.width!==rect.width||lastRect.height!==rect.height||lastRect.left!==rect.left||lastRect.top!==rect.top)collect(rect);
+        // collect replaces patches. A completed decode can also change the
+        // packed indices without any layout or pointer change.
+        let readyMask = 0;
+        for (let i = 0; i < ready.length; i++) if (ready[i]) readyMask |= 1 << i;
+        const changed = patches !== previousPatches || readyMask !== previousReady;
+        previousPatches = patches;
+        previousReady = readyMask;
         let count=0,animated=false;
         for(const patch of patches){
             if(!ready[patch.layer])continue;
             const i=count++,p=i*4;
-            bounds.set(patch.bounds,p);clips.set(patch.clip,p);tints.set([...patch.color,patch.opacity],p);
-            for(let k=0;k<OBSIDIAN_PROTECT_COUNT;k++)protect.set(patch.protect[k]??ZERO,(i*OBSIDIAN_PROTECT_COUNT+k)*4);
+            if (patch.element === hit) hitIndex = i;
+            if (changed) {
+                bounds.set(patch.bounds,p);clips.set(patch.clip,p);tints.set([...patch.color,patch.opacity],p);
+                for(let k=0;k<OBSIDIAN_PROTECT_COUNT;k++)protect.set(patch.protect[k]??ZERO,(i*OBSIDIAN_PROTECT_COUNT+k)*4);
+            }
             const living=patch.energy>.25;
             // Phase belongs to the element, not its viewport index. Scrolling
             // or sorting must not synchronize or restart existing cards.
@@ -149,11 +162,12 @@ export function createObsidianScene(root:HTMLElement,invalidate:()=>void,defer:(
             const impulse=impulses.get(patch.element)??null;
             const age=impulse?elapsed-impulse.startedAt:-1;
             if(impulse&&age>=1.6)impulses.delete(patch.element);
-            meta.set([patch.layer,reduced?-1:age,patch.energy,patch.shell?1:0],p);
+            meta[p]=patch.layer; meta[p+1]=reduced?-1:age;
+            meta[p+2]=patch.energy; meta[p+3]=patch.shell?1:0;
             strengths[i]=!reduced&&impulse&&age>=0&&age<1.6?impulse.strength:0;
             if(!reduced&&(strengths[i]>0||living))animated=true;
         }
-        return {count,bounds,clips,tints,meta,strengths,phases,protect,lightCount,lightBounds,lightColor,animated};
+        return {hitIndex,changed,count,bounds,clips,tints,meta,strengths,phases,protect,lightCount,lightBounds,lightColor,animated};
     }
     return {frame};
 }

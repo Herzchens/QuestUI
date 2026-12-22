@@ -18,11 +18,19 @@
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-icon-button[aria-pressed="true"] { color: var(--graphics-accent);  }
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .is-bolt[aria-pressed="true"] svg { fill: currentColor; filter: drop-shadow(0 0 4px #ffffff66); }
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-slider { position: relative; height: 28px; margin-top: 14px; cursor: pointer; touch-action: none; user-select: none; --graphics-position: calc(14px + (100% - 28px) * var(--graphics-index) / 4); }
-.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-track { position: absolute; inset: 2px 0; background: #08090f; border-radius: 2px; overflow: hidden; pointer-events: none; }
-.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-fill { display: block; height: 100%; width: calc(var(--graphics-position) + 1px); background-color: var(--graphics-accent); background-image: linear-gradient(135deg, var(--graphics-gradient-start), var(--graphics-gradient-end)); border-radius: 2px; transition: width 120ms ease, background-color 120ms ease; }
+.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-track { position: absolute; inset: 2px 0; background: #08090f; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); box-shadow: inset 0 1px #7c7693, inset 0 -1px #4f495f; overflow: hidden; pointer-events: none; }
+.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-fill { display: block; height: 100%; width: calc(var(--graphics-position) + 1px); background-color: var(--graphics-accent); background-image: linear-gradient(175deg, #fff4, #0004 38%, #050611aa 40%, #070810bd 66%, transparent 98%), linear-gradient(135deg, var(--graphics-gradient-start), var(--graphics-gradient-end)); transition: width 120ms ease, background-color 120ms ease; }
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-dots { position: absolute; inset: 0 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-dots i { width: 4px; height: 4px; background: #ffffff55; border-radius: 2px; }
-.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-thumb { position: absolute; top: 0; left: var(--graphics-position); transform: translateX(-50%); width: 28px; height: 28px; border-radius: 2px; background: #fafafa; box-shadow: 0 1px 4px #0005; pointer-events: none; transition: left 120ms ease; }
+.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-dots i { width: 4px; height: 4px; background: #ffffff99; transform: rotate(45deg); }
+.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-thumb { position: absolute; top: 0; left: var(--graphics-position); transform: translateX(-50%); width: 28px; height: 28px; clip-path: polygon(8px 0,23px 0,100% 5px,100% 20px,20px 100%,5px 100%,0 23px,0 8px);
+    background: linear-gradient(130deg, white, #afa9c7 25%, #25232e 42% 57%, var(--graphics-accent) 80%, white); pointer-events: none; transition: left 120ms ease; }
+.quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-thumb::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    clip-path: polygon(7px 0,20px 0,100% 4px,100% 17px,17px 100%,4px 100%,0 20px,0 7px);
+    background: linear-gradient(130deg, #777585, #161621 27%, #070810 45%, var(--graphics-accent) 48%, white 50%, #343346 53%, #0d0d13 79%, #827891);
+}
 .quest-ui-theme-obsidian.quest-ui-graphics-menu.is-reduced :is(.quest-ui-graphics-fill,.quest-ui-graphics-thumb), .quest-ui-theme-obsidian.quest-ui-graphics-menu .is-dragging :is(.quest-ui-graphics-fill,.quest-ui-graphics-thumb) { transition: none; }
 .quest-ui-theme-obsidian.quest-ui-graphics-menu :is(.quest-ui-graphics-icon-button,.quest-ui-graphics-slider):focus-visible { outline: 2px solid var(--quest-ui-theme-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -78,13 +86,9 @@
     animation-duration: 1.6s !important;
 }
 
-/* Applied quality overrides. Max intentionally uses the untouched theme baseline. */
-
-/* Keep the clipped facet silhouette and at least one luminous fissure mask. */
-.quest-ui-theme-obsidian.quest-ui-quality-high .quest-ui-card[data-obsidian-fracture]::after { mask-image: var(--quest-ui-obsidian-fracture-lines), var(--quest-ui-obsidian-fracture-lines); }
-.quest-ui-theme-obsidian:is(.quest-ui-quality-medium,.quest-ui-quality-low) .quest-ui-card[data-obsidian-fracture]::after { mask-image: var(--quest-ui-obsidian-fracture-lines); }
+/* Reduced tiers preserve the cut and seam silhouette. */
 .quest-ui-theme-obsidian:is(.quest-ui-quality-medium,.quest-ui-quality-low) .quest-ui-card[data-obsidian-fracture]::before { box-shadow: inset 0 1px 0 rgba(234,235,255,.24), inset 0 -1px 0 rgba(182,132,255,.32); }
-.quest-ui-theme-obsidian.quest-ui-quality-low .quest-ui-card[data-obsidian-fracture]::after { background: rgb(var(--obsidian-artwork-rgb)); }
+.quest-ui-theme-obsidian.quest-ui-quality-low .quest-ui-card[data-obsidian-fracture]::after { background: rgb(var(--obsidian-artwork-rgb)); opacity: .55; }
 
 /* Ultra owns its full-motion presentation; the local motion toggle is disabled. */
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-icon-button.is-motion:disabled {
@@ -99,3 +103,55 @@
 /* Ultra compatibility notice: only present at the unlocked Ultra detent. */
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-ultra-warning { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding-top: 8px; border-top: 1px solid currentColor; color: var(--quest-ui-theme-text-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .quest-ui-theme-obsidian.quest-ui-graphics-menu .quest-ui-graphics-ultra-warning strong { color: var(--quest-ui-theme-text-strong); font-weight: 650; font-size: 12px; }
+
+/* The same clipped outer rim and recessed face are used at every quality.
+ * The long reflection belongs to the face, not the button's hit target. */
+@media (forced-colors: none) {
+    .quest-ui-theme-obsidian:is(.quest-ui-quality-max, .quest-ui-quality-high) {
+        --quest-ui-obsidian-polish:
+            linear-gradient(115deg, transparent 7%, #ceddff1c 16%, #f0ecff32 17%, transparent 17.6% 73%, #a18dff0f 74%, transparent 87%),
+            linear-gradient(176deg, #c6d9ff18 1%, transparent 20%, #12132922 47%, #01010540 48%, transparent 85%);
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-max .quest-ui-card[data-obsidian-fracture] {
+        --quest-ui-obsidian-edge: rgb(var(--obsidian-artwork-rgb));
+        --quest-ui-obsidian-card-rim:
+            radial-gradient(ellipse 50px 10px at 21px 0, white, var(--quest-ui-obsidian-edge) 30%, transparent),
+            radial-gradient(ellipse 61px 11px at calc(100% - 21px) 100%, white, var(--quest-ui-obsidian-edge) 26%, transparent),
+            linear-gradient(118deg, transparent 14%, #f4f3ffad 15%, transparent 19% 65%, #eef5ff66 67%, transparent 68%),
+            linear-gradient(180deg, #babac8, #494957 1px, #15141c 3px, transparent 6px calc(100% - 5px), #1c1b28 calc(100% - 3px), #a8a1b5 100%),
+            linear-gradient(90deg, #9f98ad, #201f2c 2px, #797486 4px, #13131c 6px, transparent 7px),
+            linear-gradient(134deg, var(--quest-ui-obsidian-edge), #353344 6%, #0c0e16 49%, #434455 92%, var(--quest-ui-obsidian-edge));
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-max .quest-ui-card[data-obsidian-fracture]::before {
+        background-image:
+            linear-gradient(90deg, #050509ed, #05060a94 34%, transparent 54% 77%, #040508d9 94%),
+            radial-gradient(ellipse 28% 74% at var(--quest-ui-obsidian-core-position), rgb(var(--obsidian-artwork-rgb) / .21), transparent),
+            var(--quest-ui-obsidian-fracture-facets);
+        background-blend-mode: normal, screen, normal;
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-max .quest-ui-card[data-obsidian-fracture]::after {
+        mix-blend-mode: screen;
+    }
+    /* Keep secondary surfaces opaque. Expose the flake field only along
+     * the top arris and veil it under the body text. */
+    .quest-ui-theme-obsidian:is(.quest-ui-quality-max,.quest-ui-quality-high):is(
+        .quest-ui-update-surface, .quest-ui-event-surface, .quest-ui-event-menu-surface,
+        .quest-ui-dashboard-menu-surface, .quest-ui-notification-center-panel
+    )::after {
+        background:
+            linear-gradient(168deg, #faf8ff14, transparent 19%),
+            linear-gradient(0deg, #090a10 0% calc(100% - 128px), #090a10d9 calc(100% - 60px), #15122270),
+            var(--quest-ui-obsidian-shell-facets) top right / 790px 128px no-repeat,
+            #090a10;
+        box-shadow: inset 0 1px #e1e6ff33, inset 0 -1px #b675fd30;
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-high .quest-ui-card[data-obsidian-fracture]::after { opacity: .88; }
+    .quest-ui-theme-obsidian.quest-ui-quality-medium .quest-ui-card[data-obsidian-fracture]::after { opacity: .7; }
+    .quest-ui-theme-obsidian.quest-ui-quality-light .quest-ui-card[data-obsidian-fracture]::before {
+        background: linear-gradient(113deg, #080910 35%, #1f202c 60%, #0c0d15 60.4%, #14131e 82%, #070810);
+    }
+    .quest-ui-theme-obsidian.quest-ui-quality-light.quest-ui-dashboard-shell {
+        background-image: linear-gradient(125deg, #12101b, #060709 60%, #1a1526) !important;
+        background-size: cover;
+    }
+}

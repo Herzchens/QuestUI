@@ -94,21 +94,30 @@ export function prepareObsidianMaterial(input: MaterialInput): ObsidianMaterial 
     if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>MAX_DIMENSION||h>MAX_DIMENSION
         ||count>MAX_PIXELS||mask.length!==count*4||(surface&&surface.length!==count*4)||!Number.isFinite(core[0])||!Number.isFinite(core[1]))
         throw new RangeError("Invalid Obsidian material input.");
-    const alpha=new Uint8Array(count),coreField=new Float32Array(count);
+    const alpha=new Uint8Array(count),emission=new Uint8Array(count*4);
     const source=new Float32Array(count),bright=new Float32Array(count);
     const cx=clamp(core[0]),cy=clamp(core[1]);
-    for(let i=0;i<count;i++){
-        const x=i%w,y=Math.floor(i/w);
-        const a=alpha[i]=mask[i*4+3];
-        const rx=(x/Math.max(1,w-1)-cx)/.48,ry=(y/Math.max(1,h-1)-cy)/1.3;
-        const c=coreField[i]=Math.exp(-3.4*(rx*rx+ry*ry));
-        source[i]=a/255*(.30+.70*c);
-        // Only stronger emissive texels contribute to the outer halo.
-        bright[i]=Math.max(0,source[i]-.20)/.80;
+    // Reuse the squared horizontal distances for every scanline. Preserve
+    // the authored Float32 rounding when packing the core directly into A.
+    const horizontal = new Float64Array(w);
+    for (let x = 0; x < w; x++) {
+        const rx = (x / Math.max(1, w - 1) - cx) / .48;
+        horizontal[x] = rx * rx;
+    }
+    for (let y = 0; y < h; y++) {
+        const ry = (y / Math.max(1, h - 1) - cy) / 1.3;
+        for (let x = 0, i = y * w; x < w; x++, i++) {
+            const c = Math.exp(-3.4 * (horizontal[x] + ry * ry));
+            emission[i * 4 + 3] = byte(Math.fround(c));
+            const a = alpha[i] = mask[i * 4 + 3];
+            if (!a) continue;
+            source[i] = a / 255 * (.30 + .70 * c);
+            bright[i] = Math.max(0, source[i] - .20) / .80;
+        }
     }
     const near=scatterObsidianLight(source,w,h,3,1.25),far=scatterObsidianLight(bright,w,h,10,4);
     const {path,longest}=conduction(alpha,w,h,core);
-    const emission=new Uint8Array(count*4),fissure=new Uint8Array(count*4);
+    const fissure=new Uint8Array(count*4);
     for(let i=0;i<count;i++){
         const p=i*4,travel=path[i]<0?0:Math.round(path[i]/Math.max(1,longest)*65535);
         // Existing facet highlights guide reflected light without replacing or
@@ -117,7 +126,7 @@ export function prepareObsidianMaterial(input: MaterialInput): ObsidianMaterial 
         const luma=surface?(.2126*surface[p]+.7152*surface[p+1]+.0722*surface[p+2])/255:0;
         const guide=surface ? .30+1.15*clamp((luma-.025)/.23) : 1;
         const reflected=byte((surface ? .88*near[i]+.12*far[i] : near[i])*guide);
-        emission[p]=alpha[i];emission[p+1]=reflected;emission[p+2]=byte(far[i]);emission[p+3]=byte(coreField[i]);
+        emission[p]=alpha[i];emission[p+1]=reflected;emission[p+2]=byte(far[i]);
         fissure[p]=alpha[i];fissure[p+1]=travel>>>8;fissure[p+2]=travel&255;fissure[p+3]=path[i]<0?0:255;
     }
     return {width:w,height:h,emission,fissure,longestPath:longest};
