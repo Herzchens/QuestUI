@@ -702,7 +702,7 @@
     }
 
     .quest-ui-theme-sakura.quest-ui-dashboard-shell .quest-ui-history-step-node > span {
-        border-radius: 0 !important;
+        border-radius: 50% !important;
     }
 
     .quest-ui-theme-sakura.quest-ui-dashboard-shell .quest-ui-summary-chip-dot {

@@ -2704,8 +2704,7 @@
 .quest-ui-theme-sakura .quest-ui-default-status-product > .quest-ui-status-settings-button > .quest-ui-plugin-settings-glyph {
     display: block;
     margin: 0;
-    /* Optical alignment against the asymmetric blossom medallion. */
-    transform: translateX(-1px);
+    transform: none;
 }
 .quest-ui-theme-sakura .quest-ui-default-status-product .quest-ui-default-status-name {
     font-size: clamp(11px, 1.55cqw, 14px);
@@ -3137,8 +3136,8 @@
     width: 34px;
 }
 .quest-ui-dashboard-palette-button:focus-visible {
-    outline: 2px solid var(--quest-ui-theme-accent);
-    outline-offset: 2px;
+    outline: 2px solid transparent;
+    filter: drop-shadow(0 0 2px var(--quest-ui-theme-accent)) brightness(1.35);
 }
 .quest-ui-dashboard-palette-icon {
     fill: currentColor;
