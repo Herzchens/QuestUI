@@ -149,7 +149,8 @@ function markActionRow(tile: Element, anchor: Element, controls: Element[], prim
         if (children.length !== 1) break;
         item = row;
     }
-    if (single) markSingleAction(single.row, single.item, anchor, primary, marks);
+    if (single && !primary && !secondary.has(anchor)) marks.set(single.row, ACTION_ROW);
+    else if (single) markSingleAction(single.row, single.item, anchor, primary, marks);
 }
 
 function findNativePrimary(controls: Element[], state: string, task: string, labels: string[], localized: ReturnType<typeof getHomeNativeLabels>): Element | null {
@@ -177,7 +178,10 @@ function markPrimaryAction(tile: Element, marks: Map<Element, string>) {
     const primary = findNativePrimary(controls, state, task, labels, localized);
     const secondary = findSecondaryActions(controls, primary, state, labels, campaign, localized);
     for (const control of secondary) marks.set(control, SECONDARY);
-    const anchor = primary ?? secondary.values().next().value;
+    // A console launch check stays accessible beside the execution controls.
+    // Use its native footer without suppressing either control as a replacement CTA.
+    const launchCheck = state === "in-progress" ? controls.find((_, i) => /^check for launches$/i.test(labels[i].trim())) : undefined;
+    const anchor = primary ?? launchCheck ?? secondary.values().next().value;
     if (!anchor) return;
     markActionRow(tile, anchor, controls, primary, secondary, marks);
 }
@@ -497,10 +501,10 @@ export function useHomeNativePresentation(host: HTMLDivElement | null, enabled: 
             for (const tile of live) dirtyTiles.add(tile);
             schedule();
         };
-        LocaleStore?.addChangeListener(localeChanged);
+        LocaleStore?.addChangeListener?.(localeChanged);
         refresh();
         return () => {
-            LocaleStore?.removeChangeListener(localeChanged);
+            LocaleStore?.removeChangeListener?.(localeChanged);
             observer.disconnect();
             release?.();
             if (frame) cancelAnimationFrame(frame);

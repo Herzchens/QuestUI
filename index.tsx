@@ -197,13 +197,13 @@ export default definePlugin({
         if (!settings.store.showQuestsButtonBadges) return anchorProps;
         if (!anchorProps || typeof anchorProps !== "object") return anchorProps;
         if (!anchorProps.href?.startsWith?.("/quest-home")) return anchorProps;
-        if (!Array.isArray(anchorProps.children)) return anchorProps;
-        if (anchorProps.children.some((child: any) => child?.type === QuestsCount)) return anchorProps;
+        const children = Array.isArray(anchorProps.children) ? anchorProps.children : [anchorProps.children];
+        if (children.some((child: any) => child?.type === QuestsCount)) return anchorProps;
 
         return {
             ...anchorProps,
             children: [
-                ...anchorProps.children,
+                ...children,
                 <QuestsCount key="quest-ui-counts" />
             ]
         };

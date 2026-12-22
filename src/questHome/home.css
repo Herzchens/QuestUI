@@ -1010,6 +1010,20 @@
 .quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-actions { display: flex; flex: 1 1 auto; align-items: stretch; gap: 6px; min-width: 0; flex-wrap: nowrap; }
 .quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions[data-questui-home-action-state="in-progress"] .quest-ui-card-actions { flex: 0 0 auto; }
 .quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions:not(:has(button)) { display: none; }
+/* A fallback portal is a footer, not a full-height flex item. */
+.quest-ui-home-enhanced .quest-ui-home-tile > .quest-ui-home-card-actions-host {
+    flex: 0 0 auto;
+    margin-top: auto;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution):not(:has(> .quest-ui-home-native-primary-action)) {
+    flex: 0 0 auto;
+    margin-top: auto;
+    align-content: flex-end;
+}
+.quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > button:not(.quest-ui-home-native-primary-action) {
+    flex: 1 1 100%;
+    min-width: 0;
+}
 /* A live execution readout replaces the native CTA only while the shared
  * replacement is mounted. It is a read-only status, not a fake button. */
 .quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > .quest-ui-home-native-primary-action { display: none !important; }

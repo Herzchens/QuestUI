@@ -486,6 +486,9 @@ function nativeHomeStyleFailures(source) {
     if (/@/.test(maskCssComments(source).replace(/@container\s*\(max-width:\s*1050px\)|@media\s*\(prefers-reduced-motion:\s*reduce\)/g, ""))) failures.push("native Quest Home CSS cannot contain unowned at-rules");
     if (/\burl\s*\(/i.test(maskCssComments(source))) failures.push("native Quest Home CSS cannot load resources");
     const ownedLayout = new Set([
+        ".quest-ui-home-enhanced .quest-ui-home-tile > .quest-ui-home-card-actions-host",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution):not(:has(> .quest-ui-home-native-primary-action))",
+        ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-card-actions-host .quest-ui-home-execution) > button:not(.quest-ui-home-native-primary-action)",
         ".quest-ui-home-enhanced .quest-ui-home-catalogue-sections",
         ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"])",
         ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-native-action-row:has(> .quest-ui-home-native-primary-action):has(> .quest-ui-home-card-actions-host .quest-ui-home-card-actions[data-questui-home-action-state=\"in-progress\"]) > .quest-ui-home-native-primary-action",
@@ -671,10 +674,10 @@ function validateRepository() {
     }
 
     for (const file of sourceFiles) {
-        if (relative(file) === "src/themes/runtime.ts") continue;
+        if (relative(file) === "src/themes/runtime.ts" || relative(file) === "src/themes/rootClasses.ts") continue;
         const source = stripJsComments(fs.readFileSync(file, "utf8"));
         if (/\bquest-ui-theme(?:-[A-Za-z0-9_-]+)?\b/.test(source)) {
-            failures.push(`${relative(file)}: theme root classes must be applied through useDashboardThemeClassName()`);
+            failures.push(`${relative(file)}: theme root classes must be applied through the shared surfaceThemeClasses() helper`);
         }
     }
 
