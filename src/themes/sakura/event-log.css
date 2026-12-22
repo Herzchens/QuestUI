@@ -1579,8 +1579,7 @@
     width: min(760px, calc(100vw - 28px));
     height: min(650px, calc(100vh - 82px));
     max-height: min(650px, calc(100vh - 82px));
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: clip;
     padding: 16px;
     border: 1px solid var(--quest-ui-theme-border-control);
     border-radius: 22px;
@@ -1948,4 +1947,19 @@
         outline: 2px solid Highlight;
         outline-offset: 2px;
     }
+}
+
+/* Keep the frame and its paint layers stationary while diagnostics scroll. */
+.quest-ui-event-detail > .quest-ui-event-detail-scroll {
+    box-sizing: border-box;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin-inline-end: -6px;
+    padding-inline-end: 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    outline-offset: -2px;
 }

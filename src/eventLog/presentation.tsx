@@ -311,117 +311,119 @@ export function EventDetail({ event, availableEvents, accountLabel, onBack, dash
     const displaySeverity = visualSeverity(event);
     return (
         <div className={useSurfaceThemeClassName(homeSurface, "quest-ui-event-detail", "quest-ui-event-surface", `is-${displaySeverity}`, dashboardSurface && "quest-ui-ultra-secondary")}>
-            <div className="quest-ui-event-detail-header">
-                <button type="button" className="quest-ui-event-detail-back" onClick={onBack}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                    <span>Back</span>
-                </button>
-                <div className="quest-ui-event-detail-header-actions">
-                    <span className={`quest-ui-event-detail-source is-${event.source}`}>
-                        <SeverityIcon severity="info" />
-                        <span>{sourceLabel(event.source)}</span>
-                    </span>
-                    <button
-                        type="button"
-                        className="quest-ui-event-copy-report"
-                        onClick={() => void copyDiagnosticReport(event, availableEvents)}
-                        title="Copy diagnostic report"
-                    >
-                        <BugLogIcon />
-                        <span>Copy report</span>
+            <div className="quest-ui-event-detail-scroll" tabIndex={0}>
+                <div className="quest-ui-event-detail-header">
+                    <button type="button" className="quest-ui-event-detail-back" onClick={onBack}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                        <span>Back</span>
                     </button>
+                    <div className="quest-ui-event-detail-header-actions">
+                        <span className={`quest-ui-event-detail-source is-${event.source}`}>
+                            <SeverityIcon severity="info" />
+                            <span>{sourceLabel(event.source)}</span>
+                        </span>
+                        <button
+                            type="button"
+                            className="quest-ui-event-copy-report"
+                            onClick={() => void copyDiagnosticReport(event, availableEvents)}
+                            title="Copy diagnostic report"
+                        >
+                            <BugLogIcon />
+                            <span>Copy report</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <div className="quest-ui-event-detail-hero">
-                <span className={`quest-ui-event-detail-hero-icon is-${displaySeverity}`} aria-hidden="true">
-                    <SeverityIcon severity={displaySeverity} />
-                </span>
-                <h3><SemanticText text={event.summary} /></h3>
-                <span className={`quest-ui-event-detail-category is-${category}`}>{categoryLabel(category)}</span>
-            </div>
+                <div className="quest-ui-event-detail-hero">
+                    <span className={`quest-ui-event-detail-hero-icon is-${displaySeverity}`} aria-hidden="true">
+                        <SeverityIcon severity={displaySeverity} />
+                    </span>
+                    <h3><SemanticText text={event.summary} /></h3>
+                    <span className={`quest-ui-event-detail-category is-${category}`}>{categoryLabel(category)}</span>
+                </div>
 
-            <div className="quest-ui-event-detail-meta-card">
-                <DetailMetaRow kind="code" label="Event code"><code>{event.eventCode}</code></DetailMetaRow>
-                <DetailMetaRow kind="category" label="Category"><strong>{categoryLabel(category)}</strong></DetailMetaRow>
-                <DetailMetaRow kind="time" label="Time"><strong>{new Date(event.timestamp).toLocaleString()}</strong></DetailMetaRow>
-                <DetailMetaRow kind="capture" label="Capture"><strong>{captureSourceLabel(event)}</strong></DetailMetaRow>
-                <DetailMetaRow kind="account" label="Account"><strong>{accountLabel}</strong></DetailMetaRow>
+                <div className="quest-ui-event-detail-meta-card">
+                    <DetailMetaRow kind="code" label="Event code"><code>{event.eventCode}</code></DetailMetaRow>
+                    <DetailMetaRow kind="category" label="Category"><strong>{categoryLabel(category)}</strong></DetailMetaRow>
+                    <DetailMetaRow kind="time" label="Time"><strong>{new Date(event.timestamp).toLocaleString()}</strong></DetailMetaRow>
+                    <DetailMetaRow kind="capture" label="Capture"><strong>{captureSourceLabel(event)}</strong></DetailMetaRow>
+                    <DetailMetaRow kind="account" label="Account"><strong>{accountLabel}</strong></DetailMetaRow>
 
-                {event.quest?.name && <DetailMetaRow kind="detail" label="Quest"><strong>{event.quest.name}</strong></DetailMetaRow>}
-                {event.quest?.id && <DetailMetaRow kind="detail" label="Quest ID"><code>{event.quest.id}</code></DetailMetaRow>}
-                {event.quest?.taskType && <DetailMetaRow kind="detail" label="Task type"><code>{event.quest.taskType}</code></DetailMetaRow>}
-                {event.detail?.httpStatus != null && <DetailMetaRow kind="detail" label="HTTP"><code>{String(event.detail.httpStatus)}</code></DetailMetaRow>}
-                {typeof event.detail?.actionCode === "string" && <DetailMetaRow kind="detail" label="Action code"><code>{event.detail.actionCode}</code></DetailMetaRow>}
-                {typeof event.detail?.retryAfterMs === "number" && Number.isFinite(event.detail.retryAfterMs) && event.detail.retryAfterMs >= 0 && <DetailMetaRow kind="detail" label="Wait (ms)"><code>{String(event.detail.retryAfterMs)}</code></DetailMetaRow>}
-                {typeof event.detail?.position === "number" && typeof event.detail?.total === "number" && <DetailMetaRow kind="detail" label="Batch progress"><code>{event.detail.position} / {event.detail.total}</code></DetailMetaRow>}
-                {event.detail?.upstreamCode != null && <DetailMetaRow kind="detail" label="Upstream code"><code>{String(event.detail.upstreamCode)}</code></DetailMetaRow>}
-                {event.detail?.status != null && <DetailMetaRow kind="detail" label="Update status"><code>{String(event.detail.status)}</code></DetailMetaRow>}
-                {event.detail?.phase != null && <DetailMetaRow kind="detail" label="Update phase"><code>{String(event.detail.phase)}</code></DetailMetaRow>}
-                {event.detail?.updateMethod != null && <DetailMetaRow kind="detail" label="Update method"><code>{String(event.detail.updateMethod)}</code></DetailMetaRow>}
-                {event.detail?.fromVersion != null && <DetailMetaRow kind="detail" label="From version"><code>{String(event.detail.fromVersion)}</code></DetailMetaRow>}
-                {event.detail?.toVersion != null && <DetailMetaRow kind="detail" label="To version"><code>{String(event.detail.toVersion)}</code></DetailMetaRow>}
-                {event.detail?.fromCommit != null && <DetailMetaRow kind="detail" label="From commit"><code>{String(event.detail.fromCommit)}</code></DetailMetaRow>}
-                {event.detail?.toCommit != null && <DetailMetaRow kind="detail" label="To commit"><code>{String(event.detail.toCommit)}</code></DetailMetaRow>}
-                {typeof event.detail?.terminal === "boolean" && <DetailMetaRow kind="detail" label="Terminal"><strong>{event.detail.terminal ? "Yes" : "No"}</strong></DetailMetaRow>}
-                {typeof event.detail?.retryable === "boolean" && <DetailMetaRow kind="detail" label="Retryable"><strong>{event.detail.retryable ? "Yes" : "No"}</strong></DetailMetaRow>}
-                {event.detail?.attempt != null && (
-                    <DetailMetaRow kind="detail" label="Attempt">
-                        <code>{String(event.detail.attempt)}{event.detail?.maxAttempts != null ? ` / ${String(event.detail.maxAttempts)}` : ""}</code>
-                    </DetailMetaRow>
+                    {event.quest?.name && <DetailMetaRow kind="detail" label="Quest"><strong>{event.quest.name}</strong></DetailMetaRow>}
+                    {event.quest?.id && <DetailMetaRow kind="detail" label="Quest ID"><code>{event.quest.id}</code></DetailMetaRow>}
+                    {event.quest?.taskType && <DetailMetaRow kind="detail" label="Task type"><code>{event.quest.taskType}</code></DetailMetaRow>}
+                    {event.detail?.httpStatus != null && <DetailMetaRow kind="detail" label="HTTP"><code>{String(event.detail.httpStatus)}</code></DetailMetaRow>}
+                    {typeof event.detail?.actionCode === "string" && <DetailMetaRow kind="detail" label="Action code"><code>{event.detail.actionCode}</code></DetailMetaRow>}
+                    {typeof event.detail?.retryAfterMs === "number" && Number.isFinite(event.detail.retryAfterMs) && event.detail.retryAfterMs >= 0 && <DetailMetaRow kind="detail" label="Wait (ms)"><code>{String(event.detail.retryAfterMs)}</code></DetailMetaRow>}
+                    {typeof event.detail?.position === "number" && typeof event.detail?.total === "number" && <DetailMetaRow kind="detail" label="Batch progress"><code>{event.detail.position} / {event.detail.total}</code></DetailMetaRow>}
+                    {event.detail?.upstreamCode != null && <DetailMetaRow kind="detail" label="Upstream code"><code>{String(event.detail.upstreamCode)}</code></DetailMetaRow>}
+                    {event.detail?.status != null && <DetailMetaRow kind="detail" label="Update status"><code>{String(event.detail.status)}</code></DetailMetaRow>}
+                    {event.detail?.phase != null && <DetailMetaRow kind="detail" label="Update phase"><code>{String(event.detail.phase)}</code></DetailMetaRow>}
+                    {event.detail?.updateMethod != null && <DetailMetaRow kind="detail" label="Update method"><code>{String(event.detail.updateMethod)}</code></DetailMetaRow>}
+                    {event.detail?.fromVersion != null && <DetailMetaRow kind="detail" label="From version"><code>{String(event.detail.fromVersion)}</code></DetailMetaRow>}
+                    {event.detail?.toVersion != null && <DetailMetaRow kind="detail" label="To version"><code>{String(event.detail.toVersion)}</code></DetailMetaRow>}
+                    {event.detail?.fromCommit != null && <DetailMetaRow kind="detail" label="From commit"><code>{String(event.detail.fromCommit)}</code></DetailMetaRow>}
+                    {event.detail?.toCommit != null && <DetailMetaRow kind="detail" label="To commit"><code>{String(event.detail.toCommit)}</code></DetailMetaRow>}
+                    {typeof event.detail?.terminal === "boolean" && <DetailMetaRow kind="detail" label="Terminal"><strong>{event.detail.terminal ? "Yes" : "No"}</strong></DetailMetaRow>}
+                    {typeof event.detail?.retryable === "boolean" && <DetailMetaRow kind="detail" label="Retryable"><strong>{event.detail.retryable ? "Yes" : "No"}</strong></DetailMetaRow>}
+                    {event.detail?.attempt != null && (
+                        <DetailMetaRow kind="detail" label="Attempt">
+                            <code>{String(event.detail.attempt)}{event.detail?.maxAttempts != null ? ` / ${String(event.detail.maxAttempts)}` : ""}</code>
+                        </DetailMetaRow>
+                    )}
+                </div>
+
+                {event.detail?.reason && (
+                    <section className="quest-ui-event-detail-callout is-reason">
+                        <div className="quest-ui-event-detail-callout-heading">
+                            <SeverityIcon severity="warning" />
+                            <strong>Reason</strong>
+                        </div>
+                        <p>{String(event.detail.reason)}</p>
+                    </section>
+                )}
+
+                {event.detail?.message && (
+                    <section className="quest-ui-event-detail-callout is-message">
+                        <div className="quest-ui-event-detail-callout-heading">
+                            <SeverityIcon severity="info" />
+                            <strong>Message</strong>
+                        </div>
+                        <p>{String(event.detail.message)}</p>
+                    </section>
+                )}
+
+                {event.detail?.localWorkSummary != null && (
+                    <section className="quest-ui-event-detail-diagnostic">
+                        <span className="quest-ui-event-detail-label">Local work</span>
+                        <p>{String(event.detail.localWorkSummary)}</p>
+                    </section>
+                )}
+                {event.detail?.updateTrace != null && (
+                    <section className="quest-ui-event-detail-diagnostic">
+                        <span className="quest-ui-event-detail-label">Update trace</span>
+                        <pre>{String(event.detail.updateTrace)}</pre>
+                    </section>
+                )}
+                {event.detail?.diagnostic != null && (
+                    <section className="quest-ui-event-detail-diagnostic">
+                        <span className="quest-ui-event-detail-label">Native diagnostic</span>
+                        <pre>{String(event.detail.diagnostic)}</pre>
+                    </section>
+                )}
+                {event.detail?.rawConsole && (
+                    <section className="quest-ui-event-detail-diagnostic">
+                        <span className="quest-ui-event-detail-label">Captured console detail</span>
+                        <pre>{String(event.detail.rawConsole)}</pre>
+                    </section>
+                )}
+                {event.detail?.stack && (
+                    <section className="quest-ui-event-detail-diagnostic">
+                        <span className="quest-ui-event-detail-label">Stack</span>
+                        <pre>{String(event.detail.stack)}</pre>
+                    </section>
                 )}
             </div>
-
-            {event.detail?.reason && (
-                <section className="quest-ui-event-detail-callout is-reason">
-                    <div className="quest-ui-event-detail-callout-heading">
-                        <SeverityIcon severity="warning" />
-                        <strong>Reason</strong>
-                    </div>
-                    <p>{String(event.detail.reason)}</p>
-                </section>
-            )}
-
-            {event.detail?.message && (
-                <section className="quest-ui-event-detail-callout is-message">
-                    <div className="quest-ui-event-detail-callout-heading">
-                        <SeverityIcon severity="info" />
-                        <strong>Message</strong>
-                    </div>
-                    <p>{String(event.detail.message)}</p>
-                </section>
-            )}
-
-            {event.detail?.localWorkSummary != null && (
-                <section className="quest-ui-event-detail-diagnostic">
-                    <span className="quest-ui-event-detail-label">Local work</span>
-                    <p>{String(event.detail.localWorkSummary)}</p>
-                </section>
-            )}
-            {event.detail?.updateTrace != null && (
-                <section className="quest-ui-event-detail-diagnostic">
-                    <span className="quest-ui-event-detail-label">Update trace</span>
-                    <pre>{String(event.detail.updateTrace)}</pre>
-                </section>
-            )}
-            {event.detail?.diagnostic != null && (
-                <section className="quest-ui-event-detail-diagnostic">
-                    <span className="quest-ui-event-detail-label">Native diagnostic</span>
-                    <pre>{String(event.detail.diagnostic)}</pre>
-                </section>
-            )}
-            {event.detail?.rawConsole && (
-                <section className="quest-ui-event-detail-diagnostic">
-                    <span className="quest-ui-event-detail-label">Captured console detail</span>
-                    <pre>{String(event.detail.rawConsole)}</pre>
-                </section>
-            )}
-            {event.detail?.stack && (
-                <section className="quest-ui-event-detail-diagnostic">
-                    <span className="quest-ui-event-detail-label">Stack</span>
-                    <pre>{String(event.detail.stack)}</pre>
-                </section>
-            )}
         </div>
     );
 }
