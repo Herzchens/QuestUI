@@ -50,7 +50,7 @@ function current() {
 }
 function notify() {
     invalidateMemoryPageSessions();
-    for (const fn of [...listeners]) {
+    for (const fn of Array.from(listeners)) {
         try { fn(); } catch { /* One closed view must not interrupt the others. */ }
     }
 }

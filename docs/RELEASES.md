@@ -1,9 +1,25 @@
 # Release channels
 
-## Stable target - v1.6.1
+## v1.6.2 - Maintainer acceptance pending
+
+The candidate branch is `v1.6.2`. The version strings identify the artifact being tested. They do not establish a published release. Keep Stable on the existing published channel until the maintainer approves promotion.
+
+- Test Discord Stable with Vencord and Discord PTB with BetterDiscord separately. Verify all seven Dashboard themes across Light, Low, Medium, High, Max and Ultra. Quest Home remains Default only.
+- Compare account switching, launchers, refresh, Orb rewards, filters, Event Log, notifications and restart. Confirm explicit action boundaries and exercise failures without changing live Quest progress.
+- The experimental PTB bundle has no guaranteed release channel. If distribution is approved, build it from the exact reviewed commit before signing the annotated tag. Verify package metadata, then put the lowercase SHA-256 digest of the final bytes, two spaces and `QuestUI.plugin.js` on its own tag message line. Only those exact bytes may be attached. See [the PTB guide](BETTERDISCORD.md).
+
+## Manual BetterDiscord draft
+
+The draft workflow is restricted to main and refuses to prepare a draft if main changes during compatibility testing. The exact tested package must match both source version declarations before any release mutation.
+
+Once the workflow is on the default branch, open **Actions → BetterDiscord draft release → Run workflow**. Select main after promoting the reviewed source. The workflow runs the complete compatibility suite at the selected SHA. Only the draft job receives write access. It uses the tested package from that run and checks the uploaded asset digest. An existing matching tag or release blocks creation. If an upload fails, inspect the draft before retrying.
+
+Confirm that the source SHA in the draft matches the final signed commit. Copy the exact checksum line into the signed annotated tag message, push the verified tag separately and confirm its target before publishing manually. Never let the release form generate an unsigned tag. A draft is invisible to the updater.
+
+## v1.6.1 - Previous Stable
 
 - Source: `Herzchens/QuestUI` branch `main`.
-- Runtime and legacy updater metadata target **v1.6.1**. The published channel is determined by the [latest GitHub release](https://github.com/Herzchens/QuestUI/releases/latest); version metadata alone does not publish a release.
+- The previous release used **v1.6.1**. The published channel is determined by the [latest GitHub release](https://github.com/Herzchens/QuestUI/releases/latest); version metadata alone does not publish a release.
 - Restores native Quest Home layout and profile badge compatibility (#36, #40), localized control and action detection (#35), Notification Center artwork rendering (#38), account-session-scoped preflight reuse (#39), and independent Quest Home theme ownership (#37).
 - Adds account-scoped per-event Notification Center preferences (Notify, Silent, Disabled), effective for new events only. Event Log history and Vencord notification toggles remain independent.
 - Quest Home remains a preview with Default as its only selectable theme. Theme SDK v1, Ultra requirements, BetterDiscord limitations and OrionQuests version requirements remain unchanged from v1.6.0.
@@ -228,7 +244,7 @@ The earlier Stable release contained the Dashboard/read-only-era feature set bef
 1. Merge/promote the reviewed release-prep commit to `main`; release tags must target the final `main` commit, not a feature-branch-only SHA.
 2. Confirm the intended release tag does not already exist locally or on the remote, and confirm the local `main` SHA exactly matches `origin/main`.
 3. Confirm canonical `src/plugin/version.ts`, legacy compatibility `version.ts`, the changelog, and this document name the intended release version. README is evergreen documentation and is not release-version metadata.
-4. Confirm the latest QuestUI Compatibility workflow for the exact release target is green, including build/type-check, Stable/Canary reporters, and the maintained upstream Orion `main` coexistence job.
+4. Require SSH-signed release commits. Confirm the latest QuestUI Compatibility workflow for the exact release target is green, including build/type-check, Stable/Canary reporters, and the maintained upstream Orion `main` coexistence job.
 5. Distinguish automated compatibility evidence from live Discord runtime evidence. State exactly what was and was not manually tested.
 6. Create a **signed annotated tag**, verify that its peeled commit is the intended `main` SHA, and verify the signature locally before pushing the tag.
 7. Push only the tag after the target/signature checks pass; publishing the GitHub Release is a separate action.

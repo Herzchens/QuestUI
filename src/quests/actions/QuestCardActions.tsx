@@ -71,9 +71,17 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
     const { orionIntegration } = settings.use(["orionIntegration"]);
     const [pending, setPending] = useState(false);
     const [ignorePending, setIgnorePending] = useState(false);
+    function canUseActionSession(userIdAtClick: string) {
+        return !(pending || ignorePending || !mounted.current || session?.accountId !== userIdAtClick || !isCurrentAccountSession(session));
+    }
+
+    function canStartOrionAfterAccept(confirmed: boolean) {
+        return action === "enroll" && confirmed && isCurrentAccountSession(session) && orionIntegration && isOrionCommandReady();
+    }
+
     const run = async () => {
         const userIdAtClick = currentUserIdFromStore;
-        if (!action || !userIdAtClick || pending || ignorePending || !mounted.current || session?.accountId !== userIdAtClick || !isCurrentAccountSession(session)) return;
+        if (!action || !userIdAtClick || !canUseActionSession(userIdAtClick)) return;
         if (action === "enroll" && (!isIgnoredQuestStateReady() || ignoredQuestIds(userIdAtClick).has(quest.id))) return;
         // Disabled UI is not a synchronization primitive: a stale click event can still arrive
         // during the render that starts Claim all. Re-check the module-global batch lock here.
@@ -93,69 +101,78 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
                 ? await enrollQuest(quest)
                 : await claimQuestReward(quest);
 
-            const confirmed = result.storeConfirmed;
-            const outcome = action === "enroll"
-                ? confirmed ? "Quest accepted" : "Acceptance submitted"
-                : confirmed ? "Reward claimed" : "Claim submitted";
-            if (isCurrentAccountSession(session)) {
-                pushDashboardNotice({ tone: confirmed ? "success" : "info", text: outcome, duration: 2100 });
+            function reportActionOutcome() {
+                const confirmed = result.storeConfirmed;
+                const outcome = action === "enroll"
+                    ? confirmed ? "Quest accepted" : "Acceptance submitted"
+                    : confirmed ? "Reward claimed" : "Claim submitted";
+                if (isCurrentAccountSession(session)) {
+                    pushDashboardNotice({ tone: confirmed ? "success" : "info", text: outcome, duration: 2100 });
+                }
+                void recordQuestUIEvent({
+                    severity: confirmed ? "success" : "info",
+                    eventCode: action === "enroll"
+                        ? confirmed ? "QUEST_ACCEPT_SUCCEEDED" : "QUEST_ACCEPT_SUBMITTED"
+                        : confirmed ? "QUEST_CLAIM_SUCCEEDED" : "QUEST_CLAIM_SUBMITTED",
+                    summary: outcome,
+                    quest: questRef,
+                    detail: { storeConfirmed: confirmed, resubmitAfterMs: result.resubmitAfterMs },
+                    accountId: userIdAtClick
+                });
             }
-            void recordQuestUIEvent({
-                severity: confirmed ? "success" : "info",
-                eventCode: action === "enroll"
-                    ? confirmed ? "QUEST_ACCEPT_SUCCEEDED" : "QUEST_ACCEPT_SUBMITTED"
-                    : confirmed ? "QUEST_CLAIM_SUCCEEDED" : "QUEST_CLAIM_SUBMITTED",
-                summary: outcome,
-                quest: questRef,
-                detail: { storeConfirmed: confirmed, resubmitAfterMs: result.resubmitAfterMs },
-                accountId: userIdAtClick
-            });
+            reportActionOutcome();
 
             // QuestUI's explicit Accept should start farming even when Orion's independent
             // watchForEnrollments setting is off. Only do this after Discord's store confirmed
             // enrolledAt; a merely submitted/uncertain enrollment is not enough to start a run.
-            if (action === "enroll" && result.storeConfirmed && isCurrentAccountSession(session) && orionIntegration && isOrionCommandReady()) {
+            if (canStartOrionAfterAccept(result.storeConfirmed)) {
                 const snapshot = getOrionControlSnapshot();
                 if (snapshot && !snapshot.running) {
-                    try {
-                        await invokeOrionEngineControl("start");
-                    } catch (error) {
-                        void recordQuestUIEvent({
-                            severity: "warning",
-                            eventCode: "ORION_AUTO_START_FAILED",
-                            summary: "Quest accepted, but Orion auto-start failed",
-                            quest: questRef,
-                            detail: { message: error instanceof Error ? error.message : String(error) },
-                            accountId: userIdAtClick
-                        });
-                        if (isCurrentAccountSession(session)) showToast({
-                            text: `Quest was accepted, but Orion could not start automatically: ${error instanceof Error ? error.message : "unknown control error"}`,
-                            variant: "critical",
-                            duration: 6000
-                        });
+                    async function startOrion() {
+                        try {
+                            await invokeOrionEngineControl("start");
+                        } catch (error) {
+                            void recordQuestUIEvent({
+                                severity: "warning",
+                                eventCode: "ORION_AUTO_START_FAILED",
+                                summary: "Quest accepted, but Orion auto-start failed",
+                                quest: questRef,
+                                detail: { message: error instanceof Error ? error.message : String(error) },
+                                accountId: userIdAtClick
+                            });
+                            if (isCurrentAccountSession(session)) showToast({
+                                text: `Quest was accepted, but Orion could not start automatically: ${error instanceof Error ? error.message : "unknown control error"}`,
+                                variant: "critical",
+                                duration: 6000
+                            });
+                        }
                     }
+                    await startOrion();
                 }
             }
         } catch (error) {
-            const message = error instanceof QuestActionError
-                ? error.message
-                : "The Quest action failed unexpectedly.";
-            void recordQuestUIEvent({
-                severity: "error",
-                eventCode: action === "enroll" ? "QUEST_ACCEPT_FAILED" : "QUEST_CLAIM_FAILED",
-                summary: action === "enroll" ? "Quest acceptance failed" : "Quest reward claim failed",
-                quest: questRef,
-                accountId: userIdAtClick,
-                detail: {
-                    message,
-                    actionCode: error instanceof QuestActionError ? error.code : "UNKNOWN_ACTION_ERROR",
-                    retryAfterMs: error instanceof QuestActionError ? error.resubmitAfterMs : null,
-                    ...(error instanceof QuestActionError ? error.diagnostics : questActionDiagnostics(error)),
-                    reason: error instanceof QuestActionError && error.cause instanceof Error ? error.cause.message : null,
-                    stack: error instanceof Error ? error.stack ?? null : null
-                }
-            });
-            if (isCurrentAccountSession(session)) showToast({ text: message, variant: "critical", duration: 6000 });
+            function reportActionFailure(error: unknown) {
+                const message = error instanceof QuestActionError
+                    ? error.message
+                    : "The Quest action failed unexpectedly.";
+                void recordQuestUIEvent({
+                    severity: "error",
+                    eventCode: action === "enroll" ? "QUEST_ACCEPT_FAILED" : "QUEST_CLAIM_FAILED",
+                    summary: action === "enroll" ? "Quest acceptance failed" : "Quest reward claim failed",
+                    quest: questRef,
+                    accountId: userIdAtClick,
+                    detail: {
+                        message,
+                        actionCode: error instanceof QuestActionError ? error.code : "UNKNOWN_ACTION_ERROR",
+                        retryAfterMs: error instanceof QuestActionError ? error.resubmitAfterMs : null,
+                        ...(error instanceof QuestActionError ? error.diagnostics : questActionDiagnostics(error)),
+                        reason: error instanceof QuestActionError && error.cause instanceof Error ? error.cause.message : null,
+                        stack: error instanceof Error ? error.stack ?? null : null
+                    }
+                });
+                if (isCurrentAccountSession(session)) showToast({ text: message, variant: "critical", duration: 6000 });
+            }
+            reportActionFailure(error);
         } finally {
             if (mounted.current) setPending(false);
         }
@@ -180,7 +197,7 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
     const canToggleIgnored = quest.status !== "claimed" && quest.status !== "expired" && (ignored || quest.status === "in-progress" || quest.status === "available");
     const toggleIgnored = async () => {
         const userIdAtClick = currentUserIdFromStore;
-        if (!canToggleIgnored || !isIgnoredQuestStateReady() || !userIdAtClick || pending || ignorePending || !mounted.current || session?.accountId !== userIdAtClick || !isCurrentAccountSession(session)) return;
+        if (!canToggleIgnored || !isIgnoredQuestStateReady() || !userIdAtClick || !canUseActionSession(userIdAtClick)) return;
         setIgnorePending(true);
         const nextIgnored = !ignoredQuestIds(userIdAtClick).has(quest.id);
         let orionPausedForIgnore = false;
@@ -193,65 +210,77 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
             await setQuestIgnored(userIdAtClick, quest.id, nextIgnored);
             if (isCurrentAccountSession(session) && orionIntegration && isOrionCommandReady()) {
                 nativeExclusion = syncOrionExclusions();
-                if (nextIgnored && !nativeExclusion && ignoredQuestIds(userIdAtClick).has(quest.id)
-                    && shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id)) {
-                    try {
-                        await invokeOrionQuestTaskControl(quest.id, "pause");
-                        if (isCurrentAccountSession(session)) {
-                            orionPausedForIgnore = !shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id);
-                            pausePending = !orionPausedForIgnore;
-                        }
-                    } catch (error) {
-                        if (isCurrentAccountSession(session) && shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id)) {
-                            pausePending = true;
-                            void recordQuestUIEvent({
-                                severity: "warning",
-                                eventCode: "QUEST_IGNORE_ORION_PAUSE_FAILED",
-                                summary: "Orion pause pending; Ignore enforcement will reconcile",
-                                quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
-                                detail: { message: error instanceof Error ? error.message : String(error) },
-                                accountId: userIdAtClick
-                            });
+                function shouldUseLegacyPause() {
+                    return nextIgnored && !nativeExclusion && ignoredQuestIds(userIdAtClick).has(quest.id)
+                        && shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id);
+                }
+                if (shouldUseLegacyPause()) {
+                    async function pauseForIgnore() {
+                        try {
+                            await invokeOrionQuestTaskControl(quest.id, "pause");
+                            if (isCurrentAccountSession(session)) {
+                                orionPausedForIgnore = !shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id);
+                                pausePending = !orionPausedForIgnore;
+                            }
+                        } catch (error) {
+                            if (isCurrentAccountSession(session) && shouldPauseOrionQuestBeforeIgnore(getOrionControlSnapshot(), quest.id)) {
+                                pausePending = true;
+                                void recordQuestUIEvent({
+                                    severity: "warning",
+                                    eventCode: "QUEST_IGNORE_ORION_PAUSE_FAILED",
+                                    summary: "Orion pause pending; Ignore enforcement will reconcile",
+                                    quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
+                                    detail: { message: error instanceof Error ? error.message : String(error) },
+                                    accountId: userIdAtClick
+                                });
+                            }
                         }
                     }
+                    await pauseForIgnore();
                 }
             }
-            void recordQuestUIEvent({
-                severity: "info",
-                eventCode: nextIgnored ? "QUEST_IGNORED" : "QUEST_UNIGNORED",
-                summary: nextIgnored ? "Quest ignored in QuestUI" : "Quest unignored in QuestUI",
-                quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
-                detail: nextIgnored ? { orionPaused: orionPausedForIgnore, pausePending, nativeExclusion } : undefined,
-                accountId: userIdAtClick
-            });
-            if (isCurrentAccountSession(session)) {
-                showToast({
-                    text: nextIgnored
-                        ? nativeExclusion ? `Ignored ${quest.name} in QuestUI and Orion` : orionPausedForIgnore
-                            ? `Ignored ${quest.name} and paused it in Orion`
-                            : pausePending ? `Ignored ${quest.name}; Orion pause pending` : `Ignored ${quest.name}`
-                        : `Unignored ${quest.name}`,
-                    variant: "success"
+            function reportIgnoreOutcome() {
+                void recordQuestUIEvent({
+                    severity: "info",
+                    eventCode: nextIgnored ? "QUEST_IGNORED" : "QUEST_UNIGNORED",
+                    summary: nextIgnored ? "Quest ignored in QuestUI" : "Quest unignored in QuestUI",
+                    quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
+                    detail: nextIgnored ? { orionPaused: orionPausedForIgnore, pausePending, nativeExclusion } : undefined,
+                    accountId: userIdAtClick
                 });
+                if (isCurrentAccountSession(session)) {
+                    showToast({
+                        text: nextIgnored
+                            ? nativeExclusion ? `Ignored ${quest.name} in QuestUI and Orion` : orionPausedForIgnore
+                                ? `Ignored ${quest.name} and paused it in Orion`
+                                : pausePending ? `Ignored ${quest.name}; Orion pause pending` : `Ignored ${quest.name}`
+                            : `Unignored ${quest.name}`,
+                        variant: "success"
+                    });
+                }
             }
+            reportIgnoreOutcome();
         } catch (error) {
-            const reason = error instanceof Error ? error.message : "QuestUI could not update the ignored Quest preference.";
-            const message = orionPausedForIgnore
-                ? `Orion paused ${quest.name}, but QuestUI could not save Ignore: ${reason}`
-                : reason;
-            void recordQuestUIEvent({
-                severity: "error",
-                eventCode: "QUEST_IGNORE_PERSIST_FAILED",
-                summary: orionPausedForIgnore
-                    ? "Ignore preference could not be saved after Orion pause"
-                    : "Ignored Quest preference could not be saved",
-                quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
-                detail: { message: reason, orionPaused: orionPausedForIgnore },
-                accountId: userIdAtClick
-            });
-            if (isCurrentAccountSession(session)) {
-                showToast({ text: message, variant: "critical", duration: 6000 });
+            function reportIgnoreFailure(error: unknown) {
+                const reason = error instanceof Error ? error.message : "QuestUI could not update the ignored Quest preference.";
+                const message = orionPausedForIgnore
+                    ? `Orion paused ${quest.name}, but QuestUI could not save Ignore: ${reason}`
+                    : reason;
+                void recordQuestUIEvent({
+                    severity: "error",
+                    eventCode: "QUEST_IGNORE_PERSIST_FAILED",
+                    summary: orionPausedForIgnore
+                        ? "Ignore preference could not be saved after Orion pause"
+                        : "Ignored Quest preference could not be saved",
+                    quest: { id: quest.id, name: quest.name, taskType: quest.primaryTask?.key ?? null },
+                    detail: { message: reason, orionPaused: orionPausedForIgnore },
+                    accountId: userIdAtClick
+                });
+                if (isCurrentAccountSession(session)) {
+                    showToast({ text: message, variant: "critical", duration: 6000 });
+                }
             }
+            reportIgnoreFailure(error);
         } finally {
             if (mounted.current) setIgnorePending(false);
         }
@@ -262,20 +291,50 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
 
     if (!action && !showViewCode && !showOrionControl && !canToggleIgnored) return null;
 
-    return (
-        <span className="quest-ui-card-actions">
-            {action && (
+    function nativeActionDisabled() {
+        return pending || ignorePending || actionSubmitted || currentUserIdFromStore == null || (claimBatchActive || nativeBlocked) || (action === "enroll" && (ignored || !isIgnoredQuestStateReady()));
+    }
+
+    function nativeActionTitle() {
+        return claimBatchActive ? "A Quest batch is processing actions" : nativeStatus === "cooldown" ? "Discord rate limit cooldown is active" : nativeBlocked ? "Waiting for Discord to finish a previous Quest action" : undefined;
+    }
+
+    function renderNativeAction() {
+        return action && (
                 <button
                     type="button"
                     className={`quest-ui-card-action quest-ui-card-action-${action}`}
-                    disabled={pending || ignorePending || actionSubmitted || currentUserIdFromStore == null || (claimBatchActive || nativeBlocked) || (action === "enroll" && (ignored || !isIgnoredQuestStateReady()))}
+                    disabled={nativeActionDisabled()}
                     aria-busy={pending || nativeStatus === "processing"}
                     onClick={run}
-                    title={claimBatchActive ? "A Quest batch is processing actions" : nativeStatus === "cooldown" ? "Discord rate limit cooldown is active" : nativeBlocked ? "Waiting for Discord to finish a previous Quest action" : undefined}
+                    title={nativeActionTitle()}
                 >
                     {pending || nativeStatus === "processing" ? "Processing…" : actionSubmitted ? "Sent" : actionLabel(action)}
                 </button>
-            )}
+            );
+    }
+
+    function renderIgnoreAction() {
+        return canToggleIgnored && (
+                <button
+                    type="button"
+                    className={`quest-ui-card-action quest-ui-card-action-ignore${ignored ? " is-unignore" : ""}`}
+                    disabled={ignorePending || pending || currentUserIdFromStore == null || !isIgnoredQuestStateReady()}
+                    aria-busy={ignorePending}
+                    aria-label={ignored ? "Unignore Quest" : "Ignore Quest"}
+                    onClick={toggleIgnored}
+                    title={ignored
+                        ? "Show this Quest normally again; Orion stays paused"
+                        : "Pause this Quest in Orion if active, then hide it from normal QuestUI views"}
+                >
+                    <IgnoreGlyph ignored={ignored} />
+                </button>
+            );
+    }
+
+    return (
+        <span className="quest-ui-card-actions">
+            {renderNativeAction()}
 
             {!action && showViewCode && (
                 <button
@@ -292,21 +351,7 @@ export function QuestCardActions({ quest, ignored = false, claimBatchActive = fa
 
             {!action && !showViewCode && showOrionControl && <OrionQuestControl quest={quest} />}
 
-            {canToggleIgnored && (
-                <button
-                    type="button"
-                    className={`quest-ui-card-action quest-ui-card-action-ignore${ignored ? " is-unignore" : ""}`}
-                    disabled={ignorePending || pending || currentUserIdFromStore == null || !isIgnoredQuestStateReady()}
-                    aria-busy={ignorePending}
-                    aria-label={ignored ? "Unignore Quest" : "Ignore Quest"}
-                    onClick={toggleIgnored}
-                    title={ignored
-                        ? "Show this Quest normally again; Orion stays paused"
-                        : "Pause this Quest in Orion if active, then hide it from normal QuestUI views"}
-                >
-                    <IgnoreGlyph ignored={ignored} />
-                </button>
-            )}
+            {renderIgnoreAction()}
         </span>
     );
 }

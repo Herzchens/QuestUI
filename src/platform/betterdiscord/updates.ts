@@ -63,6 +63,13 @@ export function stopUpdates() {
     pending = undefined;
     publish(initial);
 }
+function packageReleaseCandidates(body: any[]): UpdateRelease[] {
+    return body.filter(r => (preferences().previews || (!r?.prerelease && !String(r?.tag_name).includes("-"))) && !r?.draft && /^v[0-9A-Za-z.-]+$/.test(r?.tag_name) && parseSemver(r?.tag_name) && Array.isArray(r.assets)
+        && r.assets.some((a: any) => a?.name === "QuestUI.plugin.js" && a.state === "uploaded"))
+        .map((r): UpdateRelease => ({ tagName: r.tag_name, prerelease: r.prerelease === true, draft: false,
+            name: r.name ?? null, publishedAt: r.published_at ?? null, htmlUrl: releases + "/tag/" + encodeURIComponent(r.tag_name) }));
+}
+
 export async function checkForUpdates() {
     if (pending) return;
     const session = captureAccountSession();
@@ -78,10 +85,7 @@ export async function checkForUpdates() {
         if (!response.ok) throw new Error();
         const body = await response.json();
         if (!Array.isArray(body)) throw new Error();
-        const candidates = body.filter(r => (preferences().previews || (!r?.prerelease && !String(r?.tag_name).includes("-"))) && !r?.draft && /^v[0-9A-Za-z.-]+$/.test(r?.tag_name) && parseSemver(r?.tag_name) && Array.isArray(r.assets)
-            && r.assets.some((a: any) => a?.name === "QuestUI.plugin.js" && a.state === "uploaded"))
-            .map((r): UpdateRelease => ({ tagName: r.tag_name, prerelease: r.prerelease === true, draft: false,
-                name: r.name ?? null, publishedAt: r.published_at ?? null, htmlUrl: releases + "/tag/" + encodeURIComponent(r.tag_name) }));
+        const candidates = packageReleaseCandidates(body);
         const next = selectLatestEligibleRelease(candidates, QUESTUI_VERSION, preferences().previews);
         if (pending !== request) return;
         installedRelease = candidates.find(r => r.tagName === QUESTUI_VERSION) ?? null;

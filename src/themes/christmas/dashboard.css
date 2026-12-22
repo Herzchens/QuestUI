@@ -26,15 +26,6 @@
     top: 14px;
     z-index: 2;
 }
-.quest-ui-dashboard-display-title > strong {
-    color: var(--quest-ui-theme-text-strong, var(--header-primary, #f2f3f5));
-    font-family: var(--font-display, var(--font-primary));
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 0.15px;
-    line-height: 34px;
-    white-space: nowrap;
-}
 .quest-ui-dashboard-display-title-icon {
     align-items: center;
     color: var(--brand-360, #949cf7);
@@ -121,11 +112,6 @@
     font-style: italic;
     letter-spacing: -0.35px;
 }
-.quest-ui-dashboard-shell .quest-ui-dashboard-summary {
-    flex-wrap: nowrap;
-
-    white-space: nowrap;
-}
 .quest-ui-summary-claimed {
     color: var(--blue-345, #00a8fc);
 }
@@ -181,25 +167,6 @@
 }
 
 /* Dashboard status, reward, and action presentation. */
-.quest-ui-dashboard-topbar {
-
-    justify-content: space-between;
-    left: 15px;
-    min-width: 0;
-    position: absolute;
-    right: 15px;
-    top: 14px;
-    z-index: 4;
-}
-.quest-ui-dashboard-topbar .quest-ui-dashboard-display-title {
-
-    height: 34px;
-    left: auto;
-
-    position: static;
-    right: auto;
-    top: auto;
-}
 .quest-ui-dashboard-shell.has-orion-control .quest-ui-dashboard-display-title {
     max-width: none;
     right: auto;
@@ -209,29 +176,8 @@
     display: inline-flex;
     gap: 6px;
 }
-.quest-ui-dashboard-shell .quest-ui-dashboard-summary {
-
-    margin-top: 45px;
-
-}
 .quest-ui-summary-expired {
     color: var(--text-muted);
-}
-.quest-ui-version-chip {
-    align-items: center;
-    background: color-mix(in srgb, var(--background-mod-strong, rgba(255, 255, 255, 0.1)) 88%, transparent);
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-    border-radius: 6px;
-    box-sizing: border-box;
-    color: var(--text-default, var(--header-secondary));
-    display: inline-flex;
-    font-family: var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
-
-    font-weight: 650;
-    letter-spacing: -0.15px;
-    line-height: 1;
-
-    white-space: nowrap;
 }
 .quest-ui-version-chip-orion {
     background: color-mix(in srgb, var(--text-muted) 7%, var(--background-mod-subtle, rgba(255, 255, 255, 0.05)));
@@ -246,21 +192,6 @@
 }
 .quest-ui-orion-status-copy {
     white-space: nowrap;
-}
-.quest-ui-dashboard-orb-balance {
-
-    border: 1px solid color-mix(in srgb, var(--status-positive, #23a55a) 34%, var(--border-subtle, transparent));
-    border-radius: 9px;
-
-    box-sizing: border-box;
-    color: var(--text-default, var(--header-secondary));
-    flex: 0 0 auto;
-    font-size: 16px;
-    gap: 7px;
-    height: 38px;
-    margin-left: auto;
-    padding: 0 11px;
-    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 .quest-ui-dashboard-orb-balance > strong {
     color: var(--text-strong, var(--header-primary));
@@ -282,20 +213,6 @@
 .quest-ui-dashboard-orb-balance.is-unavailable > strong {
     font-size: 17px;
     font-weight: 700;
-}
-.quest-ui-toolbar-button {
-    align-items: center;
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-    border-radius: 8px;
-    box-sizing: border-box;
-    cursor: pointer;
-    display: inline-flex;
-    flex: 0 0 34px;
-    height: 34px;
-    justify-content: center;
-    padding: 0;
-    position: relative;
-    width: 34px;
 }
 .quest-ui-toolbar-button:focus-visible {
     outline: 2px solid var(--focus-primary, var(--brand-500));
@@ -363,20 +280,39 @@
 }
 
 /* Summary wrapping and compact state presentation. */
-.quest-ui-dashboard-shell .quest-ui-dashboard-summary {
-
-    gap: 0 8px;
-
-}
 .quest-ui-summary-hidden {
     color: var(--brand-360, #949cf7);
 }
 .quest-ui-version-chip {
+    align-items: center;
+    background: color-mix(in srgb, var(--background-mod-strong, rgba(255, 255, 255, 0.1)) 88%, transparent);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    border-radius: 6px;
+    box-sizing: border-box;
+    color: var(--text-default, var(--header-secondary));
+    display: inline-flex;
+    font-family: var(--font-code, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-weight: 650;
+    letter-spacing: -0.15px;
+    line-height: 1;
+    white-space: nowrap;
     font-size: 11.5px;
     min-height: 25px;
     padding: 4px 7px;
 }
 .quest-ui-toolbar-button {
+    align-items: center;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    border-radius: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 34px;
+    height: 34px;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    width: 34px;
     background: color-mix(in srgb, var(--background-mod-strong, #2b2d31) 82%, var(--background-base-low, #2e1018));
     border-color: color-mix(in srgb, var(--interactive-normal, #b5bac1) 15%, transparent);
     color: var(--interactive-normal);
@@ -410,14 +346,6 @@
     background: color-mix(in srgb, var(--background-mod-strong, #2b2d31) 82%, var(--background-base-low, #2e1018));
     border-color: color-mix(in srgb, var(--blue-345, #00a8fc) 22%, transparent);
     color: color-mix(in srgb, var(--blue-345, #00a8fc) 78%, var(--interactive-normal, #b5bac1));
-}
-.quest-ui-home-glyph {
-    fill: none;
-
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-
 }
 .quest-ui-home-glyph path {
     fill: none;
@@ -459,17 +387,6 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.08),
         0 2px 7px rgba(0, 0, 0, 0.2);
     color: #fff;
-}
-:where(.quest-ui-theme-christmas) .quest-ui-sort-button.is-active,
-:where(.quest-ui-theme-christmas) .quest-ui-sort-button.is-open,
-:where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-active,
-:where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-open,
-:where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-active.is-open {
-    background: color-mix(in srgb, var(--background-base-lowest, #111214) 24%, #42454b 76%);
-    border-color: rgba(255, 255, 255, 0.3);
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.045),
-        0 2px 7px rgba(0, 0, 0, 0.18);
 }
 .quest-ui-home-button,
 .quest-ui-home-button:hover {
@@ -534,17 +451,21 @@
 /* Dashboard controls, panels, and responsive presentation. */
 /* Seven status items separated by eight equal spacer tracks. Ignored stays distinct from filter-hidden. */
 .quest-ui-dashboard-shell .quest-ui-dashboard-summary {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    margin-top: 45px;
+    gap: 0 8px;
     column-gap: 0;
     display: grid;
     grid-template-columns:
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr) max-content
-        minmax(6px, 1fr);
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr) max-content
+    minmax(6px, 1fr);
     justify-content: stretch;
     row-gap: 0;
     width: 100%;
@@ -571,11 +492,20 @@
 :where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-active,
 :where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-open,
 :where(.quest-ui-theme-christmas) .quest-ui-filter-button.is-active.is-open {
+    background: color-mix(in srgb, var(--background-base-lowest, #111214) 24%, #42454b 76%);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    0 2px 7px rgba(0, 0, 0, 0.18);
     color: #fff;
 }
 
 /* Match the thin-line visual weight of Reload / Sort / Filter. */
 .quest-ui-home-glyph {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     height: 18px;
     stroke-width: 1.7;
     width: 18px;
@@ -611,12 +541,24 @@
     width: 100%;
 }
 .quest-ui-dashboard-topbar {
+    justify-content: space-between;
+    left: 15px;
+    min-width: 0;
+    position: absolute;
+    right: 15px;
+    top: 14px;
+    z-index: 4;
     align-items: center;
     display: grid;
     gap: 10px;
     grid-template-columns: minmax(0, 1fr) auto;
 }
 .quest-ui-dashboard-topbar .quest-ui-dashboard-display-title {
+    height: 34px;
+    left: auto;
+    position: static;
+    right: auto;
+    top: auto;
     flex: none;
     justify-self: start;
     max-width: 100%;
@@ -625,6 +567,13 @@
     width: fit-content;
 }
 .quest-ui-dashboard-display-title > strong {
+    color: var(--quest-ui-theme-text-strong, var(--header-primary, #f2f3f5));
+    font-family: var(--font-display, var(--font-primary));
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.15px;
+    line-height: 34px;
+    white-space: nowrap;
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -634,15 +583,26 @@
 /* Orb balance is Discord currency, not a success state: use Discord brand
  * blue-purple instead of the positive/green semantic palette. */
 .quest-ui-dashboard-orb-balance {
+    border: 1px solid color-mix(in srgb, var(--status-positive, #23a55a) 34%, var(--border-subtle, transparent));
+    border-radius: 9px;
+    box-sizing: border-box;
+    color: var(--text-default, var(--header-secondary));
+    flex: 0 0 auto;
+    font-size: 16px;
+    gap: 7px;
+    height: 38px;
+    margin-left: auto;
+    padding: 0 11px;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
     background: color-mix(
-        in srgb,
-        var(--brand-500, #b67e39) 16%,
-        var(--background-mod-subtle, rgba(255, 255, 255, 0.05))
+    in srgb,
+    var(--brand-500, #b67e39) 16%,
+    var(--background-mod-subtle, rgba(255, 255, 255, 0.05))
     );
     border-color: color-mix(
-        in srgb,
-        var(--brand-360, #949cf7) 48%,
-        var(--border-subtle, transparent)
+    in srgb,
+    var(--brand-360, #949cf7) 48%,
+    var(--border-subtle, transparent)
     );
 }
 :where(.quest-ui-theme-christmas) .quest-ui-dashboard-orb-balance {
@@ -767,30 +727,6 @@
     border: 1px solid var(--quest-ui-dashboard-border);
     border-radius: 18px;
 }
-.quest-ui-theme .quest-ui-dashboard-topbar {
-    align-items: center;
-    display: flex;
-    gap: 18px;
-    justify-content: space-between;
-    left: auto;
-    position: relative;
-    right: auto;
-    top: auto;
-}
-.quest-ui-theme-christmas .quest-ui-dashboard-topbar {
-    border-bottom: 1px solid rgba(255,255,255,.065);
-}
-.quest-ui-theme .quest-ui-dashboard-display-title {
-    align-items: center;
-    display: inline-flex;
-    flex: 1 1 auto;
-    height: auto;
-    max-width: none;
-    overflow: visible;
-    pointer-events: none;
-    position: static;
-    width: auto;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-display-title {
     line-height: 1;
 }
@@ -806,54 +742,20 @@
     overflow: visible;
     text-overflow: clip;
 }
-.quest-ui-theme-christmas .quest-ui-dashboard-display-title > strong {
-    background: none;
-    font-weight: 800;
-    line-height: 1.08;
-}
-.quest-ui-theme .quest-ui-dashboard-boost-source-tag,
-.quest-ui-theme .quest-ui-dashboard-orb-balance {
-    box-sizing: border-box;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-boost-source-tag,
 .quest-ui-theme-christmas .quest-ui-dashboard-orb-balance {
     border-radius: 11px;
-}
-.quest-ui-theme .quest-ui-dashboard-boost-source-tag {
-    margin-left: 4px;
-}
-.quest-ui-theme-christmas .quest-ui-dashboard-boost-source-wordmark {
-    font-weight: 800;
-}
-.quest-ui-theme .quest-ui-dashboard-orb-balance {
-    flex: 0 0 auto;
-    margin-left: auto;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-orb-balance {
     background: color-mix(in srgb, var(--brand-500,#b67e39) 17%, #18121f 83%);
     border-color: color-mix(in srgb, var(--quest-ui-theme-accent) 52%, rgba(255,255,255,.12));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 16px color-mix(in srgb, var(--quest-ui-theme-accent) 13%, transparent);
 }
-.quest-ui-theme-christmas .quest-ui-dashboard-orb-balance > strong {
-    font-weight: 800;
-    letter-spacing: -.2px;
-}
 .quest-ui-theme .quest-ui-dashboard-actionbar-primary,
 .quest-ui-theme .quest-ui-orion-controls {
     align-items: center;
     display: inline-flex;
     gap: 8px;
-}
-.quest-ui-theme .quest-ui-dashboard-action-divider {
-    display: block;
-    width: 1px;
-}
-.quest-ui-theme-christmas .quest-ui-dashboard-action-divider {
-    background: rgba(255,255,255,.14);
-}
-.quest-ui-theme .quest-ui-orion-icon-button {
-    box-sizing: border-box;
-    width: auto;
 }
 .quest-ui-theme .quest-ui-orion-icon-button svg {
     flex: 0 0 16px;
@@ -893,11 +795,6 @@
 .quest-ui-theme .quest-ui-home-button {
     flex: 0 0 40px;
 }
-.quest-ui-theme .quest-ui-event-log-button {
-    flex: 0 0 auto;
-    gap: 8px;
-    width: auto;
-}
 .quest-ui-theme .quest-ui-dashboard {
     overflow: visible;
 }
@@ -907,17 +804,6 @@
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-header {
     border-bottom: 0;
-}
-.quest-ui-theme .quest-ui-default-status-name {
-    white-space: nowrap;
-}
-.quest-ui-theme-christmas .quest-ui-default-status-name {
-    color: var(--header-primary,#f2f3f5);
-    font-weight: 800;
-}
-.quest-ui-theme .quest-ui-orion-status {
-    display: inline-flex;
-    flex: 0 1 auto;
 }
 .quest-ui-theme .quest-ui-orion-status .quest-ui-version-chip {
     order: 0;
@@ -936,24 +822,6 @@
     border-radius: 999px;
     color: var(--text-default,#dbdee1);
     font-weight: 650;
-    line-height: 1;
-}
-.quest-ui-theme .quest-ui-orion-status-dot {
-    position: relative;
-    z-index: 1;
-}
-.quest-ui-theme .quest-ui-product-update-chip {
-    align-items: center;
-    display: inline-flex;
-    flex: 0 0 auto;
-    gap: 5px;
-    white-space: nowrap;
-}
-.quest-ui-theme-christmas .quest-ui-product-update-chip {
-    background: rgba(255,255,255,.045);
-    border: 1px solid rgba(255,255,255,.1);
-    color: var(--text-muted,#949ba4);
-    font-weight: 700;
     line-height: 1;
 }
 .quest-ui-theme-christmas .quest-ui-product-update-chip.is-current {
@@ -982,18 +850,6 @@
         opacity: .35;
     }
     }
-.quest-ui-theme .quest-ui-status-settings-button {
-    align-items: center;
-    cursor: pointer;
-    display: inline-flex;
-    justify-content: center;
-    padding: 0;
-}
-.quest-ui-theme-christmas .quest-ui-status-settings-button {
-    background: color-mix(in srgb, var(--background-mod-strong,#2b2d31) 70%, #17131e);
-    border: 1px solid rgba(255,255,255,.11);
-    color: var(--interactive-normal,#b5bac1);
-}
 .quest-ui-theme-christmas .quest-ui-status-settings-button:hover {
     background: color-mix(in srgb, var(--background-mod-stronger,#34363c) 82%, #21172d);
     border-color: color-mix(in srgb, var(--quest-ui-theme-accent) 36%, rgba(255,255,255,.13));
@@ -1011,6 +867,7 @@
     gap: 7px;
     height: 34px;
     padding: 0 11px;
+    white-space: nowrap;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-filter-control {
     border: 1px solid rgba(255,255,255,.11);
@@ -1019,6 +876,7 @@
     font: inherit;
     font-size: 11.5px;
     font-weight: 700;
+    background: #1b1b21;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-filter-control:hover,
 .quest-ui-theme-christmas .quest-ui-dashboard-filter-control.is-open {
@@ -1026,11 +884,11 @@
     border-color: color-mix(in srgb, var(--quest-ui-theme-accent) 34%, rgba(255,255,255,.12));
     color: #fff;
 }
-.quest-ui-theme .quest-ui-dashboard-filter-control {
-    white-space: nowrap;
-}
 .quest-ui-theme .quest-ui-dashboard-filter-control svg {
     flex: 0 0 17px;
+    flex-basis: 16px;
+    height: 16px;
+    width: 16px;
 }
 .quest-ui-theme-christmas .quest-ui-card {
     border-color: color-mix(in srgb, var(--quest-ui-theme-accent) 19%, rgba(255,255,255,.08));
@@ -1038,9 +896,6 @@
 }
 .quest-ui-theme .quest-ui-artwork {
     flex: 0 0 54px;
-}
-.quest-ui-theme-christmas .quest-ui-card-title {
-    font-size: 14px;
 }
 .quest-ui-theme .quest-ui-progress-ring,
 .quest-ui-theme .quest-ui-progress-ring svg {
@@ -1111,13 +966,6 @@
 }
 
 /* Compact Dashboard density. */
-.quest-ui-theme-christmas .quest-ui-dashboard-display-title > strong {
-
-    letter-spacing: -0.4px;
-}
-.quest-ui-theme .quest-ui-dashboard-boost-source-tag {
-    gap: 6px;
-}
 .quest-ui-theme .quest-ui-dashboard-boost-source-tag img,
 .quest-ui-theme .quest-ui-dashboard-nitro-fallback-icon,
 .quest-ui-theme .quest-ui-dashboard-xbox-icon {
@@ -1125,10 +973,8 @@
     width: 18px;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-boost-source-wordmark {
+    font-weight: 800;
     font-size: 14px;
-}
-.quest-ui-theme .quest-ui-dashboard-orb-balance {
-    gap: 7px;
 }
 .quest-ui-theme .quest-ui-dashboard-orb-icon {
     flex-basis: 20px;
@@ -1136,6 +982,8 @@
     width: 20px;
 }
 .quest-ui-theme .quest-ui-orion-icon-button {
+    box-sizing: border-box;
+    width: auto;
     gap: 7px;
     padding: 0 11px;
 }
@@ -1144,9 +992,14 @@
     font-size: 12px;
 }
 .quest-ui-theme .quest-ui-event-log-button {
+    flex: 0 0 auto;
+    gap: 8px;
+    width: auto;
     padding: 0 11px;
 }
 .quest-ui-theme .quest-ui-orion-status {
+    display: inline-flex;
+    flex: 0 1 auto;
     gap: 5px;
 }
 .quest-ui-theme .quest-ui-orion-status-copy,
@@ -1159,6 +1012,8 @@
     font-size: 10.5px;
 }
 .quest-ui-theme .quest-ui-orion-status-dot {
+    position: relative;
+    z-index: 1;
     flex-basis: 6px;
     height: 6px;
     margin-right: -10px;
@@ -1170,9 +1025,8 @@
     flex: 0 0 auto;
     min-width: max-content;
     width: auto;
-}
-.quest-ui-theme .quest-ui-card-side.is-achievement {
-    flex-basis: 270px;
+    height: 36px;
+    padding: 0 12px;
 }
 @media (max-width: 900px) {
     .quest-ui-theme .quest-ui-default-status-strip {
@@ -1196,12 +1050,6 @@
 }
 
 /* Header and actionbar layout. */
-.quest-ui-theme .quest-ui-dashboard-actionbar {
-    justify-content: flex-start;
-}
-.quest-ui-theme .quest-ui-default-status-product {
-    flex: none;
-}
 .quest-ui-theme .quest-ui-orion-status.is-compact {
     align-items: center;
     display: inline-flex;
@@ -1209,17 +1057,6 @@
 }
 .quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-version-chip {
     order: initial;
-}
-.quest-ui-theme .quest-ui-orion-runtime-chip {
-    align-items: center;
-    display: inline-flex;
-}
-.quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-orion-status-copy {
-    order: initial;
-}
-.quest-ui-theme-christmas .quest-ui-orion-status.is-compact .quest-ui-orion-status-copy {
-    background: transparent;
-    border: 0;
 }
 .quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-orion-status-dot,
 .quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-orion-status-warning,
@@ -1230,9 +1067,6 @@
     order: initial;
     position: static;
     width: 6px;
-}
-.quest-ui-theme .quest-ui-dashboard-content {
-    overflow-x: hidden;
 }
 .quest-ui-theme .quest-ui-card-side,
 .quest-ui-theme .quest-ui-card-side.is-achievement {
@@ -1252,10 +1086,27 @@
 
 /* Compact card and status alignment. */
 .quest-ui-theme .quest-ui-dashboard-topbar {
+    align-items: center;
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+    left: auto;
+    position: relative;
+    right: auto;
+    top: auto;
     min-height: 50px;
     padding: 6px 12px;
 }
 .quest-ui-theme .quest-ui-dashboard-display-title {
+    align-items: center;
+    display: inline-flex;
+    flex: 1 1 auto;
+    height: auto;
+    max-width: none;
+    overflow: visible;
+    pointer-events: none;
+    position: static;
+    width: auto;
     gap: 7px;
 }
 .quest-ui-theme .quest-ui-dashboard-display-title-icon,
@@ -1264,21 +1115,26 @@
     height: 24px;
     width: 24px;
 }
-.quest-ui-theme-christmas .quest-ui-dashboard-display-title > strong {
-    font-size: 22px;
-}
 .quest-ui-theme .quest-ui-dashboard-boost-source-tag,
 .quest-ui-theme .quest-ui-dashboard-orb-balance {
+    box-sizing: border-box;
     height: 34px;
     min-height: 34px;
 }
 .quest-ui-theme .quest-ui-dashboard-boost-source-tag {
+    margin-left: 4px;
+    gap: 6px;
     padding: 0 9px;
 }
 .quest-ui-theme .quest-ui-dashboard-orb-balance {
+    flex: 0 0 auto;
+    margin-left: auto;
+    gap: 7px;
     padding: 0 10px;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-orb-balance > strong {
+    font-weight: 800;
+    letter-spacing: -.2px;
     font-size: 16px;
 }
 .quest-ui-theme .quest-ui-orion-icon-button,
@@ -1291,13 +1147,11 @@
     padding: 7px 10px 6px;
 }
 .quest-ui-theme-christmas .quest-ui-default-status-name {
+    color: var(--header-primary,#f2f3f5);
+    font-weight: 800;
     font-size: 12px;
 }
 /* Counters are navigation/status text, not eight equally strong pills. */
-.quest-ui-theme-christmas .quest-ui-dashboard-summary > .quest-ui-summary-all {
-
-    border-radius: 999px;
-}
 .quest-ui-theme .quest-ui-filter-count-badge {
     align-items: center;
     display: inline-flex;
@@ -1322,11 +1176,6 @@
     border-color: rgba(255,255,255,.18);
     color: #f0dfbc;
 }
-.quest-ui-theme .quest-ui-dashboard-filter-control svg {
-    flex-basis: 16px;
-    height: 16px;
-    width: 16px;
-}
 
 /* Match the visible artwork box to its image or fallback. */
 .quest-ui-theme-christmas .quest-ui-dashboard-content {
@@ -1347,17 +1196,6 @@
 }
 
 /* Keep the one-line plugin strip resilient to long prerelease/update labels. */
-.quest-ui-theme .quest-ui-default-status-strip {
-    max-width: 100%;
-    overflow: hidden;
-}
-.quest-ui-theme .quest-ui-default-status-product {
-    max-width: 100%;
-}
-.quest-ui-theme .quest-ui-product-update-chip {
-    max-width: 150px;
-    min-width: 0;
-}
 .quest-ui-theme .quest-ui-product-update-chip > span:last-child {
     min-width: 0;
     overflow: hidden;
@@ -1371,21 +1209,12 @@
 }
 
 /* Default baseline remix: restore the original summary rhythm and keep card actions safe. */
-.quest-ui-theme .quest-ui-default-status-strip {
-    justify-content: stretch;
-}
 /* Return to the original eight-segment summary instead of telemetry-like loose text. */
-.quest-ui-theme .quest-ui-dashboard-summary {
-    column-gap: 6px;
-    row-gap: 0;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-summary > .quest-ui-summary-all {
+    border-radius: 999px;
     background: color-mix(in srgb, var(--quest-ui-theme-accent) 15%, rgba(255,255,255,.035));
     border-color: color-mix(in srgb, var(--quest-ui-theme-accent) 42%, rgba(255,255,255,.07));
     color: #eadcff;
-}
-.quest-ui-theme .quest-ui-dashboard-filter-tools {
-    margin-bottom: 2px;
 }
 
 /* Available/Ready card actions must never be sacrificed to a long reward label. */
@@ -1423,36 +1252,9 @@
 /* Default: preserve the proven v1.5.x Quest card layout.
  * The only intentional card-layout change is ACHIEVEMENT_* using segmented progress.
  */
-.quest-ui-theme .quest-ui-dashboard-content {
-    gap: 10px;
-    padding: 12px;
-}
-.quest-ui-theme .quest-ui-card,
-.quest-ui-theme .quest-ui-card:not(.quest-ui-card-achievement) {
-    align-items: center;
-    display: grid;
-    gap: 12px;
-    grid-template-columns: 56px minmax(0, 1fr) 82px;
-    min-height: 118px;
-    overflow: visible;
-    padding: 13px 14px;
-    transform: none;
-}
-.quest-ui-theme-christmas .quest-ui-card,
-.quest-ui-theme-christmas .quest-ui-card:not(.quest-ui-card-achievement) {
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
-    border-radius: 11px;
-    box-shadow: none;
-}
 .quest-ui-theme .quest-ui-card:hover,
 .quest-ui-theme .quest-ui-card:not(.quest-ui-card-achievement):hover {
     transform: none;
-}
-.quest-ui-theme-christmas .quest-ui-card:hover,
-.quest-ui-theme-christmas .quest-ui-card:not(.quest-ui-card-achievement):hover {
-
-    border-color: var(--border-normal, rgba(255, 255, 255, 0.14));
-    box-shadow: none;
 }
 .quest-ui-theme .quest-ui-artwork,
 .quest-ui-theme .quest-ui-artwork-fallback,
@@ -1642,36 +1444,6 @@
 }
 
 /* Default status quick views: restore the colorful clickable chip language. */
-.quest-ui-theme .quest-ui-dashboard-summary {
-    align-items: center;
-    display: flex;
-    grid-template-columns: none;
-    width: 100%;
-}
-.quest-ui-theme .quest-ui-dashboard-summary > .quest-ui-summary-chip {
-    align-items: center;
-    box-sizing: border-box;
-    display: inline-flex;
-    grid-column: auto;
-    justify-content: flex-start;
-    min-width: 0;
-    appearance: none;
-    cursor: pointer;
-    overflow: visible;
-    white-space: nowrap;
-}
-.quest-ui-theme-christmas .quest-ui-dashboard-summary > .quest-ui-summary-chip {
-    --quest-ui-summary-color: var(--interactive-normal, #b5bac1);
-    --quest-ui-summary-tint: rgba(181, 186, 193, 0.08);
-    background: var(--quest-ui-summary-tint);
-    border: 1px solid color-mix(in srgb, var(--quest-ui-summary-color) 42%, transparent);
-    border-radius: 999px;
-    color: var(--quest-ui-summary-color);
-    font: inherit;
-    font-weight: 750;
-    outline: 0;
-    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
-}
 .quest-ui-theme .quest-ui-dashboard-summary > .quest-ui-summary-chip:hover {
     transform: translateY(-1px);
 }
@@ -1692,23 +1464,12 @@
         0 0 0 1px color-mix(in srgb, var(--quest-ui-summary-color) 20%, transparent),
         0 0 12px color-mix(in srgb, var(--quest-ui-summary-color) 18%, transparent);
 }
-.quest-ui-theme .quest-ui-summary-chip-dot {
-    flex: 0 0 6px;
-}
 .quest-ui-theme-christmas .quest-ui-summary-chip-dot {
     background: currentColor;
     border-radius: 999px;
 }
 .quest-ui-theme-christmas .quest-ui-summary-chip-label {
     color: currentColor;
-}
-.quest-ui-theme-christmas .quest-ui-summary-chip-count {
-
-    background: color-mix(in srgb, var(--quest-ui-summary-color) 18%, rgba(255,255,255,.04));
-    border: 1px solid color-mix(in srgb, var(--quest-ui-summary-color) 22%, transparent);
-    border-radius: 999px;
-    color: currentColor;
-
 }
 
 @media (max-width: 760px) {
@@ -1722,20 +1483,18 @@
  * Status-specific selectors intentionally match/exceed the base specificity so
  * semantic custom properties cannot fall back to the neutral gray defaults.
  */
-.quest-ui-theme .quest-ui-dashboard-summary > .quest-ui-summary-chip {
-    min-height: 25px;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-summary > .quest-ui-summary-chip {
+    --quest-ui-summary-color: var(--interactive-normal, #b5bac1);
+    --quest-ui-summary-tint: rgba(181, 186, 193, 0.08);
+    background: var(--quest-ui-summary-tint);
+    border: 1px solid color-mix(in srgb, var(--quest-ui-summary-color) 42%, transparent);
+    border-radius: 999px;
+    color: var(--quest-ui-summary-color);
+    font: inherit;
+    font-weight: 750;
+    outline: 0;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
     font-size: 10px;
-}
-.quest-ui-theme .quest-ui-summary-chip-dot {
-    flex-basis: 5px;
-    height: 5px;
-    width: 5px;
-}
-.quest-ui-theme-christmas .quest-ui-summary-chip-count {
-    font-size: 9px;
-
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-summary > .quest-ui-summary-chip.quest-ui-summary-all {
     --quest-ui-summary-color: #f4f5f7;
@@ -1763,13 +1522,6 @@
 }
 
 /* Keep all eight status chips on one row at the fixed 820px dashboard width. */
-.quest-ui-theme .quest-ui-dashboard-summary {
-    flex-wrap: nowrap;
-    gap: 5px;
-}
-.quest-ui-theme .quest-ui-dashboard-summary > .quest-ui-summary-chip {
-    flex: 0 1 auto;
-}
 
 @media (max-width: 760px) {
     .quest-ui-theme .quest-ui-dashboard-summary {
@@ -1791,9 +1543,25 @@
 
 /* Category chips: no leading status dot. The semantic color already lives on the pill. */
 .quest-ui-theme .quest-ui-summary-chip-dot {
+    flex: 0 0 6px;
+    flex-basis: 5px;
+    height: 5px;
+    width: 5px;
     display: none;
 }
 .quest-ui-theme .quest-ui-dashboard-summary > .quest-ui-summary-chip {
+    align-items: center;
+    box-sizing: border-box;
+    display: inline-flex;
+    grid-column: auto;
+    justify-content: flex-start;
+    min-width: 0;
+    appearance: none;
+    cursor: pointer;
+    overflow: visible;
+    white-space: nowrap;
+    min-height: 25px;
+    flex: 0 1 auto;
     gap: 5px;
     padding: 2px 5px 2px 8px;
 }
@@ -1809,6 +1577,11 @@
     padding: 0 5px;
 }
 .quest-ui-theme-christmas .quest-ui-summary-chip-count {
+    background: color-mix(in srgb, var(--quest-ui-summary-color) 18%, rgba(255,255,255,.04));
+    border: 1px solid color-mix(in srgb, var(--quest-ui-summary-color) 22%, transparent);
+    border-radius: 999px;
+    color: currentColor;
+    font-size: 9px;
     font-variant-numeric: tabular-nums;
     line-height: 18px;
     text-align: center;
@@ -1816,10 +1589,6 @@
 
 /* Plugin strip: keep product identity strong, reduce nested pill-on-pill styling. */
 /* Versions behave as compact tags, not full rounded pills. */
-.quest-ui-theme .quest-ui-version-chip {
-    min-height: 20px;
-    padding: 3px 6px;
-}
 .quest-ui-theme-christmas .quest-ui-version-chip {
     background: color-mix(in srgb, var(--brand-500, #b67e39) 12%, transparent);
     border-color: color-mix(in srgb, var(--brand-360, #949cf7) 42%, transparent);
@@ -1851,6 +1620,8 @@
 
 /* Runtime state is metadata: retain dot + text, remove the large capsule. */
 .quest-ui-theme .quest-ui-orion-runtime-chip {
+    align-items: center;
+    display: inline-flex;
     gap: 5px;
     min-height: 20px;
     padding: 0 2px;
@@ -1864,26 +1635,13 @@
 /* Updater status remains the one prominent status capsule, but make it more compact. */
 /* Settings is a real action, so its hit target must not be visually tiny. */
 /* Split the plugin status strip into two clear halves and reduce updater-chip weight. */
-.quest-ui-theme-christmas .quest-ui-product-update-chip {
-    border-radius: 7px;
-
-}
 .quest-ui-theme-christmas .quest-ui-product-update-mark {
     font-size: 9px;
 }
 
 /* Default plugin strip: each half owns its identity and controls. */
-.quest-ui-theme .quest-ui-default-status-product {
-    column-gap: 7px;
-}
-.quest-ui-theme .quest-ui-default-status-product.is-questui {
-    grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
-}
 
 /* Identity stays at the left edge of each half. */
-.quest-ui-theme .quest-ui-default-status-name {
-    justify-self: start;
-}
 .quest-ui-theme .quest-ui-default-status-product .quest-ui-version-chip,
 .quest-ui-theme .quest-ui-default-status-product .quest-ui-orion-status {
     justify-self: start;
@@ -1891,28 +1649,33 @@
 
 /* Keep update state secondary to product identity. */
 .quest-ui-theme .quest-ui-product-update-chip {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 5px;
+    white-space: nowrap;
+    max-width: 150px;
+    min-width: 0;
     min-height: 19px;
     padding: 3px 6px;
 }
 .quest-ui-theme-christmas .quest-ui-product-update-chip {
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.1);
+    color: var(--text-muted,#949ba4);
+    font-weight: 700;
+    line-height: 1;
+    border-radius: 7px;
     font-size: 8.75px;
 }
 
 /* Default status-strip balance pass.
  * Match QuestUI integration typography to Orion runtime and anchor updater controls symmetrically.
  */
-.quest-ui-theme .quest-ui-default-status-product .quest-ui-product-update-chip {
-    justify-self: auto;
-}
 .quest-ui-theme .quest-ui-default-status-product .quest-ui-status-settings-button {
     justify-self: auto;
 }
 
-.quest-ui-theme-christmas .quest-ui-orion-status.is-compact .quest-ui-orion-status-copy {
-    font-size: 11.5px;
-    font-weight: 650;
-
-}
 .quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-orion-status-dot {
     flex-basis: 6px;
     height: 6px;
@@ -1924,20 +1687,25 @@
  */
 /* Header identity and actionbar presentation. */
 .quest-ui-theme-christmas .quest-ui-dashboard-display-title > strong {
+    background: none;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.4px;
+    font-size: 22px;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     animation: quest-ui-dashboard-title-sweep 3.8s linear infinite;
     background-clip: text;
     background-image: repeating-linear-gradient(
-        90deg,
-        #7f86ff 0,
-        #7f86ff 64px,
-        #f4f5ff 104px,
-        #72e4ff 132px,
-        #f3a8ff 162px,
-        #9a8cff 208px,
-        #7f86ff 256px,
-        #7f86ff 320px
+    90deg,
+    #7f86ff 0,
+    #7f86ff 64px,
+    #f4f5ff 104px,
+    #72e4ff 132px,
+    #f3a8ff 162px,
+    #9a8cff 208px,
+    #7f86ff 256px,
+    #7f86ff 320px
     );
     background-position: 0 0;
     background-size: 320px 100%;
@@ -1945,19 +1713,11 @@
 }
 
 /* Do not make the controls sit on a second full-width panel. */
-.quest-ui-theme .quest-ui-dashboard-actionbar {
-    min-height: 48px;
-    padding: 7px 12px;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-actionbar {
     border-bottom: 0;
 }
 
 /* One compact control capsule keeps the toolbar visually grouped without adding another band. */
-.quest-ui-theme .quest-ui-dashboard-actionbar-primary {
-    gap: 6px;
-    padding: 5px 7px;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-actionbar-primary {
     border: 1px solid color-mix(in srgb, var(--interactive-normal, #b5bac1) 13%, transparent);
     border-radius: 999px;
@@ -1985,10 +1745,13 @@
 }
 
 .quest-ui-theme .quest-ui-dashboard-action-divider {
+    display: block;
+    width: 1px;
     height: 18px;
     margin: 0 1px;
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-action-divider {
+    background: rgba(255,255,255,.14);
     opacity: .65;
 }
 
@@ -2003,11 +1766,16 @@
 
 /* Default actionbar: use spare width as an inline notice lane. */
 .quest-ui-theme .quest-ui-dashboard-actionbar {
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 7px 12px;
     display: flex;
     align-items: center;
     gap: 8px;
 }
 .quest-ui-theme .quest-ui-dashboard-actionbar-primary {
+    gap: 6px;
+    padding: 5px 7px;
     flex: 0 0 auto;
 }
 .quest-ui-theme .quest-ui-dashboard-actionbar-destinations {
@@ -2063,10 +1831,6 @@
 }
 
 /* Plugin status cards: separate the products while keeping a living integration bridge. */
-.quest-ui-theme .quest-ui-default-status-strip {
-    min-height: 0;
-    padding: 0;
-}
 .quest-ui-theme-christmas .quest-ui-default-status-strip {
     background: transparent;
     border: 0;
@@ -2081,21 +1845,22 @@
     justify-content: flex-start;
     min-width: 0;
     padding: 6px 8px;
+    min-height: 40px;
+    padding-bottom: 4px;
+    padding-top: 4px;
+    overflow: visible !important;
 }
 .quest-ui-theme-christmas .quest-ui-default-status-product,
 .quest-ui-theme-christmas .quest-ui-default-status-product.is-orion,
 .quest-ui-theme-christmas .quest-ui-default-status-product.is-questui {
     border: 1px solid color-mix(in srgb, var(--quest-ui-theme-accent) 25%, rgba(255,255,255,.08));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+    border-radius: 10px;
+    background: var(--christmas-pile) #082520;
 }
 .quest-ui-theme .quest-ui-default-status-product .quest-ui-product-update-chip {
+    justify-self: auto;
     margin-left: 0;
-}
-.quest-ui-theme .quest-ui-status-bridge {
-    align-items: center;
-    display: grid;
-    pointer-events: none;
-    position: relative;
 }
 .quest-ui-theme .quest-ui-status-bridge-line {
     height: 1px;
@@ -2159,13 +1924,6 @@
 .quest-ui-theme-christmas .quest-ui-status-bridge.is-connected .quest-ui-status-bridge-line:last-child::after {
     animation: quest-ui-bridge-pulse-right 2.25s ease-in-out infinite;
 }
-.quest-ui-theme-christmas .quest-ui-status-bridge.is-connected .quest-ui-status-bridge-node {
-
-    background: var(--status-positive, #23a55a);
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--status-positive, #23a55a) 38%, transparent),
-        0 0 7px color-mix(in srgb, var(--status-positive, #23a55a) 18%, transparent);
-}
 
 /* Disconnected: broken line, red node, no motion. */
 .quest-ui-theme-christmas .quest-ui-status-bridge.is-disconnected .quest-ui-status-bridge-line {
@@ -2188,9 +1946,6 @@
 }
 
 /* Settings is intentionally larger than the status metadata around it. */
-.quest-ui-theme .quest-ui-status-settings-button {
-    flex: 0 0 34px;
-}
 @keyframes quest-ui-bridge-pulse-left {
     0%, 12% {
         opacity: 0;
@@ -2251,18 +2006,15 @@
 }
 
 /* Bridge and card control sizing. */
-.quest-ui-theme .quest-ui-status-bridge {
-    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
-}
-.quest-ui-theme .quest-ui-default-status-product.is-questui {
-    gap: 5px;
-    min-width: 0;
-}
 
 /* Keep every fixed control inside the QuestUI card instead of letting the final gear get clipped. */
 
 /* One restrained heartbeat after the incoming bridge pulse reaches the node. */
 .quest-ui-theme-christmas .quest-ui-status-bridge.is-connected .quest-ui-status-bridge-node {
+    background: var(--status-positive, #23a55a);
+    box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--status-positive, #23a55a) 38%, transparent),
+    0 0 7px color-mix(in srgb, var(--status-positive, #23a55a) 18%, transparent);
     animation: quest-ui-bridge-heartbeat-single 2.25s ease-in-out infinite;
 }
 
@@ -2290,53 +2042,38 @@
 /* Golden-ratio status layout:
  * each card first gets the width its content actually needs, then spare width is split 1.618:1.
  */
-.quest-ui-theme .quest-ui-default-status-strip {
-    align-items: center;
-    column-gap: 8px;
-}
-.quest-ui-theme .quest-ui-default-status-product.is-orion {
-    flex: 1.618 1 max-content;
-}
-.quest-ui-theme .quest-ui-default-status-product.is-questui {
-    flex: 1 1 max-content;
-}
 
 /* Keep the bridge fixed so only true spare card space follows the golden ratio. */
 .quest-ui-theme .quest-ui-status-bridge {
+    align-items: center;
+    display: grid;
+    pointer-events: none;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
     flex: 0 0 36px;
     min-width: 36px;
 }
 
 /* Reduce visual mass after the cards stopped being forced into equal halves. */
-.quest-ui-theme .quest-ui-default-status-product,
-.quest-ui-theme .quest-ui-default-status-product.is-orion,
-.quest-ui-theme .quest-ui-default-status-product.is-questui {
-    min-height: 40px;
-    padding-bottom: 4px;
-    padding-top: 4px;
-}
-.quest-ui-theme-christmas .quest-ui-default-status-product,
-.quest-ui-theme-christmas .quest-ui-default-status-product.is-orion,
-.quest-ui-theme-christmas .quest-ui-default-status-product.is-questui {
-    border-radius: 10px;
-}
 .quest-ui-theme .quest-ui-default-status-product.is-orion {
+    flex: 1.618 1 max-content;
     padding-left: 8px;
     padding-right: 8px;
 }
 .quest-ui-theme .quest-ui-default-status-product.is-questui {
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 max-content;
     padding-left: 7px;
     padding-right: 7px;
 }
 
 /* Settings stays readable but no longer dominates the more compact cards. */
-.quest-ui-theme .quest-ui-status-settings-button {
-    flex-basis: 30px;
-    height: 30px;
-    min-height: 30px;
-    width: 30px;
-}
 .quest-ui-theme-christmas .quest-ui-status-settings-button {
+    background: color-mix(in srgb, var(--background-mod-strong,#2b2d31) 70%, #17131e);
+    border: 1px solid rgba(255,255,255,.11);
+    color: var(--interactive-normal,#b5bac1);
     border-radius: 7px;
 }
 .quest-ui-theme .quest-ui-status-settings-button .quest-ui-plugin-settings-glyph {
@@ -2364,6 +2101,12 @@
  * and keep Sort/Filter as a right-aligned utility pair.
  */
 .quest-ui-theme .quest-ui-dashboard-summary {
+    align-items: center;
+    display: flex;
+    grid-template-columns: none;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 5px;
     margin-top: 12px;
 }
 /* Completed/expired progress states. */
@@ -2414,11 +2157,6 @@
 }
 
 /* v1.6: make the right-side Sort/Filter pair easier to hit and read. */
-.quest-ui-theme .quest-ui-dashboard-filter-control.quest-ui-sort-button,
-.quest-ui-theme .quest-ui-dashboard-filter-control.quest-ui-filter-button {
-    height: 36px;
-    padding: 0 12px;
-}
 .quest-ui-theme-christmas .quest-ui-dashboard-filter-control.quest-ui-sort-button,
 .quest-ui-theme-christmas .quest-ui-dashboard-filter-control.quest-ui-filter-button {
     border-radius: 10px;
@@ -2435,6 +2173,14 @@
 /* Cards stay theme-aware, but remain visually related to the Dashboard shell. */
 .quest-ui-theme .quest-ui-card,
 .quest-ui-theme .quest-ui-card:not(.quest-ui-card-achievement) {
+    align-items: center;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 56px minmax(0, 1fr) 82px;
+    min-height: 118px;
+    overflow: visible;
+    padding: 13px 14px;
+    transform: none;
     position: relative;
 }
 /* Per-Quest ambient artwork. The clipping wrapper keeps blur inside the card while
@@ -2449,11 +2195,6 @@
 }
 .quest-ui-theme-christmas .quest-ui-card-backdrop {
     border-radius: inherit;
-}
-.quest-ui-theme .quest-ui-card-backdrop > img {
-    object-fit: cover;
-    position: absolute;
-    transform: translateY(-50%) scale(1.12);
 }
 .quest-ui-theme .quest-ui-card-backdrop::after {
     content: "";
@@ -2485,20 +2226,17 @@
 .quest-ui-theme-christmas .quest-ui-dashboard-actionbar-destinations {
     background: #2e1312;
 }
-.quest-ui-theme-christmas .quest-ui-default-status-product,
-.quest-ui-theme-christmas .quest-ui-default-status-product.is-orion,
-.quest-ui-theme-christmas .quest-ui-default-status-product.is-questui {
-    background: var(--christmas-pile) #082520;
-}
-.quest-ui-theme-christmas .quest-ui-dashboard-filter-control {
-    background: #1b1b21;
-}
 .quest-ui-theme-christmas .quest-ui-card,
 .quest-ui-theme-christmas .quest-ui-card:not(.quest-ui-card-achievement) {
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+    border-radius: 11px;
+    box-shadow: none;
     background: var(--quest-ui-dashboard-card);
 }
 .quest-ui-theme-christmas .quest-ui-card:hover,
 .quest-ui-theme-christmas .quest-ui-card:not(.quest-ui-card-achievement):hover {
+    border-color: var(--border-normal, rgba(255, 255, 255, 0.14));
+    box-shadow: none;
     background: #1d1d23;
 }
 
@@ -2507,6 +2245,9 @@
  */
 /* Stronger ambient art: brighter and more saturated, while still reading as a backdrop. */
 .quest-ui-theme .quest-ui-card-backdrop > img {
+    object-fit: cover;
+    position: absolute;
+    transform: translateY(-50%) scale(1.12);
     height: 175%;
     left: -3%;
     top: 50%;
@@ -2530,9 +2271,6 @@
 }
 
 /* Dropdown reset: intentionally plain, Discord-like checklist/menu surfaces. */
-.quest-ui-theme.quest-ui-filter-list {
-    box-sizing: border-box;
-}
 .quest-ui-theme-christmas.quest-ui-filter-list,
 .quest-ui-theme-christmas.quest-ui-dashboard-choice-list {
     background: #2a0a10;
@@ -2540,13 +2278,6 @@
     border-radius: 9px;
     box-shadow: 0 14px 36px rgba(0,0,0,.45);
     color: #dbdee1;
-}
-.quest-ui-theme.quest-ui-filter-list {
-    display: flex;
-    flex-direction: column;
-}
-.quest-ui-theme .quest-ui-filter-list-scroll {
-    overflow-y: auto;
 }
 .quest-ui-theme-christmas .quest-ui-filter-list-section + .quest-ui-filter-list-section {
     border-top: 1px solid rgba(255,255,255,.07);
@@ -2558,12 +2289,6 @@
     font-weight: 700;
     line-height: 16px;
 
-}
-.quest-ui-theme .quest-ui-filter-list-row {
-    align-items: center;
-    cursor: pointer;
-    display: flex;
-    gap: 10px;
 }
 .quest-ui-theme-christmas .quest-ui-filter-list-row {
     background: transparent;
@@ -2691,25 +2416,14 @@
 }
 
 /* Horizontal filter menu: multi-select lanes stay compact; radio groups remain single-choice. */
-.quest-ui-theme.quest-ui-filter-list {
-    width: 650px;
-}
-.quest-ui-theme .quest-ui-filter-list-section {
-    display: grid;
-}
 .quest-ui-theme .quest-ui-filter-list-section + .quest-ui-filter-list-section {
     padding-top: 10px;
 }
-.quest-ui-theme .quest-ui-filter-list-section h3 {
-    padding-left: 3px;
-}
-.quest-ui-theme .quest-ui-filter-list-options {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 0;
-}
 .quest-ui-theme .quest-ui-filter-list-row {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
     flex: 0 0 auto;
     min-height: 32px;
     padding: 4px 7px;
@@ -2781,6 +2495,10 @@
 
 /* Dropdown stabilization: no scrollbars in this compact Filter popout. */
 .quest-ui-theme.quest-ui-filter-list {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 650px;
     max-height: none !important;
     overflow: hidden !important;
 }
@@ -2797,6 +2515,7 @@
     width: 0 !important;
 }
 .quest-ui-theme .quest-ui-filter-list-section {
+    display: grid;
     align-items: center !important;
     gap: 8px !important;
     grid-template-columns: 68px minmax(0, 1fr) !important;
@@ -2814,6 +2533,10 @@
     padding: 0 0 0 2px !important;
 }
 .quest-ui-theme .quest-ui-filter-list-options {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 6px 10px !important;
 }
 
@@ -2942,19 +2665,6 @@
 .quest-ui-theme-christmas .quest-ui-history-steps-fill {
     background: #b67e39;
 }
-.quest-ui-theme .quest-ui-history-steps-nodes {
-    inset: 0;
-    position: absolute;
-}
-.quest-ui-theme .quest-ui-history-steps-nodes > button {
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    padding: 0;
-    position: relative;
-}
 .quest-ui-theme-christmas .quest-ui-history-steps-nodes > button {
     background: transparent;
     border: 0;
@@ -2993,24 +2703,26 @@
 .quest-ui-theme-christmas .quest-ui-history-steps-nodes > button.is-selected .quest-ui-history-step-node > span {
     background: #fff;
 }
-.quest-ui-theme .quest-ui-history-step-label {
-    white-space: nowrap;
-}
-.quest-ui-theme-christmas .quest-ui-history-step-label {
-    font-size: 9px;
-    line-height: 11px;
-}
 
 /* Expired-history control geometry.
  * Five 18px controls use space-between across the same 9px-inset track, so their
  * centers land exactly at 0 / 25 / 50 / 75 / 100 percent of the usable line.
  */
 .quest-ui-theme .quest-ui-history-steps-nodes {
+    inset: 0;
+    position: absolute;
     display: flex !important;
     grid-template-columns: none !important;
     justify-content: space-between;
 }
 .quest-ui-theme .quest-ui-history-steps-nodes > button {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    position: relative;
     align-items: center !important;
     flex: 0 0 18px;
     width: 18px;
@@ -3046,20 +2758,31 @@
 
 /* Keep labels centered under the true node center even though the button itself is only 18px. */
 .quest-ui-theme .quest-ui-history-step-label {
+    white-space: nowrap;
     overflow: visible;
     width: max-content;
 }
 .quest-ui-theme-christmas .quest-ui-history-step-label {
+    font-size: 9px;
+    line-height: 11px;
     text-align: center;
 }
 
 /* Beta-safe plugin status cards. */
 .quest-ui-theme .quest-ui-default-status-strip {
+    max-width: 100%;
+    overflow: hidden;
+    justify-content: stretch;
+    min-height: 0;
+    padding: 0;
+    align-items: center;
     display: grid !important;
     grid-template-columns: minmax(0, 1.05fr) 38px minmax(0, .95fr) !important;
     gap: 10px !important;
 }
 .quest-ui-theme .quest-ui-default-status-product {
+    flex: none;
+    max-width: 100%;
     align-items: center !important;
     display: grid !important;
     gap: 8px !important;
@@ -3080,22 +2803,18 @@
     min-width: 0;
 }
 .quest-ui-theme .quest-ui-default-status-name {
+    white-space: nowrap;
+    justify-self: start;
     flex: 0 1 auto !important;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .quest-ui-theme .quest-ui-version-chip {
+    min-height: 20px;
+    padding: 3px 6px;
     flex: 0 0 auto !important;
     max-width: none !important;
     white-space: nowrap;
-}
-.quest-ui-theme .quest-ui-default-status-state {
-    align-items: center;
-    display: flex;
-    flex: 1 1 auto;
-    gap: 6px;
-    justify-content: flex-end;
-    min-width: 0;
 }
 .quest-ui-theme .quest-ui-default-status-state .quest-ui-orion-status,
 .quest-ui-theme .quest-ui-default-status-state .quest-ui-orion-runtime-chip {
@@ -3106,6 +2825,16 @@
     white-space: nowrap;
 }
 .quest-ui-theme .quest-ui-status-settings-button {
+    align-items: center;
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0;
+    flex: 0 0 34px;
+    flex-basis: 30px;
+    height: 30px;
+    min-height: 30px;
+    width: 30px;
     justify-self: end;
 }
 
@@ -3122,12 +2851,13 @@
 /* Beta status strip clipping fix.
  * Runtime text and update chips must remain fully visible even when the product half is tight.
  */
-.quest-ui-theme .quest-ui-default-status-product,
-.quest-ui-theme .quest-ui-default-status-product.is-orion,
-.quest-ui-theme .quest-ui-default-status-product.is-questui {
-    overflow: visible !important;
-}
 .quest-ui-theme .quest-ui-default-status-state {
+    align-items: center;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 6px;
+    justify-content: flex-end;
+    min-width: 0;
     overflow: visible !important;
 }
 .quest-ui-theme .quest-ui-default-status-state .quest-ui-orion-status,
@@ -3136,11 +2866,16 @@
     overflow: visible !important;
 }
 .quest-ui-theme .quest-ui-orion-status.is-compact .quest-ui-orion-status-copy {
+    order: initial;
     min-height: auto !important;
     padding: 1px 0 !important;
     text-overflow: clip !important;
 }
 .quest-ui-theme-christmas .quest-ui-orion-status.is-compact .quest-ui-orion-status-copy {
+    background: transparent;
+    border: 0;
+    font-size: 11.5px;
+    font-weight: 650;
     line-height: 1.2 !important;
 }
 .quest-ui-theme .quest-ui-default-status-state .quest-ui-product-update-chip {
@@ -3156,15 +2891,6 @@
 }
 
 /* Quest List heading and notification-island shell. */
-.quest-ui-theme .quest-ui-dashboard-filter-tools {
-    align-items: center;
-    display: grid;
-    gap: 8px;
-    grid-template-columns: minmax(0, 1fr) max-content max-content;
-    justify-content: stretch;
-    min-height: 36px;
-    width: 100%;
-}
 .quest-ui-theme .quest-ui-dashboard-list-title {
     align-items: center;
     display: flex;
@@ -3519,9 +3245,20 @@
 /* Balance the Quest List control row between the summary chips and the first Quest card.
  * Move only this row down slightly while reclaiming the same space from the list top padding. */
 .quest-ui-theme .quest-ui-dashboard-filter-tools {
+    margin-bottom: 2px;
+    align-items: center;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    justify-content: stretch;
+    min-height: 36px;
+    width: 100%;
     margin-top: 9px;
 }
 .quest-ui-theme .quest-ui-dashboard-content {
+    overflow-x: hidden;
+    gap: 10px;
+    padding: 12px;
     padding-top: 8px;
 }
 
@@ -3614,6 +3351,7 @@
     box-shadow: var(--christmas-relief);
 }
 .quest-ui-theme-christmas .quest-ui-dashboard-topbar {
+    border-bottom: 1px solid rgba(255,255,255,.065);
     border-bottom-color: var(--christmas-rim);
     container-type: inline-size;
 }
@@ -3748,5 +3486,6 @@
 }
 
 .quest-ui-theme-christmas .quest-ui-card-title {
+    font-size: 14px;
     color: #fff3dc;
 }

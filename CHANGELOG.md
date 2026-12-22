@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.6.2 - Unreleased
+
+- Ultra is now a regular graphics preset across all seven Dashboard themes. Max remains the default.
+
+- Added Christmas to the Dashboard with six graphics levels, interactive snow on Ultra and account-scoped appearance preferences.
+- Updated Obsidian glass and fracture effects. Terminal Ultra now scatters and reassembles the background pixels on pointer entry.
+- Added an experimental BetterDiscord PTB build from the same source as Vencord. The shared Dashboard, Quest Home components, notifications and Event Log use host-specific bindings. See [PTB limitations](docs/BETTERDISCORD.md).
+- Fixed stale catalogue delivery and cleanup after partial startup. Restored safe settings defaults and isolated update subscribers.
+- Preserved event metadata and account ownership across log queries, failed storage reads and clear operations. Added regression coverage for account changes, restart and rollback.
+
 ## v1.6.1 - 2026-12-13
 
 - Restored native Quest Home layout compatibility (#40) and profile badge filtering on Discord Stable and Canary (#36).

@@ -240,7 +240,7 @@ export function resolveUpdateSuppression(version: string, skipped: string | null
 
 /** A panel can unmount or throw while another update subscriber is being notified. */
 export function notifyUpdateListeners(listeners: ReadonlySet<() => void>) {
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
         if (!listeners.has(listener)) continue;
         try { listener(); } catch { /* A view must not interrupt the update service. */ }
     }

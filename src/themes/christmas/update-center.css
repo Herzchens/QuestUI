@@ -33,24 +33,6 @@
         transform: translateY(1px);
     }
 }
-.quest-ui-update-count {
-    align-items: center;
-    background: var(--status-positive, #23a55a);
-
-    border-radius: 999px;
-    box-sizing: border-box;
-    color: var(--quest-ui-theme-text-strong);
-    display: inline-flex;
-    font-size: 8px;
-    font-weight: 800;
-    height: 14px;
-    justify-content: center;
-    line-height: 1;
-    min-width: 14px;
-    padding: 0 3px;
-    position: absolute;
-
-}
 .quest-ui-update-panel {
     background: var(--background-floating, var(--background-base-low, #2e1018));
     border: 1px solid var(--border-normal, var(--border-subtle, rgba(255, 255, 255, .12)));
@@ -448,14 +430,6 @@
 .quest-ui-update-product-row-meta {
     min-width: 0;
 }
-.quest-ui-update-product-row-meta > strong {
-    font-weight: 700;
-}
-.quest-ui-update-product-row-meta > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 .quest-ui-update-panel-v16 .quest-ui-update-card-actions > button {
     background: var(--quest-ui-theme-control-hover);
     border-color: var(--quest-ui-theme-border-muted);
@@ -467,78 +441,13 @@
 }
 
 /* Update Center visual pass - follows the approved dashboard mock. */
-.quest-ui-update-panel.quest-ui-update-panel-v16 {
-    background: var(--quest-ui-update-panel) !important;
-    border: 1px solid color-mix(in srgb, var(--quest-ui-theme-text-strong) 10%, transparent) !important;
-    border-radius: 14px !important;
-    box-shadow: 0 18px 48px var(--quest-ui-theme-panel-shadow) !important;
-    gap: 0 !important;
-    overflow: hidden;
-    padding: 0 !important;
-
-}
-.quest-ui-update-panel-v16 .quest-ui-update-panel-heading {
-
-    border-bottom: 0 !important;
-
-    gap: 16px;
-    justify-content: space-between;
-
-}
-.quest-ui-update-panel-v16 .quest-ui-update-panel-title {
-    align-items: center;
-    display: flex;
-
-    min-width: 0;
-}
-.quest-ui-update-panel-v16 .quest-ui-update-panel-title-icon {
-    background: color-mix(in srgb, var(--quest-ui-update-accent-surface-base) 10%, transparent) !important;
-    border: 1px solid color-mix(in srgb, var(--quest-ui-update-accent-border-base) 36%, transparent) !important;
-
-    color: var(--quest-ui-update-accent) !important;
-    flex: 0 0 42px !important;
-
-}
 .quest-ui-update-panel-v16 .quest-ui-update-panel-title-icon svg {
     height: 22px !important;
     width: 22px !important;
 }
-.quest-ui-update-panel-v16 .quest-ui-update-panel-title > strong {
-    color: var(--quest-ui-update-title);
-
-    font-weight: 800;
-    letter-spacing: -.02em;
-    line-height: 1;
-
-    white-space: nowrap;
-}
-.quest-ui-update-panel-heading-actions {
-
-    flex: 0 0 auto;
-
-}
-.quest-ui-update-panel-last-check {
-    color: var(--quest-ui-theme-text-muted);
-
-}
-.quest-ui-update-panel-v16 .quest-ui-update-check-button {
-    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent) !important;
-    border: 1px solid color-mix(in srgb, var(--quest-ui-update-accent) 55%, transparent) !important;
-    border-radius: 8px !important;
-    color: var(--quest-ui-update-check-text) !important;
-
-}
 .quest-ui-update-panel-v16 .quest-ui-update-check-button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--quest-ui-update-accent) 9%, transparent) !important;
     border-color: color-mix(in srgb, var(--quest-ui-update-accent-hover-border) 76%, transparent) !important;
-}
-.quest-ui-update-banner {
-    align-items: center;
-    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent);
-    border: 1px solid var(--quest-ui-theme-border-muted);
-    border-radius: 10px;
-    display: flex;
-
 }
 .quest-ui-update-banner.is-current {
     background: color-mix(in srgb, var(--status-positive, #23a55a) 7.5%, transparent);
@@ -552,49 +461,11 @@
     background: color-mix(in srgb, var(--status-danger, #f23f42) 7%, transparent);
     border-color: color-mix(in srgb, var(--status-danger, #f23f42) 44%, transparent);
 }
-.quest-ui-update-banner-mark {
-    align-items: center;
-
-    border-radius: 50%;
-
-    display: inline-flex;
-    flex: 0 0 22px;
-    font-size: 12px;
-    font-weight: 900;
-
-    justify-content: center;
-
-}
-.quest-ui-update-banner.is-current .quest-ui-update-banner-mark {
-    background: var(--quest-ui-update-banner-current);
-}
-.quest-ui-update-banner.has-update .quest-ui-update-banner-mark {
-    background: var(--quest-ui-update-banner-available);
-}
-.quest-ui-update-banner.has-error .quest-ui-update-banner-mark {
-    background: var(--quest-ui-update-banner-error);
-}
 .quest-ui-update-banner > div {
     display: flex;
     flex-direction: column;
     gap: 1px;
     min-width: 0;
-}
-.quest-ui-update-banner > div > strong {
-    color: var(--quest-ui-update-banner-text);
-
-    font-weight: 750;
-    line-height: 1.25;
-}
-.quest-ui-update-banner > div > span {
-    color: var(--quest-ui-update-banner-muted);
-
-    line-height: 1.3;
-}
-.quest-ui-update-panel-v16 .quest-ui-update-product-list {
-    display: flex;
-    flex-direction: column;
-
 }
 .quest-ui-update-product-entry {
     background: var(--quest-ui-update-product-surface);
@@ -610,23 +481,6 @@
 }
 .quest-ui-update-product-entry.is-error {
     border-color: color-mix(in srgb, var(--status-danger, #f23f42) 34%, transparent);
-}
-.quest-ui-update-panel-v16 .quest-ui-update-product-row {
-    align-items: center;
-    display: grid !important;
-
-}
-.quest-ui-update-product-identity > div {
-    align-items: center;
-    display: flex;
-
-    min-width: 0;
-}
-.quest-ui-update-product-identity strong {
-    color: var(--quest-ui-update-product-title);
-
-    font-weight: 800;
-    white-space: nowrap;
 }
 .quest-ui-update-row-version,
 .quest-ui-update-row-target,
@@ -658,10 +512,6 @@
     border-color: color-mix(in srgb, var(--quest-ui-theme-text-strong) 10%, transparent);
     color: var(--text-muted, #949ba4);
 }
-.quest-ui-update-row-target {
-
-    font-weight: 700;
-}
 .quest-ui-update-row-target.is-stable {
     color: var(--blue-330, #79b5f8);
 }
@@ -677,19 +527,6 @@
 .quest-ui-update-row-target.is-unknown {
     color: var(--text-muted, #949ba4);
 }
-.quest-ui-update-panel-v16 .quest-ui-update-product-row-meta {
-
-    display: flex;
-    flex-direction: column;
-
-}
-.quest-ui-update-product-row-meta > strong {
-    align-items: center;
-    color: var(--quest-ui-update-meta);
-    display: inline-flex;
-
-    white-space: nowrap;
-}
 .quest-ui-update-product-entry.is-current .quest-ui-update-product-row-meta > strong {
     color: var(--quest-ui-update-current) !important;
 }
@@ -699,37 +536,8 @@
 .quest-ui-update-product-entry.is-error .quest-ui-update-product-row-meta > strong {
     color: var(--quest-ui-update-error) !important;
 }
-.quest-ui-update-row-state-mark {
-
-    font-size: 9px;
-    font-weight: 900;
-
-    line-height: 1;
-
-}
 .quest-ui-update-product-row-meta > strong .quest-ui-update-row-state-mark {
     color: var(--quest-ui-theme-panel);
-}
-.quest-ui-update-product-row-meta > span {
-    color: var(--quest-ui-update-muted) !important;
-
-    line-height: 1.2;
-    text-align: left !important;
-
-}
-.quest-ui-update-github-button {
-    align-items: center;
-    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent);
-    border: 1px solid color-mix(in srgb, var(--quest-ui-theme-text-strong) 9%, transparent);
-    border-radius: 8px;
-    color: var(--quest-ui-update-icon);
-    cursor: pointer;
-    display: inline-flex;
-
-    justify-content: center;
-    padding: 0;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-
 }
 .quest-ui-update-github-button:hover {
     background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 7%, transparent);
@@ -779,12 +587,20 @@
 
 /* Update Center refinement - golden-ratio rhythm: 8 / 13 / 21 / 34. */
 .quest-ui-update-panel.quest-ui-update-panel-v16 {
+    background: var(--quest-ui-update-panel) !important;
+    border: 1px solid color-mix(in srgb, var(--quest-ui-theme-text-strong) 10%, transparent) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 18px 48px var(--quest-ui-theme-panel-shadow) !important;
+    gap: 0 !important;
+    overflow: hidden;
+    padding: 0 !important;
     width: min(500px, calc(100vw - 20px)) !important;
 }
-.quest-ui-update-panel-v16 .quest-ui-update-panel-title {
-    gap: 8px !important;
-}
 .quest-ui-update-panel-v16 .quest-ui-update-panel-title-icon {
+    background: color-mix(in srgb, var(--quest-ui-update-accent-surface-base) 10%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--quest-ui-update-accent-border-base) 36%, transparent) !important;
+    color: var(--quest-ui-update-accent) !important;
+    flex: 0 0 42px !important;
     border-radius: 8px !important;
     flex-basis: 34px !important;
     height: 34px !important;
@@ -802,24 +618,41 @@
     width: 18px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-panel-title > strong {
+    color: var(--quest-ui-update-title);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1;
+    white-space: nowrap;
     font-size: 17px !important;
     margin-top: 3px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-check-button {
+    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--quest-ui-update-accent) 55%, transparent) !important;
+    border-radius: 8px !important;
+    color: var(--quest-ui-update-check-text) !important;
     min-height: 29px !important;
     padding: 4px 10px !important;
 }
-.quest-ui-update-panel-last-check {
-    font-size: 8.5px !important;
-    padding-right: 2px;
-}
 .quest-ui-update-banner {
+    align-items: center;
+    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent);
+    border: 1px solid var(--quest-ui-theme-border-muted);
+    border-radius: 10px;
+    display: flex;
     gap: 8px !important;
     margin: 0 13px 13px !important;
     min-height: 50px !important;
     padding: 8px 13px !important;
 }
 .quest-ui-update-banner-mark {
+    align-items: center;
+    border-radius: 50%;
+    display: inline-flex;
+    flex: 0 0 22px;
+    font-size: 12px;
+    font-weight: 900;
+    justify-content: center;
     background: transparent !important;
     border: 0;
     color: var(--quest-ui-update-banner-state-muted);
@@ -837,37 +670,55 @@
     width: 21px;
 }
 .quest-ui-update-banner.is-current .quest-ui-update-banner-mark {
+    background: var(--quest-ui-update-banner-current);
     color: var(--quest-ui-update-banner-current) !important;
 }
 .quest-ui-update-banner.has-update .quest-ui-update-banner-mark {
+    background: var(--quest-ui-update-banner-available);
     color: var(--quest-ui-update-banner-available) !important;
 }
 .quest-ui-update-banner.has-error .quest-ui-update-banner-mark {
+    background: var(--quest-ui-update-banner-error);
     color: var(--quest-ui-update-banner-error) !important;
 }
 .quest-ui-update-banner.is-checking .quest-ui-update-banner-mark {
     color: var(--quest-ui-update-checking) !important;
 }
 .quest-ui-update-banner > div > strong {
+    color: var(--quest-ui-update-banner-text);
+    font-weight: 750;
+    line-height: 1.25;
     font-size: 12px !important;
 }
 .quest-ui-update-banner > div > span {
+    color: var(--quest-ui-update-banner-muted);
+    line-height: 1.3;
     font-size: 9px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-product-list {
+    display: flex;
+    flex-direction: column;
     gap: 8px !important;
     padding: 0 13px 13px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-product-row {
+    align-items: center;
+    display: grid !important;
     gap: 13px !important;
     grid-template-columns: minmax(0,1fr) 150px 34px !important;
     min-height: 63px !important;
     padding: 8px 10px 8px 13px !important;
 }
 .quest-ui-update-product-identity > div {
+    align-items: center;
+    display: flex;
+    min-width: 0;
     gap: 6px !important;
 }
 .quest-ui-update-product-identity strong {
+    color: var(--quest-ui-update-product-title);
+    font-weight: 800;
+    white-space: nowrap;
     font-size: 12px !important;
 }
 .quest-ui-update-row-version,
@@ -883,6 +734,7 @@
     color: var(--quest-ui-update-old-version) !important;
 }
 .quest-ui-update-row-target {
+    font-weight: 700;
     background: color-mix(in srgb, var(--quest-ui-update-target-base) 13%, transparent);
     border: 1px solid color-mix(in srgb, var(--quest-ui-update-target-base) 34%, transparent);
     color: var(--quest-ui-update-target);
@@ -892,15 +744,25 @@
     font-size: 10px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-product-row-meta {
+    display: flex;
+    flex-direction: column;
     align-items: flex-start !important;
     gap: 4px !important;
     max-width: 150px !important;
 }
 .quest-ui-update-product-row-meta > strong {
+    font-weight: 700;
+    align-items: center;
+    color: var(--quest-ui-update-meta);
+    display: inline-flex;
+    white-space: nowrap;
     font-size: 12.5px !important;
     gap: 6px !important;
 }
 .quest-ui-update-row-state-mark {
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1;
     align-items: center;
     background: transparent !important;
     border-radius: 0 !important;
@@ -934,6 +796,12 @@
     color: var(--quest-ui-update-warning) !important;
 }
 .quest-ui-update-product-row-meta > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--quest-ui-update-muted) !important;
+    line-height: 1.2;
+    text-align: left !important;
     font-size: 8.5px !important;
     white-space: normal !important;
 }
@@ -965,6 +833,16 @@
     width: 12px;
 }
 .quest-ui-update-github-button {
+    align-items: center;
+    background: color-mix(in srgb, var(--quest-ui-theme-text-strong) 2.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--quest-ui-theme-text-strong) 9%, transparent);
+    border-radius: 8px;
+    color: var(--quest-ui-update-icon);
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
     height: 34px !important;
     width: 34px !important;
 }
@@ -1014,12 +892,6 @@
 }
 
 /* Fallback update path in plugin settings. */
-.quest-ui-update-panel-settings-hint {
-    color: var(--quest-ui-update-settings-hint);
-    font-size: 8.5px;
-    line-height: 11px;
-
-}
 .quest-ui-update-panel-settings-hint > button {
     background: transparent;
     border: 0;
@@ -1036,22 +908,32 @@
 
 /* Update Center header separation and product release metadata. */
 .quest-ui-update-panel-v16 .quest-ui-update-panel-heading {
+    border-bottom: 0 !important;
+    gap: 16px;
+    justify-content: space-between;
     align-items: start !important;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) max-content !important;
     grid-template-areas:
-        "title actions"
-        "hint hint";
+    "title actions"
+    "hint hint";
     column-gap: 21px !important;
     row-gap: 5px;
     min-height: 72px !important;
     padding: 13px !important;
 }
 .quest-ui-update-panel-v16 .quest-ui-update-panel-title {
+    align-items: center;
+    display: flex;
+    min-width: 0;
+    gap: 8px !important;
     grid-area: title;
     align-self: center;
 }
 .quest-ui-update-panel-settings-hint {
+    color: var(--quest-ui-update-settings-hint);
+    font-size: 8.5px;
+    line-height: 11px;
     box-sizing: border-box;
     display: block !important;
     grid-area: hint;
@@ -1060,6 +942,7 @@
     overflow-wrap: anywhere;
 }
 .quest-ui-update-panel-heading-actions {
+    flex: 0 0 auto;
     grid-area: actions;
     align-items: flex-end !important;
     display: flex !important;
@@ -1068,6 +951,9 @@
     min-width: max-content;
 }
 .quest-ui-update-panel-last-check {
+    color: var(--quest-ui-theme-text-muted);
+    font-size: 8.5px !important;
+    padding-right: 2px;
     display: block !important;
     max-width: 160px;
     overflow: hidden;
@@ -1115,6 +1001,20 @@
 
 /* Update badge + checking indicator cleanup. */
 .quest-ui-update-count {
+    align-items: center;
+    background: var(--status-positive, #23a55a);
+    border-radius: 999px;
+    box-sizing: border-box;
+    color: var(--quest-ui-theme-text-strong);
+    display: inline-flex;
+    font-size: 8px;
+    font-weight: 800;
+    height: 14px;
+    justify-content: center;
+    line-height: 1;
+    min-width: 14px;
+    padding: 0 3px;
+    position: absolute;
     border: 0 !important;
     box-shadow: none !important;
     outline: 0 !important;

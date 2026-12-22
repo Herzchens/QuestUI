@@ -14,7 +14,10 @@
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-label span { font-size: 12px; line-height: 17px; color: var(--quest-ui-theme-text-muted); font-weight: 500; }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button { border: 0; background: transparent; color: var(--quest-ui-theme-text-muted); width: 30px; height: 30px; display: grid; place-items: center; padding: 5px; cursor: pointer; border-radius: 8px; }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button:hover { background: #88888820; }
-.quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button svg {
+    width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    display: block; margin: 0;
+}
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button[aria-pressed="true"] { color: var(--graphics-accent);  }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .is-bolt[aria-pressed="true"] svg { fill: currentColor; filter: drop-shadow(0 0 4px #ffffff66); }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-slider { position: relative; height: 28px; margin-top: 14px; cursor: pointer; touch-action: none; user-select: none; --graphics-position: calc(14px + (100% - 28px) * var(--graphics-index) / 4); }
@@ -43,7 +46,6 @@
 .quest-ui-theme-christmas .quest-ui-graphics-trigger[data-graphics-index="light"] { --graphics-needle-angle: -120deg; }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-lock { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-lock circle { fill: currentColor; stroke: none; }
-.quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-icon-button svg { display: block; margin: 0; }
 .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-label .quest-ui-graphics-title-text { font: inherit; line-height: inherit; color: var(--graphics-accent); background-image: linear-gradient(135deg, var(--graphics-gradient-start), var(--graphics-gradient-end)); background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
 @media (forced-colors: active) {
     .quest-ui-theme-christmas.quest-ui-graphics-menu .quest-ui-graphics-label .quest-ui-graphics-title-text { background: none; -webkit-text-fill-color: currentColor; }

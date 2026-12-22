@@ -123,9 +123,16 @@ export function createObsidianScene(root:HTMLElement,invalidate:()=>void,defer:(
     }
     let previousPatches: Patch[] | undefined;
     let previousReady = -1;
+    function impulseActive(age: number) {
+        return age >= 0 && age < 1.6;
+    }
+
+    function needsLayout(rect: DOMRectReadOnly) {
+        return dirty||!lastRect||lastRect.width!==rect.width||lastRect.height!==rect.height||lastRect.left!==rect.left||lastRect.top!==rect.top;
+    }
     function frame(rect:DOMRectReadOnly,elapsed:number,ready:readonly boolean[], hit?: HTMLElement){
         let hitIndex = -1;
-        if(dirty||!lastRect||lastRect.width!==rect.width||lastRect.height!==rect.height||lastRect.left!==rect.left||lastRect.top!==rect.top)collect(rect);
+        if (needsLayout(rect)) collect(rect);
         // collect replaces patches. A completed decode can also change the
         // packed indices without any layout or pointer change.
         let readyMask = 0;
@@ -143,28 +150,37 @@ export function createObsidianScene(root:HTMLElement,invalidate:()=>void,defer:(
                 for(let k=0;k<OBSIDIAN_PROTECT_COUNT;k++)protect.set(patch.protect[k]??ZERO,(i*OBSIDIAN_PROTECT_COUNT+k)*4);
             }
             const living=patch.energy>.25;
-            // Phase belongs to the element, not its viewport index. Scrolling
-            // or sorting must not synchronize or restart existing cards.
-            let phase=phaseByElement.get(patch.element);
-            if(phase===undefined){
-                phase=patch.shell?0:(patch.layer*.173+(++phaseSequence)*.61803398875)%1;
-                phaseByElement.set(patch.element,phase);
+            function writePhase() {
+                // Phase belongs to the element, not its viewport index. Scrolling
+                // or sorting must not synchronize or restart existing cards.
+                let phase=phaseByElement.get(patch.element);
+                if(phase===undefined){
+                    phase=patch.shell?0:(patch.layer*.173+(++phaseSequence)*.61803398875)%1;
+                    phaseByElement.set(patch.element,phase);
+                }
+                phases[i]=phase;
             }
-            phases[i]=phase;
-            // A material may finish decoding after the quality switch. Wake
-            // it on its first visible ready frame, not on an arbitrary timer.
-            if(!reduced&&living&&!awakened.has(patch.element)){
-                awakened.add(patch.element);
-                impulses.set(patch.element,{startedAt:elapsed,strength:patch.shell?1:.85});
+            writePhase();
+
+            function updateImpulse() {
+                // A material may finish decoding after the quality switch. Wake
+                // it on its first visible ready frame, not on an arbitrary timer.
+                if(!reduced&&living&&!awakened.has(patch.element)){
+                    awakened.add(patch.element);
+                    impulses.set(patch.element,{startedAt:elapsed,strength:patch.shell?1:.85});
+                }
+                const strength=pending.get(patch.element);
+                if(strength!==undefined){pending.delete(patch.element);impulses.set(patch.element,{startedAt:elapsed,strength});}
+                const impulse=impulses.get(patch.element)??null;
+                const age=impulse?elapsed-impulse.startedAt:-1;
+                if(impulse&&age>=1.6)impulses.delete(patch.element);
+                meta[p]=patch.layer; meta[p+1]=reduced?-1:age;
+                meta[p+2]=patch.energy; meta[p+3]=patch.shell?1:0;
+                const active = impulseActive(age);
+                strengths[i] = !reduced && active && impulse ? impulse.strength : 0;
             }
-            const strength=pending.get(patch.element);
-            if(strength!==undefined){pending.delete(patch.element);impulses.set(patch.element,{startedAt:elapsed,strength});}
-            const impulse=impulses.get(patch.element)??null;
-            const age=impulse?elapsed-impulse.startedAt:-1;
-            if(impulse&&age>=1.6)impulses.delete(patch.element);
-            meta[p]=patch.layer; meta[p+1]=reduced?-1:age;
-            meta[p+2]=patch.energy; meta[p+3]=patch.shell?1:0;
-            strengths[i]=!reduced&&impulse&&age>=0&&age<1.6?impulse.strength:0;
+            updateImpulse();
+
             if(!reduced&&(strengths[i]>0||living))animated=true;
         }
         return {hitIndex,changed,count,bounds,clips,tints,meta,strengths,phases,protect,lightCount,lightBounds,lightColor,animated};

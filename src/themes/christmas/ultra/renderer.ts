@@ -107,6 +107,20 @@ export const renderChristmasUltra: ThemeRenderer = ({ root, surface, reducedMoti
     const list = root.querySelector(".quest-ui-dashboard-content");
     let pointerBox: DOMRect | undefined;
 
+    function snowDepth(el: Element, bell: boolean, w: number, cap: number) {
+        let depth = layers.get(el);
+        if (bell && depth && depth.length !== Math.ceil(w / 3)) {
+            // Only the right side extends. Do not reseed snow during a transition.
+            const resized = new Float32Array(Math.ceil(w / 3));
+            resized.set(depth.subarray(0, resized.length));
+            depth = resized;
+            layers.set(el, depth);
+        } else if (!depth || Math.abs(depth.length * 3 - w) > 6) {
+            depth = createDepth(w, cap);
+            layers.set(el, depth);
+        }
+        return depth;
+    }
     function measure() {
         const box = root.getBoundingClientRect();
         pointerBox = box;
@@ -132,42 +146,42 @@ export const renderChristmasUltra: ThemeRenderer = ({ root, surface, reducedMoti
         clipTop = bounds ? (bounds.top - box.top) * sy - root.clientTop : 0;
         clipBottom = bounds ? (bounds.bottom - box.top) * sy - root.clientTop : height;
         edges.length = globes.length = 0;
-        for (const el of root.querySelectorAll(surfaces)) {
+        function measureEdge(el: Element) {
             const b = el.getBoundingClientRect();
             const card = el.classList.contains("quest-ui-card");
-            if (b.width < 10 || b.height < 8 || b.bottom < box.top || b.top > box.bottom) continue;
+            if (b.width < 10 || b.height < 8 || b.bottom < box.top || b.top > box.bottom) return;
             const bell = el.classList.contains("quest-ui-dashboard-notification-island");
             const cut = el.matches(".quest-ui-orion-icon-button,.quest-ui-claim-all-button,.quest-ui-dashboard-filter-control");
-            const trim = bell ? 6 : cut ? 8 : card ? 0 : 2;
-            const x = trim + (b.left - box.left) * sx - root.clientLeft;
-            const y = (bell ? 5 : cut ? 2 : 0) + (b.top - box.top) * sy - root.clientTop;
+            function edgePosition() {
+                const trim = bell ? 6 : cut ? 8 : card ? 0 : 2;
+                const x = trim + (b.left - box.left) * sx - root.clientLeft;
+                const y = (bell ? 5 : cut ? 2 : 0) + (b.top - box.top) * sy - root.clientTop;
+                return { trim, x, y };
+            }
+            const { trim, x, y } = edgePosition();
+
             const w = b.width * sx - trim * 2;
-            if (w < 6) continue;
-            if (card && (y + b.height * sy < clipTop || y >= clipBottom)) continue;
-            const ring = card && el.querySelector(".quest-ui-progress-ring");
-            if (ring) {
-                const g = ring.getBoundingClientRect();
-                const cy = (g.top + g.height / 2 - box.top) * sy - root.clientTop;
-                if (cy > clipTop && cy < clipBottom) globes.push({
-                    x: (g.left + g.width / 2 - box.left) * sx - root.clientLeft, y: cy,
-                    r: g.width * sx / 2, claimed: !!ring.querySelector(".quest-ui-progress-state-icon")
-                });
+            if (w < 6) return;
+            if (card && (y + b.height * sy < clipTop || y >= clipBottom)) return;
+            function measureGlobe() {
+                const ring = card && el.querySelector(".quest-ui-progress-ring");
+                if (ring) {
+                    const g = ring.getBoundingClientRect();
+                    const cy = (g.top + g.height / 2 - box.top) * sy - root.clientTop;
+                    if (cy > clipTop && cy < clipBottom) globes.push({
+                        x: (g.left + g.width / 2 - box.left) * sx - root.clientLeft, y: cy,
+                        r: g.width * sx / 2, claimed: !!ring.querySelector(".quest-ui-progress-state-icon")
+                    });
+                }
             }
-            if (card && y < clipTop) continue;
+            measureGlobe();
+            if (card && y < clipTop) return;
             const cap = card ? 10 : Math.min(6, b.height * sy * .16);
-            let depth = layers.get(el);
-            if (bell && depth && depth.length !== Math.ceil(w / 3)) {
-                // Only the right side extends. Do not reseed snow during a transition.
-                const resized = new Float32Array(Math.ceil(w / 3));
-                resized.set(depth.subarray(0, resized.length));
-                depth = resized;
-                layers.set(el, depth);
-            } else if (!depth || Math.abs(depth.length * 3 - w) > 6) {
-                depth = createDepth(w, cap);
-                layers.set(el, depth);
-            }
+            const depth = snowDepth(el, bell, w, cap);
+
             edges.push({ x, y, width: w, height: b.height * sy, cap, depth, inset: Math.min(card ? 12 : cut ? 2 : 9, w / 3), inList: card });
         }
+        for (const el of root.querySelectorAll(surfaces)) measureEdge(el);
         dirty = false;
         repaint = true;
     }
@@ -204,6 +218,20 @@ export const renderChristmasUltra: ThemeRenderer = ({ root, surface, reducedMoti
         return false;
     }
 
+    function drawEdgeRelief(d: (typeof edges)[number], x: number, y: number) {
+        if (d.inList && relief && d.width > 54) {
+            const start = Math.max(d.x + 26, x - strip.width / 2);
+            const end = Math.min(d.x + d.width - 26, x + strip.width / 2);
+            if (end > start) {
+                for (const row of [d.y + 1, d.y + d.height - 7]) {
+                    if (row < clipTop || row + 6 > clipBottom) continue;
+                    ctx!.globalAlpha = .85 / (1 + Math.abs(row - y) / 260);
+                    ctx!.drawImage(strip, start - x + strip.width / 2, 0, end - start, 6, start, row, end - start, 6);
+                }
+                ctx!.globalAlpha = 1;
+            }
+        }
+    }
     function drawLight(t: number, hover: number) {
         const x = width * (.48 + .33 * Math.sin(t * .42)) * (1 - hover) + px * hover;
         const y = 45 * (1 - hover) + py * hover;
@@ -213,18 +241,8 @@ export const renderChristmasUltra: ThemeRenderer = ({ root, surface, reducedMoti
         ctx!.fillStyle = light;
         ctx!.fillRect(x - 220, y - 220, 440, 440);
         for (const d of edges) {
-            if (d.inList && relief && d.width > 54) {
-                const start = Math.max(d.x + 26, x - strip.width / 2);
-                const end = Math.min(d.x + d.width - 26, x + strip.width / 2);
-                if (end > start) {
-                    for (const row of [d.y + 1, d.y + d.height - 7]) {
-                        if (row < clipTop || row + 6 > clipBottom) continue;
-                        ctx!.globalAlpha = .85 / (1 + Math.abs(row - y) / 260);
-                        ctx!.drawImage(strip, start - x + strip.width / 2, 0, end - start, 6, start, row, end - start, 6);
-                    }
-                    ctx!.globalAlpha = 1;
-                }
-            }
+            drawEdgeRelief(d, x, y);
+
             const spot = Math.max(0, 1 - Math.abs(d.y - y) / 340);
             if (spot < .02 || x < d.x - 80 || x > d.x + d.width + 80) continue;
             const left = Math.max(d.x + d.inset, x - 75);

@@ -296,6 +296,18 @@ function renderReleaseProgress({ panels, checkoutInspection, checkoutInspectionP
     </>;
 }
 
+function releaseCardState(product: UpdateProduct, nativeAvailable: boolean, checkoutInspectionPending: boolean, installationId: string | null, updateResult: ManagedReleaseUpdateResult | null, checkoutInspection: ManagedReleaseUpdateResult | null) {
+    const packageInstall = product === "questui" ? installReleasePackage : null;
+    const canNativeUpdate = !!packageInstall || canInstallRelease(nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
+    const awaitingDecision = product === "orion"
+        && updateResult?.status === "decision-required"
+        && updateResult.decision != null;
+    const preflightWarning = checkoutInspection?.preflight?.checks.some(check => check.status === "warning") === true;
+    const checkoutInspectionMessage = inspectionMessage(nativeAvailable, checkoutInspectionPending, checkoutInspection, preflightWarning);
+    const panels = releasePanelVisibility(nativeAvailable, installationId, updateResult, awaitingDecision);
+    return { packageInstall, canNativeUpdate, awaitingDecision, preflightWarning, checkoutInspectionMessage, panels };
+}
+
 function UpdateReleaseCard({ product, state, checkedAt, preview }: {
     product: UpdateProduct;
     state: AvailableUpdateState;
@@ -385,14 +397,8 @@ function UpdateReleaseCard({ product, state, checkedAt, preview }: {
         };
     }, [product, state.installed, state.release.tagName, checkedAt, preview?.scenario, preview?.product,recheck,session,previewReducedMotion,installationId]);
 
-    const packageInstall = product === "questui" ? installReleasePackage : null;
-    const canNativeUpdate = !!packageInstall || canInstallRelease(nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
-    const awaitingDecision = product === "orion"
-        && updateResult?.status === "decision-required"
-        && updateResult.decision != null;
-    const preflightWarning = checkoutInspection?.preflight?.checks.some(check => check.status === "warning") === true;
-    const checkoutInspectionMessage = inspectionMessage(nativeAvailable, checkoutInspectionPending, checkoutInspection, preflightWarning);
-    const panels = releasePanelVisibility(nativeAvailable, installationId, updateResult, awaitingDecision);
+    const { packageInstall, canNativeUpdate, awaitingDecision, preflightWarning, checkoutInspectionMessage, panels } =
+        releaseCardState(product, nativeAvailable, checkoutInspectionPending, installationId, updateResult, checkoutInspection);
 
     const simulateInstallation=()=>{
         previewTimers.current.forEach(clearTimeout);previewTimers.current=[];

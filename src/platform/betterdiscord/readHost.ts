@@ -54,6 +54,23 @@ export function questStore({ Webpack }: BetterDiscordReadHost) {
     return Webpack.getStore("QuestStore") ?? Webpack.getStore("QuestsStore");
 }
 
+function normalizeCatalogue(host: BetterDiscordReadHost, raw: ReturnType<typeof readRawQuests>, products: ProductStore | undefined, now: number) {
+    const unique = new Set<string>();
+    const quests: NormalizedQuest[] = [];
+    for (const item of raw) {
+        const id = item?.id ?? item?.config?.id;
+        if (typeof id !== "string" || !id || unique.has(id) || !item?.config) continue;
+        const quest = normalizeQuest(item, now, {
+            productsForSku: skuId => products?.getProductsForSku?.(skuId)
+        });
+        if (quest.id !== id) continue;
+        unique.add(id);
+        // No Discord object references are retained by the panel.
+        quests.push({ ...quest, imageUrl: artwork(host, item) ?? quest.imageUrl, name: typeof quest.name === "string" ? quest.name : "Quest " + id, rawQuest: null });
+    }
+    return quests;
+}
+
 export function readBetterDiscordQuests(host: BetterDiscordReadHost, now = Date.now()): PreviewSnapshot {
     try {
         const user = (host.Webpack.getStore("UserStore") as UserStore | undefined)?.getCurrentUser?.();
@@ -76,19 +93,7 @@ export function readBetterDiscordQuests(host: BetterDiscordReadHost, now = Date.
             }
         });
         if (raw.length > 10000) return unavailable("Quest catalogue exceeds preview capacity.");
-        const unique = new Set<string>();
-        const quests: NormalizedQuest[] = [];
-        for (const item of raw) {
-            const id = item?.id ?? item?.config?.id;
-            if (typeof id !== "string" || !id || unique.has(id) || !item?.config) continue;
-            const quest = normalizeQuest(item, now, {
-                productsForSku: skuId => products?.getProductsForSku?.(skuId)
-            });
-            if (quest.id !== id) continue;
-            unique.add(id);
-            // No Discord object references are retained by the panel.
-            quests.push({ ...quest, imageUrl: artwork(host, item) ?? quest.imageUrl, name: typeof quest.name === "string" ? quest.name : "Quest " + id, rawQuest: null });
-        }
+        const quests = normalizeCatalogue(host, raw, products, now);
         const balance = balanceOf(host);
         if (readPreviewAccountId(host) !== owner) return unavailable("Discord account changed. Refresh again.");
         const { receivesBoost, source } = resolveQuestOrbMultiplier(user);
