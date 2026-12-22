@@ -1,25 +1,18 @@
 import type { PluginNative } from "@utils/types";
-import { sanitizeDiagnosticDetail, validDiagnosticTimestamp } from "./redaction";
+import { createLogEvent, type EventInput } from "./validation";
 import { UserStore } from "@webpack/common";
 
-import { collectEventAccountUsernames, eventBelongsToAccount, eventMatchesAccountScopes, eventVisibleForAccount, normalizeEventAccountId } from "./account";
+import { collectEventAccountUsernames, eventBelongsToAccount, normalizeEventAccountId } from "./account";
 import {
     classifyConsoleEvent,
     consoleArgsToText,
     consoleEventSource,
-    eventSearchText,
-    inferEventCategory,
-    sanitizeEventText,
-    severityRank
+    sanitizeEventText
 } from "./logic";
 import type {
-    EventLogCategory,
     EventLogEvent,
     EventLogQuery,
-    EventLogQueryResult,
-    EventLogSource,
-    EventLogSeverity,
-    EventLogQuestRef
+    EventLogQueryResult
 } from "./types";
 import { getOrionEventCapabilitySource } from "../orion/capabilities";
 import {
@@ -30,7 +23,7 @@ import {
 } from "../orion/events";
 import { getOrionIntegrationHealth } from "../orion/integration";
 import { notificationCenterPresentation } from "../notifications/centerLogic";
-import { matchesNotificationFilter, normalizeNotificationFilter } from "./notificationFilter";
+import { queryMemoryEvents } from "./pagination";
 import { readQuestByIdentity } from "../quests/data";
 import { captureQuestEventRef } from "../quests/presentation";
 import { normalizeQuestPresentationMetadata } from "../quests/presentationLogic";
@@ -101,54 +94,10 @@ function notify(): void {
     }
 }
 
-export async function recordQuestUIEvent(input: {
-    source?: EventLogSource;
-    severity: EventLogSeverity;
-    category?: EventLogCategory;
-    eventCode: string;
-    summary: string;
-    quest?: EventLogQuestRef | null;
-    detail?: Record<string, unknown> | null;
-    captureSource?: EventLogEvent["captureSource"];
-    timestamp?: number;
-    accountId?: string | null;
-    accountUsername?: string | null;
-}): Promise<EventLogEvent> {
-    const source = input.source ?? "questui";
-    const eventCode = sanitizeEventText(input.eventCode, 120);
-    const summary = sanitizeEventText(input.summary, 240);
-    const suppliedTimestamp = input.timestamp;
+export async function recordQuestUIEvent(input: EventInput): Promise<EventLogEvent> {
     const currentAccountId = currentEventLogAccountId();
-    const accountId = Object.prototype.hasOwnProperty.call(input, "accountId")
-        ? normalizeEventAccountId(input.accountId)
-        : currentAccountId;
-    const accountUsername = Object.prototype.hasOwnProperty.call(input, "accountUsername")
-        ? (typeof input.accountUsername === "string" && input.accountUsername.trim()
-            ? sanitizeEventText(input.accountUsername.trim(), 80)
-            : null)
-        : accountId != null && accountId === currentAccountId
-            ? currentEventLogAccountUsername()
-            : null;
-    const event: EventLogEvent = {
-        schemaVersion: 1,
-        id: eventId(),
-        timestamp: validDiagnosticTimestamp(suppliedTimestamp) ? suppliedTimestamp : Date.now(),
-        accountId,
-        accountUsername,
-        source,
-        severity: input.severity,
-        category: input.category ?? inferEventCategory({ source, eventCode, summary }),
-        captureSource: input.captureSource ?? "questui",
-        eventCode,
-        summary,
-        quest: input.quest ? {
-            id: input.quest.id ? sanitizeEventText(input.quest.id, 120) : null,
-            name: input.quest.name ? sanitizeEventText(input.quest.name, 240) : null,
-            taskType: input.quest.taskType ? sanitizeEventText(input.quest.taskType, 120) : null,
-            ...normalizeQuestPresentationMetadata({ ...input.quest })
-        } : null,
-        detail: sanitizeDiagnosticDetail(input.detail)
-    };
+    const event = createLogEvent(input, eventId(), currentAccountId, currentEventLogAccountUsername);
+    const { accountId } = event;
 
     // Enrich only Center-eligible Quest events, and never consult another account's
     // current QuestStore for a delayed event. Existing action-time metadata wins.
@@ -179,42 +128,13 @@ export async function recordQuestUIEvent(input: {
 }
 
 function memoryQuery(options: EventLogQuery): EventLogQueryResult {
-    const query = options.query?.trim().toLowerCase() ?? "";
-    const source = options.source ?? "all";
-    const severity = options.severity ?? "all";
-    const category = options.category ?? "all";
-    const sort = options.sort ?? "newest";
-    const limit = Math.max(1, Math.min(5000, options.limit ?? 200));
-    const includeLegacy = options.includeLegacy !== false;
-    const accountScope = options.accountScope == null || options.accountScope === "all"
-        ? "all"
-        : Array.isArray(options.accountScope) ? options.accountScope : [options.accountScope];
     const accountNames = collectEventAccountUsernames(memoryEvents);
-    let events = memoryEvents.map(event => (
+    const events = memoryEvents.map(event => (
         event.accountId && !event.accountUsername && accountNames.has(event.accountId)
             ? { ...event, accountUsername: accountNames.get(event.accountId)! }
             : event
     ));
-    if (options.accountId) events = events.filter(event => eventVisibleForAccount(event, options.accountId!, includeLegacy));
-    if (accountScope !== "all") {
-        events = events.filter(event => eventMatchesAccountScopes(event, options.currentAccountId, accountScope));
-    }
-    if (source !== "all") events = events.filter(event => event.source === source);
-    if (severity !== "all") {
-        const selectedSeverities = Array.isArray(severity) ? severity : [severity];
-        events = events.filter(event => selectedSeverities.includes(event.severity));
-    }
-    if (category !== "all") {
-        const selectedCategories = Array.isArray(category) ? category : [category];
-        events = events.filter(event => selectedCategories.includes(inferEventCategory(event)));
-    }
-    const notificationFilter = normalizeNotificationFilter(options.notificationFilter);
-    if (notificationFilter) events = events.filter(event => matchesNotificationFilter(event, notificationFilter));
-    if (query) events = events.filter(event => eventSearchText(event).includes(query));
-    if (sort === "oldest") events.sort((a, b) => a.timestamp - b.timestamp);
-    else if (sort === "severity") events.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.timestamp - a.timestamp);
-    else events.sort((a, b) => b.timestamp - a.timestamp);
-    return { events: events.slice(0, limit), total: events.length, hasMore: events.length > limit };
+    return queryMemoryEvents(events, options);
 }
 
 export async function queryEventLog(options: EventLogQuery): Promise<EventLogQueryResult> {

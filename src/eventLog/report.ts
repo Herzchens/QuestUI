@@ -39,7 +39,7 @@ function environmentLines(event: EventLogEvent): string[] {
         `Orion health:   ${health.kind}`,
         `Capture source: ${captureSourceLabel(event)}`,
         `Discord:        ${discordChannel()} ${discordVersion()}`,
-        `Vencord:        v${VERSION} (${gitHash})`,
+        typeof VERSION === "undefined" ? "BetterDiscord:  PTB" : `Vencord:        v${VERSION} (${gitHash})`,
         `Platform:       ${navigator.platform || "Unknown"}`,
         `User agent:     ${navigator.userAgent}`
     ];

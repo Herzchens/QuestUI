@@ -3,16 +3,17 @@ import { constants } from "fs";
 import { lstat, mkdir, open, stat } from "fs/promises";
 import { join } from "path";
 
-import { collectEventAccountUsernames, eventBelongsToAccount, eventMatchesAccountScopes, eventVisibleForAccount } from "./account";
-import { eventSearchText, inferEventCategory } from "./logic";
-import { matchesNotificationFilter, normalizeNotificationFilter } from "./notificationFilter";
+import { collectEventAccountUsernames, eventBelongsToAccount } from "./account";
+import { inferEventCategory } from "./logic";
 import {
+    filterEventLogEvents, normalizeQueryOptions, type NormalizedQueryOptions,
+    queryLimit,
     pageSortedEventLogEvents,
     sortEventLogEvents,
     type EventLogPageQuery,
     type EventLogPageResult
 } from "./pagination";
-import type { EventLogAccountScope, EventLogCategory, EventLogEvent, EventLogNotificationFilter, EventLogSeverity, EventLogSort } from "./types";
+import type { EventLogEvent, EventLogSort } from "./types";
 import { normalizePersistedEvent } from "./validation";
 import { assertRegularLogPath, readLogCompactionTail, readLogText, replaceLogFile } from "./storage";
 import { createPageSessionStore } from "./sessionStore";
@@ -58,19 +59,6 @@ const pendingPrepared = new Map<Promise<{ snapshot: PreparedSnapshot; generation
 const MAX_PENDING_READ_IDENTITIES = 16;
 let pendingReadIdentities = 0;
 let nextPageSessionId = 0;
-
-interface NormalizedQueryOptions {
-    query: string;
-    source: "all" | "orion" | "questui";
-    severity: "all" | EventLogSeverity[];
-    category: "all" | EventLogCategory[];
-    sort: EventLogSort;
-    accountScope: "all" | EventLogAccountScope[];
-    currentAccountId: string | null;
-    accountId: string | null;
-    includeLegacy: boolean;
-    notificationFilter: EventLogNotificationFilter | null;
-}
 
 interface PageSession {
     id: string;
@@ -157,37 +145,6 @@ function safeParse(line: string, requireSchema = false): EventLogEvent | null {
     }
 }
 
-function normalizeSelection<T extends string>(value: unknown, allowed: readonly T[]): "all" | T[] {
-    if (value === "all" || value == null) return "all";
-    const input = Array.isArray(value) ? value.slice(0, 16) : [value];
-    const selected = allowed.filter(item => input.includes(item));
-    if (selected.length === allowed.length) return "all";
-    if (!Array.isArray(value) && selected.length === 0) return "all";
-    return selected;
-}
-
-function normalizeQueryOptions(options: any = {}): NormalizedQueryOptions {
-    if (!options || typeof options !== "object" || Array.isArray(options)) throw new Error("Invalid Event Log query.");
-    for (const key of ["accountId", "currentAccountId"]) {
-        const value = options[key];
-        if (value != null && (typeof value !== "string" || !value.trim() || value.length > 128)) {
-            throw new Error("Invalid Event Log account filter.");
-        }
-    }
-    return {
-        query: typeof options.query === "string" ? options.query.slice(0, 512).trim().toLowerCase() : "",
-        source: options.source === "orion" || options.source === "questui" ? options.source : "all",
-        severity: normalizeSelection<EventLogSeverity>(options.severity, ["error", "warning", "success", "info"]),
-        category: normalizeSelection<EventLogCategory>(options.category, ["quest", "runtime", "network", "diagnostic"]),
-        sort: options.sort === "oldest" || options.sort === "severity" ? options.sort : "newest",
-        accountScope: normalizeSelection<EventLogAccountScope>(options.accountScope, ["current", "other"]),
-        currentAccountId: typeof options.currentAccountId === "string" && options.currentAccountId.length > 0 && options.currentAccountId.length <= 128 ? options.currentAccountId : null,
-        accountId: typeof options.accountId === "string" && options.accountId.length > 0 && options.accountId.length <= 128 ? options.accountId : null,
-        includeLegacy: options.includeLegacy !== false,
-        notificationFilter: normalizeNotificationFilter(options.notificationFilter)
-    };
-}
-
 function querySignature(options: NormalizedQueryOptions): string {
     return JSON.stringify([
         options.query,
@@ -234,22 +191,7 @@ function filterAndSortEvents(snapshot: PreparedSnapshot, options: NormalizedQuer
         ordered = sortEventLogEvents(snapshot.events, options.sort);
         snapshot.sorted.set(options.sort, ordered);
     }
-    let filtered = ordered;
-    if (options.accountId) filtered = filtered.filter(event => eventVisibleForAccount(event, options.accountId!, options.includeLegacy));
-    if (options.accountScope !== "all") {
-        filtered = filtered.filter(event => eventMatchesAccountScopes(event, options.currentAccountId, options.accountScope));
-    }
-    if (options.source !== "all") filtered = filtered.filter(event => event.source === options.source);
-    if (options.severity !== "all") filtered = filtered.filter(event => options.severity.includes(event.severity));
-    if (options.category !== "all") filtered = filtered.filter(event => options.category.includes(event.category as EventLogCategory));
-    const notificationFilter = options.notificationFilter;
-    if (notificationFilter) filtered = filtered.filter(event => matchesNotificationFilter(event, notificationFilter));
-    if (options.query) filtered = filtered.filter(event => {
-        let text = snapshot.search.get(event);
-        if (text === undefined) { text = eventSearchText(event); snapshot.search.set(event, text); }
-        return text.includes(options.query);
-    });
-    return filtered;
+    return filterEventLogEvents(ordered, options, snapshot.search);
 }
 
 async function readPreparedEvents(options: NormalizedQueryOptions): Promise<{ events: EventLogEvent[]; generation: number; }> {
@@ -283,7 +225,7 @@ async function readPreparedEvents(options: NormalizedQueryOptions): Promise<{ ev
 
 export async function queryEvents(_: IpcMainInvokeEvent, options: any = {}): Promise<{ events: EventLogEvent[]; total: number; hasMore: boolean; }> {
     const normalized = normalizeQueryOptions(options);
-    const limit = Math.max(1, Math.min(5000, typeof options.limit === "number" && Number.isFinite(options.limit) ? Math.trunc(options.limit) || 200 : 200));
+    const limit = queryLimit(options.limit);
     const { events } = await readPreparedEvents(normalized);
     return { events: events.slice(0, limit), total: events.length, hasMore: events.length > limit };
 }

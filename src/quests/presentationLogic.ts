@@ -1,6 +1,6 @@
 import { sanitizeEventText } from "../eventLog/logic";
 import type { EventLogQuestRef } from "../eventLog/types";
-import type { QuestTaskType } from "./data";
+import type { QuestTaskType } from "./model";
 
 export function findQuestByIdentity<T extends { id: string; name: string; }>(
     identity: Pick<EventLogQuestRef, "id" | "name">,

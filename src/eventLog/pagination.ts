@@ -1,4 +1,7 @@
-import type { EventLogAccountScope, EventLogEvent, EventLogNotificationFilter, EventLogSeverity, EventLogSort } from "./types";
+import { eventMatchesAccountScopes, eventVisibleForAccount } from "./account";
+import { eventSearchText, inferEventCategory } from "./logic";
+import { matchesNotificationFilter, normalizeNotificationFilter } from "./notificationFilter";
+import type { EventLogQuery, EventLogCategory, EventLogAccountScope, EventLogEvent, EventLogNotificationFilter, EventLogSeverity, EventLogSort } from "./types";
 
 export interface EventLogCursor {
     version: 1;
@@ -144,4 +147,78 @@ export function pageSortedEventLogEvents(
     const hasMore = start + page.length < events.length;
     const nextCursor = hasMore && page.length > 0 ? { ...cursorFromEvent(page[page.length - 1], sort), offset: start + page.length } : null;
     return { events: page, hasMore, nextCursor, stale: false };
+}
+
+export interface NormalizedQueryOptions {
+    query: string;
+    source: "all" | "orion" | "questui";
+    severity: "all" | EventLogSeverity[];
+    category: "all" | EventLogCategory[];
+    sort: EventLogSort;
+    accountScope: "all" | EventLogAccountScope[];
+    currentAccountId: string | null;
+    accountId: string | null;
+    includeLegacy: boolean;
+    notificationFilter: EventLogNotificationFilter | null;
+}
+
+function normalizeSelection<T extends string>(value: unknown, allowed: readonly T[]): "all" | T[] {
+    if (value === "all" || value == null) return "all";
+    const input = Array.isArray(value) ? value.slice(0, 16) : [value];
+    const selected = allowed.filter(item => input.includes(item));
+    if (selected.length === allowed.length) return "all";
+    if (!Array.isArray(value) && selected.length === 0) return "all";
+    return selected;
+}
+
+export function normalizeQueryOptions(options: any = {}): NormalizedQueryOptions {
+    if (!options || typeof options !== "object" || Array.isArray(options)) throw new Error("Invalid Event Log query.");
+    for (const key of ["accountId", "currentAccountId"]) {
+        const value = options[key];
+        if (value != null && (typeof value !== "string" || !value.trim() || value.length > 128)) {
+            throw new Error("Invalid Event Log account filter.");
+        }
+    }
+    return {
+        query: typeof options.query === "string" ? options.query.slice(0, 512).trim().toLowerCase() : "",
+        source: options.source === "orion" || options.source === "questui" ? options.source : "all",
+        severity: normalizeSelection<EventLogSeverity>(options.severity, ["error", "warning", "success", "info"]),
+        category: normalizeSelection<EventLogCategory>(options.category, ["quest", "runtime", "network", "diagnostic"]),
+        sort: options.sort === "oldest" || options.sort === "severity" ? options.sort : "newest",
+        accountScope: normalizeSelection<EventLogAccountScope>(options.accountScope, ["current", "other"]),
+        currentAccountId: typeof options.currentAccountId === "string" && options.currentAccountId.length > 0 && options.currentAccountId.length <= 128 ? options.currentAccountId : null,
+        accountId: typeof options.accountId === "string" && options.accountId.length > 0 && options.accountId.length <= 128 ? options.accountId : null,
+        includeLegacy: options.includeLegacy !== false,
+        notificationFilter: normalizeNotificationFilter(options.notificationFilter)
+    };
+}
+
+export function filterEventLogEvents(ordered: EventLogEvent[], options: NormalizedQueryOptions, search = new WeakMap<EventLogEvent, string>()) {
+    let filtered = ordered;
+    if (options.accountId) filtered = filtered.filter(event => eventVisibleForAccount(event, options.accountId!, options.includeLegacy));
+    if (options.accountScope !== "all") {
+        filtered = filtered.filter(event => eventMatchesAccountScopes(event, options.currentAccountId, options.accountScope));
+    }
+    if (options.source !== "all") filtered = filtered.filter(event => event.source === options.source);
+    if (options.severity !== "all") filtered = filtered.filter(event => options.severity.includes(event.severity));
+    if (options.category !== "all") filtered = filtered.filter(event => options.category.includes(inferEventCategory(event)));
+    const notificationFilter = options.notificationFilter;
+    if (notificationFilter) filtered = filtered.filter(event => matchesNotificationFilter(event, notificationFilter));
+    if (options.query) filtered = filtered.filter(event => {
+        let text = search.get(event);
+        if (text === undefined) { text = eventSearchText(event); search.set(event, text); }
+        return text.includes(options.query);
+    });
+    return filtered;
+}
+
+export function queryLimit(limit: unknown) {
+    return Math.max(1, Math.min(5000, typeof limit === "number" && Number.isFinite(limit) ? Math.trunc(limit) || 200 : 200));
+}
+
+export function queryMemoryEvents(rows: EventLogEvent[], options: EventLogQuery) {
+    const query = normalizeQueryOptions(options);
+    const limit = queryLimit(options.limit);
+    const events = sortEventLogEvents(filterEventLogEvents(rows, query), query.sort);
+    return { events: events.slice(0, limit), total: events.length, hasMore: events.length > limit };
 }

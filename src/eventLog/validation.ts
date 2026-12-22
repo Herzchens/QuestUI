@@ -1,6 +1,8 @@
+import { normalizeEventAccountId } from "./account";
+import { inferEventCategory } from "./logic";
 import { sanitizeDiagnosticDetail, sanitizeEventText, validDiagnosticTimestamp } from "./redaction";
 import { normalizeQuestPresentationMetadata } from "../quests/presentationLogic";
-import type { EventLogCaptureSource, EventLogCategory, EventLogEvent, EventLogSeverity, EventLogSource } from "./types";
+import type { EventLogQuestRef, EventLogCaptureSource, EventLogCategory, EventLogEvent, EventLogSeverity, EventLogSource } from "./types";
 
 const EVENT_SOURCES = new Set<EventLogSource>(["orion", "questui"]);
 const EVENT_SEVERITIES = new Set<EventLogSeverity>(["info", "success", "warning", "error"]);
@@ -94,4 +96,55 @@ function normalize(value: unknown): EventLogEvent | null {
     }
 
     return event;
+}
+
+export type EventInput = {
+    source?: EventLogSource;
+    severity: EventLogSeverity;
+    category?: EventLogCategory;
+    eventCode: string;
+    summary: string;
+    quest?: EventLogQuestRef | null;
+    detail?: Record<string, unknown> | null;
+    captureSource?: EventLogEvent["captureSource"];
+    timestamp?: number;
+    accountId?: string | null;
+    accountUsername?: string | null;
+};
+
+export function createLogEvent(input: EventInput, id: string, currentAccountId: string | null, username: () => string | null): EventLogEvent {
+    const source = input.source ?? "questui";
+    const eventCode = sanitizeEventText(input.eventCode, 120);
+    const summary = sanitizeEventText(input.summary, 240);
+    const suppliedTimestamp = input.timestamp;
+    const accountId = Object.prototype.hasOwnProperty.call(input, "accountId")
+        ? normalizeEventAccountId(input.accountId)
+        : currentAccountId;
+    const accountUsername = Object.prototype.hasOwnProperty.call(input, "accountUsername")
+        ? (typeof input.accountUsername === "string" && input.accountUsername.trim()
+            ? sanitizeEventText(input.accountUsername.trim(), 80)
+            : null)
+        : accountId != null && accountId === currentAccountId
+            ? username()
+            : null;
+    return {
+        schemaVersion: 1,
+        id,
+        timestamp: validDiagnosticTimestamp(suppliedTimestamp) ? suppliedTimestamp : Date.now(),
+        accountId,
+        accountUsername,
+        source,
+        severity: input.severity,
+        category: input.category ?? inferEventCategory({ source, eventCode, summary }),
+        captureSource: input.captureSource ?? "questui",
+        eventCode,
+        summary,
+        quest: input.quest ? {
+            id: input.quest.id ? sanitizeEventText(input.quest.id, 120) : null,
+            name: input.quest.name ? sanitizeEventText(input.quest.name, 240) : null,
+            taskType: input.quest.taskType ? sanitizeEventText(input.quest.taskType, 120) : null,
+            ...normalizeQuestPresentationMetadata({ ...input.quest })
+        } : null,
+        detail: sanitizeDiagnosticDetail(input.detail)
+    };
 }
