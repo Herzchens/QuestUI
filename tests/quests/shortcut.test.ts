@@ -142,3 +142,38 @@ console.log("Quest snapshot reentrant lifecycle regression - PASS");
         globalThis.clearInterval = originalClearInterval;
     }
 }
+
+{
+    let deliveries = 0;
+    let stopInRead = false;
+    const source = createSnapshotSource(() => {
+        if (stopInRead) source.stop();
+        return 1;
+    }, () => null, 1000);
+    source.subscribe(() => {});
+    source.start();
+    stopInRead = true;
+    source.subscribe(() => deliveries++);
+    assert.equal(deliveries, 0, "a late subscriber must not receive a snapshot after a reentrant stop");
+}
+
+{
+    const callbacks = new Set<() => void>();
+    let blocked = true;
+    const handles = new Set<unknown>();
+    const source = createSnapshotSource(() => 1, () => store, 100, undefined, {
+        start(fn) { handles.add(fn); return fn; },
+        stop(handle) { if (blocked) throw Error("timer stop failed"); handles.delete(handle); }
+    });
+    const store = { addChangeListener(fn: () => void) { callbacks.add(fn); }, removeChangeListener(fn: () => void) { callbacks.delete(fn); } };
+    source.subscribe(() => {});
+    source.start();
+    assert.throws(() => source.stop());
+    assert.equal(callbacks.size, 0, "a failing timer must not prevent listener cleanup");
+    blocked = false;
+    source.start();
+    assert.equal(callbacks.size, 1);
+    assert.equal(handles.size, 1);
+    source.stop();
+    assert.equal(handles.size, 0);
+}

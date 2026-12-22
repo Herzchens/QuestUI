@@ -3,13 +3,16 @@ type Store = {
     removeChangeListener(listener: () => void): void;
 };
 
+export interface SnapshotTimer { start(fn: () => void, ms: number): unknown; stop(handle: unknown): void; }
+const clock: SnapshotTimer = { start: (fn, ms) => setInterval(fn, ms), stop: handle => clearInterval(handle as ReturnType<typeof setInterval>) };
+
 /** Start/stop is independent of React mounting, including surviving patched surfaces. */
-export function createSnapshotSource<T>(read: () => T, getStore: () => Store | null | undefined, intervalMs: number, onReadError: (error: unknown) => void = () => {}) {
+export function createSnapshotSource<T>(read: () => T, getStore: () => Store | null | undefined, intervalMs: number, onReadError: (error: unknown) => void = () => {}, scheduler: SnapshotTimer = clock) {
     type Listener = (value: T, force: boolean) => void;
     const listeners = new Set<Listener>();
     let enabled = false;
     let generation = 0;
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let timer: { handle: unknown; } | undefined;
     let refreshInterval = intervalMs;
     let poll: (() => void) | undefined;
     type Binding = { store: Store; callback: () => void; active: boolean; };
@@ -51,25 +54,35 @@ export function createSnapshotSource<T>(read: () => T, getStore: () => Store | n
     function deactivate() {
         generation++;
         readFailed = false;
-        if (timer !== undefined) clearInterval(timer);
-        timer = undefined;
         poll = undefined;
+        const errors: unknown[] = [];
+        if (timer) {
+            try { scheduler.stop(timer.handle); timer = undefined; }
+            catch (error) { errors.push(error); }
+        }
         retryRetired();
-        detach();
+        try { detach(); } catch (error) { errors.push(error); }
+        if (errors.length === 1) throw errors[0];
+        if (errors.length) throw new AggregateError(errors, "Quest snapshot cleanup incomplete.");
         if (retired.size) throw new Error("Quest snapshot listener cleanup incomplete.");
     }
 
     function armTimer() {
         const callback = poll;
         if (!callback) return;
-        const handle = setInterval(() => {
-            if (timer === handle && poll === callback) callback();
+        const entry = { handle: undefined as unknown };
+        entry.handle = scheduler.start(() => {
+            if (timer === entry && poll === callback) callback();
         }, refreshInterval);
-        timer = handle;
+        if (poll === callback) timer = entry;
+        else scheduler.stop(entry.handle);
     }
 
     function activate() {
-        if (!enabled || !listeners.size || timer !== undefined) return;
+        if (!enabled || !listeners.size) return;
+        // A failed stop owns its handle until it can be released.
+        if (timer && !poll) deactivate();
+        if (timer) return;
         const owner = ++generation;
         function refresh(force: boolean) {
             if (!enabled || generation !== owner || !listeners.size) return;
@@ -98,7 +111,7 @@ export function createSnapshotSource<T>(read: () => T, getStore: () => Store | n
             }
             if (!enabled || generation !== owner) return;
             const snapshot = readCurrent();
-            if (!snapshot) return;
+            if (!snapshot || !enabled || generation !== owner) return;
             for (const listener of Array.from(listeners)) {
                 if (!enabled || generation !== owner) break;
                 if (!listeners.has(listener)) continue;
@@ -113,20 +126,24 @@ export function createSnapshotSource<T>(read: () => T, getStore: () => Store | n
     return {
         setIntervalMs(ms: number) {
             if (!Number.isFinite(ms) || ms <= 0 || ms === refreshInterval) return;
-            refreshInterval = ms;
-            if (timer !== undefined && poll) {
-                clearInterval(timer);
+            if (timer && poll) {
+                scheduler.stop(timer.handle);
+                timer = undefined;
+                refreshInterval = ms;
                 armTimer();
-            }
+            } else refreshInterval = ms;
         },
         start() { enabled = true; activate(); },
         stop() { enabled = false; deactivate(); },
         subscribe(listener: Listener) {
             listeners.add(listener);
-            if (timer === undefined) activate();
+            if (!timer || !poll) {
+                try { activate(); } catch (error) { listeners.delete(listener); throw error; }
+            }
             else if (enabled) {
+                const owner = generation;
                 const snapshot = readCurrent();
-                if (snapshot) try { listener(snapshot.value, true); } catch { /* one view cannot strand its subscription */ }
+                if (snapshot && enabled && generation === owner && listeners.has(listener)) try { listener(snapshot.value, true); } catch { /* one view cannot strand its subscription */ }
             }
             return () => {
                 listeners.delete(listener);
