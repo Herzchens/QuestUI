@@ -42,6 +42,53 @@ export function createAccountSessionTracker(readAccountId: () => string | null) 
         stop,
         observe,
         capture,
-        isCurrent: (expected: AccountSession | null): boolean => expected != null && capture() === expected
+        isCurrent: (expected: unknown): boolean => expected != null && capture() === expected
     };
+}
+
+interface AccountStore {
+    getCurrentUser?(): { id?: unknown; } | null | undefined;
+    addChangeListener?(listener: () => void): void;
+    removeChangeListener?(listener: () => void): void;
+}
+
+/** Shared account identity and listener lifetime. The adapter only resolves the host store. */
+export function createAccountSessionLifecycle(getStore: () => AccountStore | null | undefined) {
+    const tracker = createAccountSessionTracker(() => {
+        try {
+            const id = getStore()?.getCurrentUser?.()?.id;
+            return typeof id === "string" && id.trim() ? id : null;
+        } catch { return null; }
+    });
+    let release: (() => void) | undefined;
+    let active = false;
+    function invalidate() {
+        active = false;
+        tracker.stop();
+    }
+    function stop() {
+        invalidate();
+        release?.();
+        release = undefined;
+    }
+    function start() {
+        if (active) return;
+        if (release) stop();
+        tracker.start();
+        try {
+            const store = getStore();
+            if (store?.addChangeListener && store.removeChangeListener) {
+                // Capture the original store, never resolve another store during cleanup.
+                release = () => store.removeChangeListener!(tracker.observe);
+                store.addChangeListener(tracker.observe);
+            }
+            tracker.observe();
+            active = true;
+        } catch (error) {
+            try { stop(); }
+            catch (cleanupError) { throw new AggregateError([error, cleanupError], "Account session startup cleanup failed."); }
+            throw error;
+        }
+    }
+    return { start, stop, invalidate, capture: tracker.capture, isCurrent: tracker.isCurrent };
 }

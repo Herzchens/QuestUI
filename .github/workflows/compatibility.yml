@@ -378,6 +378,11 @@ jobs:
             exit 1
           fi
 
+      - name: Test shared account session lifecycle
+        working-directory: vencord
+        run: |
+          pnpm exec tsx src/userplugins/QuestUI/tests/platform/accountSessionParity.test.ts
+
       - name: Build Vencord
         working-directory: vencord
         run: pnpm build
