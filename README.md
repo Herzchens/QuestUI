@@ -2,12 +2,12 @@
 
 # QuestUI
 
-A live, compact Quest Dashboard inside Discord.
+A live Quest Dashboard for Vencord and BetterDiscord (Discord PTB).
 
 [![Release](https://img.shields.io/github/v/release/Herzchens/QuestUI?include_prereleases&label=Release&color=3B82F6)](https://github.com/Herzchens/QuestUI/releases)
 [![Stars](https://img.shields.io/github/stars/Herzchens/QuestUI?label=Stars&color=5865F2)](https://github.com/Herzchens/QuestUI/stargazers)
 [![Vencord](https://img.shields.io/badge/Vencord-Userplugin-5865F2)](https://vencord.dev/)
-[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-Not%20Supported-ED4245)](docs/BETTERDISCORD.md)
+[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-PTB%20experimental-DA8C23)](docs/BETTERDISCORD.md)
 [![License](https://img.shields.io/github/license/Herzchens/QuestUI?label=License&color=3B82F6)](LICENSE)
 
 <!-- Release badge color by stage: alpha = ED4245 (red), beta = FEE75C (yellow), stable = 3B82F6 (blue). Change color= in the Release badge when the stage changes. -->
@@ -16,7 +16,7 @@ A live, compact Quest Dashboard inside Discord.
 
 </div>
 
-QuestUI is a standalone Vencord userplugin that shows your Discord Quests in one dashboard: live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you don't need to open Discord's Quest Home if you can do everything in the Dashboard. I still improve the native Quest Home in case you don't like the Dashboard.
+QuestUI runs as a Vencord userplugin or a BetterDiscord plugin on Discord PTB. Both builds share one Dashboard with live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you don't need to open Discord's Quest Home if you can do everything in the Dashboard. I still improve the native Quest Home in case you don't like the Dashboard.
 
 QuestUI is a UI and diagnostics layer, not a Quest-completion engine. It reflects Discord's real state. Accepting Quests and claiming rewards only happens when you explicitly authorize it. Beyond that it only does housekeeping: refreshing the Quest list, checking for updates, sending notifications and, with Orion, enforcing Ignore.
 
@@ -154,18 +154,21 @@ Supports QuestUI and OrionQuests, each with its own status card, release channel
 
 ### Built-in themes
 
-Six built-in themes, switchable from the palette button in the Dashboard. Each has its own layout, artwork and motion, not just a recolor of Default, and each also styles the Event Viewer, Notification Center and Update Center. Your choice is saved per Discord account.
+Seven built-in themes, including Christmas, switchable from the palette button in the Dashboard. Each has its own layout, artwork and motion, not just a recolor of Default, and each also styles the Event Viewer, Notification Center and Update Center. Your choice is saved per Discord account.
 
 <table align="center">
   <tr>
     <td align="center"><img src="docs/images/theme-default-nitro.png" width="280" alt="Default theme"><br><sub><b>Default</b><br>Clean, Discord-style layout</sub></td>
     <td align="center"><img src="docs/images/theme-liquid-glass.png" width="280" alt="Liquid Glass theme"><br><sub><b>Liquid Glass</b><br>Translucent, layered surfaces</sub></td>
-    <td align="center"><img src="docs/images/theme-obsidian.png" width="280" alt="Obsidian theme"><br><sub><b>Obsidian</b><br>Volcanic glass with glowing veins</sub></td>
+    <td align="center"><img src="docs/images/theme-obsidian.png" width="280" alt="Obsidian theme"><br><sub><b>Obsidian</b><br>Black volcanic glass with illuminated fractures</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/theme-sakura.png" width="280" alt="Sakura theme"><br><sub><b>Sakura</b><br>Lacquer, silk and twilight scenery</sub></td>
     <td align="center"><img src="docs/images/theme-terminal.png" width="280" alt="Terminal theme"><br><sub><b>Terminal</b><br>Retro computing, pixel-art look</sub></td>
     <td align="center"><img src="docs/images/theme-origami.png" width="280" alt="Origami theme"><br><sub><b>Origami</b><br>Folded paper and creases</sub></td>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="docs/images/theme-christmas.png" width="280" alt="Christmas Dashboard with red and green embroidered Quest cards"><br><sub><b>Christmas</b><br>Velvet, gold embroidery and winter ornaments</sub></td>
   </tr>
 </table>
 
@@ -194,13 +197,14 @@ QuestUI keeps its image and color caches bounded and cancels pending artwork wor
 
 ### Ultra Quality
 
-Ultra is experimental. It draws decorative light and material effects with WebGL on top of the normal interface. Native buttons, text and click targets stay in place, and no effect reads Quest data or changes it. Each theme has its own Ultra look, all in the Dashboard and its panels:
+Ultra uses theme-specific WebGL or canvas rendering. Native buttons, text and click targets stay in place, and no effect reads Quest data or changes it. Each theme has its own Ultra look, all in the Dashboard and its panels:
 
 - **Default:** a glass cover with soft emissive light, contact shadows and light pulses that follow Quest status colors.
 - **Liquid Glass:** a flowing liquid surface that reacts to your pointer, with lens-like edges and light that follows the flow.
-- **Obsidian:** light moving through the volcanic glass cracks, with pulses that travel along the fracture lines. The artwork itself is unchanged.
+- **Obsidian:** illuminated fractures in black volcanic glass. Click the card background to open a singularity and draw the fragments back together.
 - **Sakura:** lacquer with a clearcoat shine, gold and shell inlays, and drifting petals driven by a simple wind model.
-- **Terminal:** a CRT screen with phosphor glow, scanlines, grain and occasional signal interference that only affects decorative layers.
+- **Terminal:** moving the mouse onto a card scatters its background pixels. They reassemble on the Max grid while the thumbnail and controls stay in place.
+- **Christmas:** embroidered cards and ornaments with falling snow. Sweep accumulated snow off the edges with the pointer.
 - **Origami:** real-time folded paper, with small paper animals and landscapes that have depth.
 
 **Requirements:**
@@ -246,7 +250,7 @@ Presets only change layout. They never start, accept or claim anything, and they
 
 **Current limitations**
 
-- Only the **Default** Quest Home theme is available. The theme picker also shows previews of the other five built-in themes plus Christmas and Fireworks, but they are display only and cannot be selected.
+- Only the **Default** Quest Home theme is available. The theme picker also shows previews of the six other Dashboard themes and a Fireworks placeholder, but they are display only and cannot be selected.
 - The Claimed tab stays Discord's native one.
 - Quest Home relies on patches into Discord's current page code, so a Discord update can break it until QuestUI is updated.
 
@@ -278,7 +282,15 @@ When you Ignore a Quest, QuestUI saves your choice first and then tells Orion.
 
 ## 📦 Installation
 
-### Requirements
+### BetterDiscord on Discord PTB (experimental)
+
+1. Open [GitHub Releases](https://github.com/Herzchens/QuestUI/releases) and choose a release that includes **`QuestUI.plugin.js`**. If the asset is absent, see the [source build instructions](docs/BETTERDISCORD.md).
+2. In Discord PTB, open **Settings → BetterDiscord → Plugins → Open Plugins Folder**. Back up any existing copy outside that folder.
+3. Place `QuestUI.plugin.js` in the folder and enable **QuestUI**. Keep the filename unchanged. The source archive and Vencord plugin directory cannot be installed here.
+
+The bundle runs only on Discord PTB. See [PTB capabilities, updates and limitations](docs/BETTERDISCORD.md). You can keep Vencord on Discord Stable.
+
+### Vencord requirements
 
 - A Vencord source build. Userplugins cannot be loaded by prebuilt installers, browser extensions or the OrionQuests Bundle. See Vencord's official [custom plugins guide](https://docs.vencord.dev/installing/custom-plugins/).
 - [Git](https://git-scm.com/), [Node.js](https://nodejs.org/) (current LTS) and [pnpm](https://pnpm.io/), the same toolchain Vencord needs to build from source.
@@ -364,9 +376,9 @@ git -C "$env:LOCALAPPDATA\OrionVencord\src\userplugins\QuestUI" pull --ff-only
 
 If `src/userplugins/QuestUI` is not a Git checkout, move it aside instead of deleting it, then clone again.
 
-## 🧪 BetterDiscord (experimental, not supported)
+## 🧪 BetterDiscord on PTB (experimental)
 
-QuestUI is a Vencord userplugin and **BetterDiscord is not a supported platform**. A development-only preview exists in the repository. It is read-only: it lists Quest status, progress and rewards, but it cannot accept or claim, update itself, run Orion, or show the themes, Ultra, notifications, Event Log or Ignore. It has not had a live BetterDiscord desktop acceptance test and is not offered as a release download. See [docs/BETTERDISCORD.md](docs/BETTERDISCORD.md) for how it is built and what it does not do.
+The experimental BetterDiscord build runs on Discord PTB only. It shares the Dashboard, seven themes, graphics, Quest actions and diagnostic views with the Vencord build. Host settings, storage and package installation use BetterDiscord APIs. Read the [PTB guide](docs/BETTERDISCORD.md) for testing, update requirements and limitations.
 
 ## 🔒 Security
 
@@ -459,7 +471,7 @@ No. It decorates and reorganizes the native page, and Discord's own cards and ac
 <details>
 <summary><b>Does BetterDiscord work?</b></summary>
 <br>
-No. BetterDiscord is not supported. A read-only developer preview exists, described in <a href="docs/BETTERDISCORD.md">docs/BETTERDISCORD.md</a>.
+Yes, on Discord PTB. Install <code>QuestUI.plugin.js</code> from a release that includes it, or follow the <a href="docs/BETTERDISCORD.md">PTB source build guide</a>. BetterDiscord on Stable is unsupported.
 </details>
 
 <details>
