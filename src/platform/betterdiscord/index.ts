@@ -1,4 +1,4 @@
-import { isOrionInstalled, startOrionControlSubscriptions, stopOrionControlSubscriptions } from "../../orion/integration";
+import { startOrionControlSubscriptions, stopOrionControlSubscriptions } from "../../orion/integration";
 import { startOrionIgnoreEnforcement, stopOrionIgnoreEnforcement, notifyOrionIgnoreIntegrationChanged } from "../../orion/ignoreRuntime";
 import { REWARD_FILTER_OPTIONS } from "../../quests/rewardFilters";
 import { readHomePreferences, editHomePreference } from "../../questHome/logic";
@@ -118,7 +118,7 @@ export default class QuestUIPreview {
         startIgnoredQuestLifecycle();
         startOrionControlSubscriptions();
         this.releaseEvents = watchOrionEvents();
-        if (isOrionInstalled()) startOrionIgnoreEnforcement();
+        startOrionIgnoreEnforcement();
         startQuestAutoReload(() => ({ enabled: preferences().autoReloadQuestList, intervalMinutes: questAutoReloadMinutesFromStep(preferences().autoReloadQuestListStep) }));
         bindAlerts(() => { if (!this.dispose) this.open(); });
         startQuestNotifications();

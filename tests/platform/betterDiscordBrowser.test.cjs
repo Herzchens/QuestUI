@@ -237,10 +237,37 @@ async function test(hostname, smokeOnly = false) {
         await page.waitForSelector('[aria-label="Ignore Quest"]:enabled');
         await page.click('[aria-label="Ignore Quest"]');
         await page.waitForFunction(() => document.querySelector(".quest-ui-summary-ignored .quest-ui-summary-chip-count")?.textContent === "1");
+        // A companion installed after QuestUI starts must receive existing Ignore policy,
+        // even if no further user action is taken.
+        await page.evaluate(() => {
+            const command = { name: "orion", plugin: "OrionQuests", isVencordCommand: true,
+                execute() {}, options: [{ name: "action", type: 3, required: true,
+                    choices: ["start", "stop", "pause", "resume"].map(value => ({ value })) }] };
+            const companion = {
+                started: true, version: "4.12.0", commands: [command],
+                getEngineRunning: () => false, subscribeEngineRunning: () => () => {},
+                getControlSnapshot: () => ({ running: false, quests: {} }),
+                subscribeControlState: () => () => {},
+                controlEngine: () => "ok", controlAll: () => "ok", controlQuest: () => "ok",
+                setExcludedQuests(accountId, ids) {
+                    window.lateOrionPolicy = { accountId, ids: [...ids] };
+                    return accountId === user.id;
+                }
+            };
+            BdApi.Plugins.get = name => name === "OrionQuests" ? { instance: companion } : null;
+            BdApi.Plugins.isEnabled = name => name === "OrionQuests";
+        });
+        await page.waitForFunction(() => window.lateOrionPolicy?.accountId === "123" &&
+            window.lateOrionPolicy.ids.length === 1 && quests.has(window.lateOrionPolicy.ids[0]));
         await page.click(".quest-ui-summary-ignored");
         await page.waitForSelector('[aria-label="Unignore Quest"]');
         await page.click('[aria-label="Unignore Quest"]');
         await page.waitForFunction(() => document.querySelector(".quest-ui-summary-ignored .quest-ui-summary-chip-count")?.textContent === "0");
+        await page.waitForFunction(() => window.lateOrionPolicy?.ids.length === 0);
+        await page.evaluate(() => {
+            BdApi.Plugins.get = () => null;
+            BdApi.Plugins.isEnabled = () => false;
+        });
         await page.click(".quest-ui-summary-all");
         await page.waitForSelector("dialog article");
         await page.click(".quest-ui-dashboard-filter-tools .quest-ui-filter-button");
