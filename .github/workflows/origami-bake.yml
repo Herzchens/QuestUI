@@ -1,12 +1,5 @@
 name: Origami offline geometry bake
 on:
-  push:
-    branches:
-      - feat/v1.6.0
-    paths:
-      - scripts/origami-bake/packFoldSpec.py
-      - src/themes/origami/ultra/craneBakedData.ts
-      - .github/workflows/origami-bake.yml
   workflow_dispatch:
 
 permissions:
