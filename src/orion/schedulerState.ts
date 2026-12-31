@@ -68,7 +68,11 @@ export function normalizeOrionSchedulerSnapshot(value: unknown): OrionSchedulerS
         counted[lane][state]++;
     }
 
-    if (counted.game.running !== game.running || counted.game.waiting !== game.waiting) return null;
+    // Orion v4.12 counts game sessions rather than individual quests.
+    // A running session may also contain quests that are waiting for credit.
+    if (game.running > counted.game.running || game.waiting > counted.game.waiting) return null;
+    if (game.running === 0 && counted.game.running > 0) return null;
+    if (game.running === 0 && game.waiting === 0 && counted.game.waiting > 0) return null;
     if (counted.video.running !== video.running || counted.video.waiting !== video.waiting) return null;
     if (game.limit == null && (counted.game.running > 0 || counted.game.waiting > 0)) return null;
     if (video.limit == null && (counted.video.running > 0 || counted.video.waiting > 0)) return null;
