@@ -150,7 +150,7 @@ export async function installReleasePackage(tag: string) {
         console.warn("[QuestUI] BetterDiscord update failed", error);
         if (!request.signal.aborted) {
             const message = installed ? "The signed package was installed, but reload failed. Restart Discord to apply it."
-                : "Could not install the signed package. Check Git, the signed tag and release files.";
+                : "Could not install the signed package. Check your connection, the signed tag and release files.";
             recordOutcome(installed ? "QUESTUI_PACKAGE_RELOAD_FAILED" : "QUESTUI_UPDATE_FAILED",
                 installed ? "QuestUI reload failed" : "QuestUI update stopped", "warning", message);
             throw new Error(message);

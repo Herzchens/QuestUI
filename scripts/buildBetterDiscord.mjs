@@ -128,6 +128,10 @@ const source = readFileSync(output, "utf8");
 assert.match(source, /@name QuestUI/);
 assert.equal(source.slice(0, 1024).match(/^ \* @version (\S+)/m)?.[1], packageVersion);
 assert.doesNotMatch(source, /require\(["']@(?:api|webpack|utils|components)\//);
+// BetterDiscord hands plugins a restricted require. Anything else throws at runtime, though Node tests pass.
+const hostModules = ["buffer", "crypto", "electron", "events", "fs", "http", "https", "module", "original-fs", "path", "process", "request", "vm"];
+const unavailable = [...source.matchAll(/(?<![\w$.])require\(["']([^"']+)["']\)/g)].map(match => match[1]).filter(name => !hostModules.includes(name.replace(/^node:/, "")));
+assert.deepEqual(unavailable, [], "BetterDiscord cannot require these modules");
 const Plugin = createRequire(import.meta.url)(output);
 assert.equal(typeof Plugin, "function");
 const instance = new Plugin();
