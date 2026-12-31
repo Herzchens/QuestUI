@@ -142,18 +142,26 @@ async function betterDiscordLifecycle() {
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const timers = new Set<() => void>();
     const runtime = {} as typeof import("../../src/platform/betterdiscord/updates");
+    let account: { accountId: string } | null = null;
+    let releases: unknown[] = [];
+    const events: string[] = [];
+    let installs = 0;
+    let reloads = 0;
     const deps: Record<string, unknown> = {
         "../../updates/logic": logic,
         "../../plugin/version": runtimeVersion,
         "./controls": { preferences: () => ({ updateCheckStep: 1, previews: false }), subscribe: () => () => {} },
-        "./balanceHost": { captureAccountSession: () => null },
-        "./events": {}
+        "./balanceHost": { captureAccountSession: () => account, isCurrentAccountSession: (session: unknown) => account !== null && session === account },
+        "../../updates/notificationEvents": { recordAvailableUpdate: async () => {} },
+        "./events": { record() {}, recordQuestUIEvent: (event: { eventCode: string }) => { events.push(event.eventCode); } },
+        "./packageInstaller": { installVerifiedPackage: async () => { installs++; } }
     };
     let checks = 0;
     const schedule = (fn: () => void) => { timers.add(fn); return fn; };
     const cancel = (fn: () => void) => timers.delete(fn);
-    const fetch = async () => { checks++; return { ok: true, json: async () => [] }; };
-    const host = { BdApi: { Data: { load: () => undefined } } };
+    const fetch = async () => { checks++; return { ok: true, json: async () => releases }; };
+    const host = { BdApi: { Data: { load: () => undefined },
+        Plugins: { folder: "mock-plugins", reload: (file: string) => { assert.equal(file, "QuestUI.plugin.js"); reloads++; return false; } } } };
     new Function("exports", "require", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "fetch", "globalThis", code)(
         runtime, (key: string) => { assert.ok(key in deps, key); return deps[key]; }, schedule, cancel, schedule, cancel, fetch, host
     );
@@ -170,6 +178,15 @@ async function betterDiscordLifecycle() {
     assert.equal(runtime.getUpdateSnapshot().questUI.kind, "up-to-date");
     await runtime.checkForUpdates();
     assert.equal(checks, 2, "a stale subscriber cannot lock subsequent requests");
+    // A host refusal is not an installation failure: the verified bytes already changed.
+    account = { accountId: "A" };
+    releases = [{ tag_name: "v999.0.0", draft: false, prerelease: false, assets: [{ name: "QuestUI.plugin.js", state: "uploaded" }] }];
+    await runtime.checkForUpdates();
+    assert.equal(runtime.getUpdateSnapshot().questUI.kind, "available");
+    await assert.rejects(runtime.installReleasePackage("v999.0.0"), /installed, but reload failed/);
+    assert.equal(installs, 1);
+    assert.equal(reloads, 1);
+    assert.deepEqual(events, ["QUESTUI_UPDATE_STARTED", "QUESTUI_UPDATE_SUCCEEDED", "QUESTUI_PACKAGE_RELOAD_FAILED"]);
     runtime.stopUpdates();
     assert.equal(timers.size, 0);
 }

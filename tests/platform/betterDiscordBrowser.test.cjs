@@ -220,6 +220,11 @@ async function test(hostname, smokeOnly = false) {
         await page.evaluate(() => { window.fetch = window.realFeed; });
         await page.click(".quest-ui-update-check-button");
         await page.waitForFunction(() => document.querySelector(".quest-ui-update-panel").innerText.includes("preview.16"));
+        await page.waitForFunction(() => BdApi.Data.load("QuestUI", "events-123")?.some(row => row.eventCode === "QUESTUI_UPDATE_AVAILABLE" && row.detail?.toVersion === "v1.6.3-preview.16"));
+        // The same release must not generate duplicate account-scoped Center events.
+        await page.click(".quest-ui-update-check-button");
+        await page.waitForFunction(() => BdApi.Data.load("QuestUI", "events-123")?.filter(row => row.eventCode === "updates.checked").length >= 3);
+        assert.equal(await page.evaluate(() => BdApi.Data.load("QuestUI", "events-123").filter(row => row.eventCode === "QUESTUI_UPDATE_AVAILABLE").length), 1);
         await page.keyboard.press("Escape");
         await page.click(".quest-ui-event-log-button");
         await page.waitForSelector('[aria-label="Open Event Log folder"]');

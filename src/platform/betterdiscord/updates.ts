@@ -1,7 +1,8 @@
 import type { UpdateSnapshot, UpdateRelease } from "../../updates/runtime";
 import { notifyUpdateListeners, resolveUpdateSuppression, updateCheckHoursFromStep, selectLatestEligibleRelease, parseSemver } from "../../updates/logic";
 import { preferences, showToast, subscribe } from "./controls";
-import { record } from "./events";
+import { record, recordQuestUIEvent } from "./events";
+import { recordAvailableUpdate } from "../../updates/notificationEvents";
 import { captureAccountSession, isCurrentAccountSession } from "./balanceHost";
 import { QUESTUI_VERSION } from "../../plugin/version";
 
@@ -97,7 +98,17 @@ export async function checkForUpdates() {
         publish({ checking: false, checkedAt: now, questUIHealth: { error: null, lastSuccessfulCheckAt: now },
             questUI: next ? { kind: "available", installed, release: next, suppression, snoozeUntil: suppression === "snoozed" ? saved.until : null }
                 : { kind: "up-to-date", installed } });
-        if (session && isCurrentAccountSession(session)) record("updates.checked", "Release check completed", next?.tagName ?? "No newer eligible BetterDiscord package found.", "success");
+        if (session && isCurrentAccountSession(session)) {
+            // Reuse Vencord's account-scoped durable notice deduplication.
+            const published = state.questUI;
+            if (published.kind === "available" && published.suppression === null) {
+                await recordAvailableUpdate("questui", published, session.accountId, () =>
+                    pending === request && isCurrentAccountSession(session)
+                    && state.questUI.kind === "available" && state.questUI.release.tagName === published.release.tagName
+                    && state.questUI.suppression === null).catch(() => {});
+            }
+            if (pending === request && isCurrentAccountSession(session)) record("updates.checked", "Release check completed", next?.tagName ?? "No newer eligible BetterDiscord package found.", "success");
+        }
     } catch {
         if (pending !== request) return;
         const message = "Could not load GitHub releases.";
@@ -114,15 +125,36 @@ export async function installReleasePackage(tag: string) {
     const session = captureAccountSession();
     if (!session) throw new Error("Account unavailable.");
     const request = installation = new AbortController();
+    const recordOutcome = (eventCode: string, summary: string, severity: "info" | "success" | "warning", message: string) => {
+        if (!isCurrentAccountSession(session)) return;
+        // Diagnostics cannot prevent or misrepresent a verified package installation.
+        try {
+            recordQuestUIEvent({ eventCode, summary, severity, category: "diagnostic",
+                accountId: session.accountId, detail: { product: "questui", fromVersion: QUESTUI_VERSION, toVersion: tag, message } });
+        } catch {}
+    };
+    recordOutcome("QUESTUI_UPDATE_STARTED", "QuestUI update started", "info", "Installing the signed BetterDiscord package.");
+    let installed = false;
     try {
         const { installVerifiedPackage } = await import("./packageInstaller");
         const api = (globalThis as any).BdApi;
         await installVerifiedPackage(api.Plugins.folder, tag, QUESTUI_VERSION, request.signal,
             () => isCurrentAccountSession(session) && state.questUI.kind === "available" && state.questUI.release.tagName === tag);
-        if (!request.signal.aborted) api.Plugins.reload("QuestUI.plugin.js");
+        installed = true;
+        if (!request.signal.aborted) {
+            recordOutcome("QUESTUI_UPDATE_SUCCEEDED", "QuestUI update completed", "success", "Verified package installed. Reloading QuestUI.");
+            // BetterDiscord reports a refused reload by returning false, not throwing.
+            if (await api.Plugins.reload("QuestUI.plugin.js") === false) throw new Error("BetterDiscord refused the reload.");
+        }
     } catch (error) {
         console.warn("[QuestUI] BetterDiscord update failed", error);
-        if (!request.signal.aborted) throw new Error("Could not install the signed package. Check Git, the signed tag and release files.");
+        if (!request.signal.aborted) {
+            const message = installed ? "The signed package was installed, but reload failed. Restart Discord to apply it."
+                : "Could not install the signed package. Check Git, the signed tag and release files.";
+            recordOutcome(installed ? "QUESTUI_PACKAGE_RELOAD_FAILED" : "QUESTUI_UPDATE_FAILED",
+                installed ? "QuestUI reload failed" : "QuestUI update stopped", "warning", message);
+            throw new Error(message);
+        }
     } finally { installation = undefined; }
 }
 export const managedNative = null;
