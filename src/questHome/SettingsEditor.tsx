@@ -15,7 +15,7 @@ const homeThemes = [
 // One offline raster atlas; crop the relevant cell without loading separate images.
 function HomeThemePreview({ index }: { index: number; }) {
     if (index === 0) return <div className="quest-ui-home-theme-default-art"><PresetGlyph kind="native" /></div>;
-    return <img className="quest-ui-home-theme-art" src={HOME_THEME_PREVIEW_ATLAS} alt="" aria-hidden="true" draggable={false} style={{ left: -(index % 4) * 100 + "%", top: -Math.floor(index / 4) * 100 + "%" }} />;
+    return <img className="quest-ui-home-theme-art" src={HOME_THEME_PREVIEW_ATLAS} alt="" aria-hidden="true" draggable={false} style={{ left: -((index - 1) % 3) * 100 + "%", top: -Math.floor((index - 1) / 3) * 100 + "%" }} />;
 }
 function moveHomeThemeCarousel(button: HTMLButtonElement, direction: -1 | 1) {
     const track = button.closest(".quest-ui-home-theme-carousel")?.querySelector<HTMLElement>(".quest-ui-home-theme-previews");

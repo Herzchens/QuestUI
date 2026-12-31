@@ -965,7 +965,7 @@
 .quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview:disabled { opacity: 1; background: var(--home-button); border-color: var(--home-border); cursor: not-allowed; }
 .quest-ui-home-slot.quest-ui-home-settings .quest-ui-home-theme-preview-selected { border-color: var(--home-accent); box-shadow: inset 0 0 0 1px var(--home-accent); }
 .quest-ui-home-slot .quest-ui-home-theme-preview-image { position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; }
-.quest-ui-home-slot .quest-ui-home-theme-art { position: absolute; display: block; width: 400%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
+.quest-ui-home-slot .quest-ui-home-theme-art { position: absolute; display: block; width: 300%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
 .quest-ui-home-slot .quest-ui-home-theme-preview-mark { position: absolute; top: 5px; right: 5px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #17151ec9; }
 .quest-ui-home-slot .quest-ui-home-theme-preview-mark svg { width: 13px; height: 13px; }
 .quest-ui-home-slot .quest-ui-home-theme-preview-selected .quest-ui-home-theme-preview-mark { background: var(--home-action); color: var(--home-action-text); }
