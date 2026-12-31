@@ -34,7 +34,7 @@ async function prepareDraft({ github, context, data, canonical, legacy }) {
     const { data: release } = await api.createRelease({
         ...repo, name: title, tag_name: tag, target_commitish: sha,
         draft: true, prerelease: version.includes("-"),
-        body: ["BetterDiscord for Discord PTB", "", "Source commit: " + sha, "", "~~~", line, "~~~"].join("\n")
+        body: ["BetterDiscord plugin for Discord Stable, PTB and Canary", "", "Source commit: " + sha, "", "~~~", line, "~~~"].join("\n")
     });
     if (!release.draft || release.tag_name !== tag || release.target_commitish !== sha) throw Error("Unexpected draft target");
     const { data: asset } = await api.uploadReleaseAsset({

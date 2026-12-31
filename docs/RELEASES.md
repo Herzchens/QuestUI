@@ -1,12 +1,14 @@
 # Release channels
 
-## v1.6.2 - Maintainer acceptance pending
+## v1.6.3 - Stable
 
-The candidate branch is `v1.6.2`. The version strings identify the artifact being tested. They do not establish a published release. Keep Stable on the existing published channel until the maintainer approves promotion.
+Release source: `main`. The version strings identify the source, not a published release. The published channel is determined by the [latest GitHub release](https://github.com/herzchens/questui/releases/latest).
 
-- Test Discord Stable with Vencord and Discord PTB with BetterDiscord separately. Verify all seven Dashboard themes across Light, Low, Medium, High, Max and Ultra. Quest Home remains Default only.
+- Test Vencord and BetterDiscord separately on the supported Discord desktop channels, including Stable, PTB and Canary for BetterDiscord. Verify all seven Dashboard themes across Light, Low, Medium, High, Max and Ultra. Quest Home remains Default only.
 - Compare account switching, launchers, refresh, Orb rewards, filters, Event Log, notifications and restart. Confirm explicit action boundaries and exercise failures without changing live Quest progress.
-- The experimental PTB bundle has no guaranteed release channel. If distribution is approved, build it from the exact reviewed commit before signing the annotated tag. Verify package metadata, then put the lowercase SHA-256 digest of the final bytes, two spaces and `QuestUI.plugin.js` on its own tag message line. Only those exact bytes may be attached. See [the PTB guide](BETTERDISCORD.md).
+- Confirm the Vencord Theme SDK v1 contract and Quest Home integration before graduation. Verify Orion companion compatibility against v4.10.7, v4.11.8 and v4.12.0.
+- BetterDiscord is supported on Stable, PTB and Canary. Discord Phoenix is not supported yet. Build it from the exact reviewed commit before signing the annotated tag. Verify package metadata, then put the lowercase SHA-256 digest of the final bytes, two spaces and `QuestUI.plugin.js` on its own tag message line. Only those exact bytes may be attached. See [the BetterDiscord guide](BETTERDISCORD.md).
+- BetterDiscord v1.6.2 and earlier cannot install updates themselves. State in the release notes that they need one manual upgrade.
 
 ## Manual BetterDiscord draft
 
@@ -16,7 +18,11 @@ Once the workflow is on the default branch, open **Actions → BetterDiscord dra
 
 Confirm that the source SHA in the draft matches the final signed commit. Copy the exact checksum line into the signed annotated tag message, push the verified tag separately and confirm its target before publishing manually. Never let the release form generate an unsigned tag. A draft is invisible to the updater.
 
-## v1.6.1 - Previous Stable
+## Previous Stable - v1.6.2
+
+- Added the Christmas theme, made Ultra a regular graphics preset and introduced the BetterDiscord PTB build. See the [changelog](../CHANGELOG.md).
+
+## v1.6.1
 
 - Source: `Herzchens/QuestUI` branch `main`.
 - The previous release used **v1.6.1**. The published channel is determined by the [latest GitHub release](https://github.com/Herzchens/QuestUI/releases/latest); version metadata alone does not publish a release.

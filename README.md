@@ -6,8 +6,9 @@ A live Quest Dashboard for Vencord and BetterDiscord.
 
 [![Release](https://img.shields.io/github/v/release/Herzchens/QuestUI?include_prereleases&label=Release&color=3B82F6)](https://github.com/Herzchens/QuestUI/releases)
 [![Stars](https://img.shields.io/github/stars/Herzchens/QuestUI?label=Stars&color=5865F2)](https://github.com/Herzchens/QuestUI/stargazers)
-[![Vencord](https://img.shields.io/badge/Vencord-Userplugin-5865F2)](https://vencord.dev/)
-[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-acceptance%20build-DA8C23)](docs/BETTERDISCORD.md)
+[![Vencord](https://img.shields.io/badge/Vencord-Userplugin-3B82F6)](https://vencord.dev/)
+[![BetterDiscord](https://img.shields.io/badge/BetterDiscord-supported-3B82F6)](docs/BETTERDISCORD.md)
+![Discord Phoenix](https://img.shields.io/badge/Discord%20Phoenix-not%20yet-ED4245)
 [![License](https://img.shields.io/github/license/Herzchens/QuestUI?label=License&color=3B82F6)](LICENSE)
 
 <!-- Release badge color by stage: alpha = ED4245 (red), beta = FEE75C (yellow), stable = 3B82F6 (blue). Change color= in the Release badge when the stage changes. -->
@@ -16,7 +17,7 @@ A live Quest Dashboard for Vencord and BetterDiscord.
 
 </div>
 
-QuestUI runs as a Vencord userplugin or a BetterDiscord desktop plugin. The BetterDiscord acceptance build targets Discord Stable, PTB and Canary. Both builds share one Dashboard with live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you don't need to open Discord's Quest Home if you can do everything in the Dashboard. I still improve the native Quest Home in case you don't like the Dashboard.
+QuestUI runs as a Vencord userplugin or a BetterDiscord desktop plugin. BetterDiscord is supported on Discord Stable, PTB and Canary. Discord Phoenix is not supported yet. Both builds share one Dashboard with live progress, Orb rewards, expiry timers, notifications and diagnostics. The goal is simple: you don't need to open Discord's Quest Home if you can do everything in the Dashboard. I still improve the native Quest Home in case you don't like the Dashboard.
 
 QuestUI is a UI and diagnostics layer, not a Quest-completion engine. It reflects Discord's real state. Accepting Quests and claiming rewards only happens when you explicitly authorize it. Beyond that it only does housekeeping: refreshing the Quest list, checking for updates, sending notifications and, with Orion, enforcing Ignore.
 
@@ -283,13 +284,18 @@ When you Ignore a Quest, QuestUI saves your choice first and then tells Orion.
 
 ## 📦 Installation
 
-### BetterDiscord desktop (acceptance build)
+| Host | Status |
+| --- | --- |
+| Vencord | Supported |
+| BetterDiscord (Stable, PTB, Canary) | Supported |
+
+### BetterDiscord desktop
 
 1. Open [GitHub Releases](https://github.com/Herzchens/QuestUI/releases) and choose a release that includes **`QuestUI.plugin.js`**. If the asset is absent, see the [source build instructions](docs/BETTERDISCORD.md).
-2. In the BetterDiscord installation being tested, open **Settings → BetterDiscord → Plugins → Open Plugins Folder**. Back up any existing copy outside that folder.
+2. In BetterDiscord, open **Settings → BetterDiscord → Plugins → Open Plugins Folder**. Back up any existing copy outside that folder.
 3. Place `QuestUI.plugin.js` in the folder and enable **QuestUI**. Keep the filename unchanged. The source archive and Vencord plugin directory cannot be installed here.
 
-The bundle accepts Discord Stable, PTB and Canary. See [BetterDiscord capabilities, updates and limitations](docs/BETTERDISCORD.md). Do not run both QuestUI builds in the same Discord installation.
+The plugin runs on Discord Stable, PTB and Canary. See [BetterDiscord capabilities, updates and limitations](docs/BETTERDISCORD.md). Do not run both QuestUI builds in the same Discord installation.
 
 ### Vencord requirements
 
@@ -377,9 +383,9 @@ git -C "$env:LOCALAPPDATA\OrionVencord\src\userplugins\QuestUI" pull --ff-only
 
 If `src/userplugins/QuestUI` is not a Git checkout, move it aside instead of deleting it, then clone again.
 
-## 🧪 BetterDiscord desktop (acceptance build)
+## 🧪 BetterDiscord desktop
 
-The BetterDiscord acceptance build targets Discord Stable, PTB and Canary. Official support requires live validation. It shares the Dashboard, seven themes, graphics, Quest actions and diagnostic views with the Vencord build. Host settings, storage and package installation use BetterDiscord APIs. Read the [BetterDiscord guide](docs/BETTERDISCORD.md) for testing, update requirements and limitations.
+QuestUI supports BetterDiscord on Discord Stable, PTB and Canary. It shares the Dashboard, seven themes, graphics, Quest actions and diagnostic views with the Vencord build. Host settings, storage and package installation use BetterDiscord APIs. Read the [BetterDiscord guide](docs/BETTERDISCORD.md) for updates, building from source and limitations.
 
 ## 🔒 Security
 
@@ -472,7 +478,7 @@ No. It decorates and reorganizes the native page, and Discord's own cards and ac
 <details>
 <summary><b>Does BetterDiscord work?</b></summary>
 <br>
-The desktop acceptance build targets Stable, PTB and Canary. Install <code>QuestUI.plugin.js</code> from a release that includes it, or follow the <a href="docs/BETTERDISCORD.md">source build guide</a>. Live validation is required before official support.
+Yes, on Stable, PTB and Canary. Install <code>QuestUI.plugin.js</code> from a release that includes it, or follow the <a href="docs/BETTERDISCORD.md">source build guide</a>. Discord Phoenix is not supported yet.
 </details>
 
 <details>

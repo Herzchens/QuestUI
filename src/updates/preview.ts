@@ -16,8 +16,8 @@ export function parseUpdatePreview(value: unknown): UpdatePreview | null {
 }
 const head = "1".repeat(40), target = "2".repeat(40), main = "3".repeat(40);
 export function previewRelease({scenario, product}: UpdatePreview): AvailableUpdateState {
-    const installed = product === "questui" ? "v1.6.0" : "v4.11.5";
-    const next = product === "questui" ? "v1.6.1" : "v4.11.6";
+    const installed = product === "questui" ? "v1.6.2" : "v4.11.5";
+    const next = product === "questui" ? "v1.6.3" : "v4.11.6";
     return {
         kind: "available", installed,
         release: { tagName: next + (scenario === "beta" ? "-beta1" : ""), name: "Simulated release (DEV PREVIEW)", htmlUrl: "", publishedAt: null, prerelease: scenario === "beta", draft: false },
@@ -28,7 +28,7 @@ export function previewSnapshot(real: UpdateSnapshot, preview: UpdatePreview): U
     const health = { lastSuccessfulCheckAt: null, error: null };
     return { ...real, checking: false, checkedAt: null, automaticChecksEnabled: true,
         questUIHealth: health, orionHealth: health,
-        questUI: preview.product === "questui" ? previewRelease(preview) : { kind: "up-to-date", installed: "v1.6.0" },
+        questUI: preview.product === "questui" ? previewRelease(preview) : { kind: "up-to-date", installed: "v1.6.2" },
         orion: preview.product === "orion" ? previewRelease(preview) : { kind: "up-to-date", installed: "v4.11.6" }
     };
 }
@@ -48,12 +48,12 @@ export function previewInspection({scenario, product}: UpdatePreview): ManagedRe
     add("checkout", "Managed checkout", "pass", "Official origin and repository root verified");
     add("git-context","Git execution context","pass","No inherited repository overrides (simulated)");
     add("index", "Git operation / index", "pass", "No active operation or hidden entries");
-    add("branch", "Current branch", wrongBranch ? product === "orion" ? "fail" : "warning" : "pass", wrongBranch ? "feat/v1.6.0" : "main");
+    add("branch", "Current branch", wrongBranch ? product === "orion" ? "fail" : "warning" : "pass", wrongBranch ? "feat/v1.6.3" : "main");
     add("head", "HEAD SHA", "pass", head);
     add("work", "Local work", dirty ? product === "questui" ? "fail" : "warning" : "pass", dirty ? "3 changed or untracked entries" : "Clean");
     add("history", "Official main history", networkFailed ? "not-run" : "pass", networkFailed ? "Not checked" : main);
     add("upgrade","Release eligibility","pass","Eligible release");
-    add("version","Source version","pass",product==="questui"?"v1.6.0":"v4.11.5");
+    add("version","Source version","pass",product==="questui"?"v1.6.2":"v4.11.5");
     add("loaded","Loaded/source version","pass","Matched");
     add("tag","Local release tag",product==="orion"?"na":"pass",product==="orion"?"Not installed by Orion updater":"No conflict");
     add("storage","Recovery storage","pass","Sufficient (simulated)");
@@ -64,5 +64,5 @@ export function previewInspection({scenario, product}: UpdatePreview): ManagedRe
     add("ignored", "Ignored-file collisions", "pass", "None");
     add("runtime", "Existing Vencord runtime", "pass", "Required files and tree verified");
     return { ok: !blocked, status: blocked ? "failed" : "ready", message: "DEV PREVIEW: " + (blocked ? "Update blocked (simulated)." : "No real update will run."),
-        fromCommit: head, preflight: { checks, branch: wrongBranch ? "feat/v1.6.0" : "main", targetCommit: blocked ? undefined : target } };
+        fromCommit: head, preflight: { checks, branch: wrongBranch ? "feat/v1.6.3" : "main", targetCommit: blocked ? undefined : target } };
 }

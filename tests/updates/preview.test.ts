@@ -17,7 +17,7 @@ assert.equal(previewInspection(parseUpdatePreview("signature:orion")!).preflight
 assert.equal(previewInspection(parseUpdatePreview("warning:orion")!).ok,false);
 assert.equal(previewInspection(parseUpdatePreview("dirty:orion")!).ok,true);
 const health={lastSuccessfulCheckAt:null,error:null};
-const real:UpdateSnapshot={checking:false,checkedAt:null,automaticChecksEnabled:false,questUIHealth:health,orionHealth:health,questUI:{kind:"idle",installed:"v1.6.0"},orion:{kind:"not-installed",installed:null}};
+const real:UpdateSnapshot={checking:false,checkedAt:null,automaticChecksEnabled:false,questUIHealth:health,orionHealth:health,questUI:{kind:"idle",installed:"v1.6.2"},orion:{kind:"not-installed",installed:null}};
 const rendered=previewSnapshot(real,parseUpdatePreview("beta:orion")!);
 assert.equal(rendered.orion.kind,"available");
 assert.equal(real.orion.kind,"not-installed");

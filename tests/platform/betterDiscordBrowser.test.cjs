@@ -5,7 +5,7 @@ const { resolve } = require("node:path");
 const { buildSync } = require("esbuild");
 const puppeteer = require("puppeteer-core");
 
-async function test(hostname, smokeOnly = false) {
+async function test(hostname) {
     const bundle = buildSync({
         stdin: {
             contents: 'window.BdApi={React:require("react"),ReactDOM:{...require("react-dom"),...require("react-dom/client")}};window.mount=require("react-dom/client").createRoot(document.querySelector("main"));window.module={exports:{}};',
@@ -92,18 +92,6 @@ async function test(hostname, smokeOnly = false) {
             mount.render(plugin.getSettingsPanel());
         });
         await page.waitForSelector("main #top");
-        if (smokeOnly) {
-            await page.waitForSelector("header [data-host-button]");
-            await page.click("header [data-host-button]");
-            await page.waitForSelector("dialog article");
-            // The host owns the settings React root, not the plugin.
-            await page.evaluate(() => { mount.unmount(); plugin.stop(); });
-            await page.waitForFunction(() => !document.querySelector("canvas,dialog,article,[data-questui-launcher]") && listeners.size === 0);
-            await page.waitForFunction(() => [...document.querySelectorAll("style")].every(el => questuiStyleBaseline.includes(el)) && document.querySelectorAll("style").length === questuiStyleBaseline.length);
-            assert.deepEqual(errors, []);
-            console.log(`BetterDiscord packaged ${hostname}: launcher, Dashboard and teardown PASS`);
-            return;
-        }
         assert.equal(await page.$eval("main #previews", el => el.checked), false, "malformed legacy preferences must not opt in to prereleases");
         assert.equal(await page.$eval("main #detailedStatus", el => el.checked), false);
         assert.equal(await page.$$eval("main [role=switch]", nodes => nodes.length), 12);
@@ -200,7 +188,7 @@ async function test(hostname, smokeOnly = false) {
         await page.evaluate(() => {
             window.fetch = async () => new Response(JSON.stringify([
                 { tag_name: "v9.0.0", assets: [] },
-                { tag_name: "v1.6.3-preview.16", prerelease: true, assets: [{ name: "QuestUI.plugin.js", state: "uploaded" }] }
+                { tag_name: "v1.6.4-preview.16", prerelease: true, assets: [{ name: "QuestUI.plugin.js", state: "uploaded" }] }
             ]));
         });
         assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-native-orb]")].every(el => getComputedStyle(el).filter.includes("invert(1)"))), true);
@@ -212,7 +200,7 @@ async function test(hostname, smokeOnly = false) {
         await page.keyboard.press("Escape");
         await page.click(".quest-ui-update-center-button");
         await page.waitForSelector(".quest-ui-update-check-button");
-        assert.ok(await page.$eval(".quest-ui-update-panel", el => el.innerText.includes("v1.6.2")));
+        assert.ok(await page.$eval(".quest-ui-update-panel", el => el.innerText.includes("v1.6.3")));
         await page.evaluate(() => { window.realFeed = window.fetch; window.fetch = async () => new Response("[]"); });
         await page.click(".quest-ui-update-check-button");
         await page.waitForFunction(() => document.querySelector(".quest-ui-update-panel").innerText.includes("Up to date"));
@@ -220,7 +208,7 @@ async function test(hostname, smokeOnly = false) {
         await page.evaluate(() => { window.fetch = window.realFeed; });
         await page.click(".quest-ui-update-check-button");
         await page.waitForFunction(() => document.querySelector(".quest-ui-update-panel").innerText.includes("preview.16"));
-        await page.waitForFunction(() => BdApi.Data.load("QuestUI", "events-123")?.some(row => row.eventCode === "QUESTUI_UPDATE_AVAILABLE" && row.detail?.toVersion === "v1.6.3-preview.16"));
+        await page.waitForFunction(() => BdApi.Data.load("QuestUI", "events-123")?.some(row => row.eventCode === "QUESTUI_UPDATE_AVAILABLE" && row.detail?.toVersion === "v1.6.4-preview.16"));
         // The same release must not generate duplicate account-scoped Center events.
         await page.click(".quest-ui-update-check-button");
         await page.waitForFunction(() => BdApi.Data.load("QuestUI", "events-123")?.filter(row => row.eventCode === "updates.checked").length >= 3);
@@ -469,14 +457,14 @@ async function test(hostname, smokeOnly = false) {
             await page.waitForFunction(() => [...document.querySelectorAll("style")].every(el => questuiStyleBaseline.includes(el)) && document.querySelectorAll("style").length === questuiStyleBaseline.length);
         }
         assert.deepEqual(errors, []);
-        console.log("BetterDiscord packaged dashboard: Quest Home toggle, 42 theme/quality cases, Orbs, refresh, sort, switch and teardown PASS");
+        console.log(`BetterDiscord packaged ${hostname}: Quest Home toggle, 42 theme/quality cases, Orbs, refresh, sort, switch and teardown PASS`);
     } finally {
         await browser.close();
     }
 }
 async function main() {
     await test("ptb.discord.com");
-    await test("discord.com", true);
-    await test("canary.discord.com", true);
+    await test("discord.com");
+    await test("canary.discord.com");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

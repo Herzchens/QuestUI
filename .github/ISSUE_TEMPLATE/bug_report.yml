@@ -82,6 +82,7 @@ body:
         - UserpluginInstaller
         - Vencord source or dev checkout
         - Orion devbuild installer
+        - BetterDiscord plugin
         - Other
     validations:
       required: true

@@ -1,6 +1,15 @@
 # Changelog
 
-## v1.6.2 - Unreleased
+## v1.6.3 - 2027-01-01
+
+- Prepare Quest Home Integration and the Vencord Theme SDK v1 for supported status, retaining Default-only Quest Home styling and the existing trusted-local CSS contract.
+- Remove unused seasonal theme placeholders. The built-in Dashboard catalogue contains seven themes.
+- BetterDiscord is now fully supported on Discord Stable, PTB and Canary, with the shared native Orb eligibility rules and update-notification deduplication. Discord Phoenix is not supported yet.
+- Accept OrionQuests v4.12.0 shared game-session scheduler metadata while retaining the v4.10.7 companion minimum.
+- Fixed one-click updates on BetterDiscord, which could not run because BetterDiscord does not provide the Node modules the installer required. The signed tag is now verified inside Discord without Git. Earlier builds need one manual upgrade.
+- Recognize account enrollment restrictions in Event Log and Notification Center without confusing them with a stopped Orion engine. Use official upstream exclusion API releases in the compatibility matrix.
+
+## v1.6.2 - 2026-12-24
 
 - Ultra is now a regular graphics preset across all seven Dashboard themes. Max remains the default.
 
