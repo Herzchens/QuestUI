@@ -16,7 +16,6 @@ import { useHomeContrast } from "./contrast";
 import { HomeCategoryResults } from "./CategoryResults";
 import { useHomeNativePresentation, type HomeCardMount } from "./nativePresentation";
 import { HomeCardActions, blockIgnoredHomeAccept } from "./HomeCardActions";
-import { PreviewFeatureBadge } from "./PreviewFeatureBadge";
 import { HomeClaimedHistory } from "./HomeClaimedHistory";
 import { HomeBatchControls, type NativeHomeScope } from "./BatchControls";
 import "./home.css";
@@ -245,7 +244,7 @@ function HomeLayout({ Layout, native, value, session }: { Layout: ComponentType<
         if (isCurrentAccountSession(session)) setEdit(current => current ? null : { base: value, draft: value });
     }} />;
     if (!enabled && !edit) return <Layout {...nativeLayoutOnly(native)} header={addHomeHeaderToggle(native.header, trigger)} />;
-    const tools = <>{enabled && <PreviewFeatureBadge />}<HomeHeaderTools trigger={trigger} enabled={enabled} editing={!!edit} /></>;
+    const tools = <><HomeHeaderTools trigger={trigger} enabled={enabled} editing={!!edit} /></>;
     const scope = nativeScope(native);
     const nativeHeader = React.isValidElement<NativeHeader>(native.header) ? native.header.props : null;
     const filter = resolveHomeFilter(scope, nativeHeader, statusFilter);

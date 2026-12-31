@@ -127,7 +127,6 @@ const modules: Record<string,any> = {
     "./contrast":{useHomeContrast:()=>()=>{}},
     "./nativePresentation":{useHomeNativePresentation:()=>{}},
     "./HomeCardActions":{HomeCardActions:"home-card-actions",blockIgnoredHomeAccept:()=>{}},
-    "./PreviewFeatureBadge":{PreviewFeatureBadge:"preview-feature-badge"},
     "./HomeClaimedHistory":{HomeClaimedHistory:"claimed-history"},
     "./CategoryResults":{HomeCategoryResults:"category-results"},
     "./home.css":{},
@@ -284,7 +283,7 @@ function headerButton(page:Node) {
 }
 let page=renderLayout();
 const headerChildren=nativePage(page).props.header.props.endContent.props.children;
-assert.equal(all(headerChildren,n=>n.type==="preview-feature-badge").length,1);
+assert.equal(all(headerChildren,n=>n.type==="preview-feature-badge").length,0);
 const headerIsland=all(headerChildren,n=>!!n.props?.trigger)[0];
 assert.ok(headerIsland);
 const island=headerIsland.type(headerIsland.props);

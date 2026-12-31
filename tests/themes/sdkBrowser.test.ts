@@ -43,6 +43,11 @@ try {
         check(rejected, "invalid or escaping CSS accepted");
     }
     const unregister = sdk.api.register(pkg);
+    check(sdk.api.apiVersion === 1, "public SDK version changed");
+    check(sdk.api.getThemes().some(theme => theme.value === pkg.id && theme.label === pkg.label), "registered theme missing from public catalogue");
+    let duplicateRejected = false;
+    try { sdk.api.register(pkg); } catch { duplicateRejected = true; }
+    check(duplicateRejected, "duplicate registration accepted");
     check(root.children.length === 0, "registration enabled CSS before selection");
     controller.select(pkg.id);
     check(root.children.length === 1, "missing custom style node");
@@ -58,6 +63,13 @@ try {
     let rejected = false;
     try { sdk.styles.validate(styleKey); } catch { rejected = true; }
     check(rejected, "style ownership not released");
+    const replacement = sdk.api.register(pkg);
+    unregister();
+    check(sdk.api.getThemes().some(theme => theme.value === pkg.id), "stale disposer removed replacement registration");
+    controller.select(pkg.id);
+    check(sdk.api.getActiveTheme() === pkg.id && root.children.length === 1, "replacement not active");
+    replacement();
+    check(sdk.api.getActiveTheme() === "default" && root.children.length === 0, "replacement leaked style");
     // Two simultaneous surfaces, including an independently mounted portal.
     const dashboard = document.createElement("div");
     dashboard.className = "quest-ui-theme-terminal";

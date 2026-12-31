@@ -3,7 +3,6 @@ import { showToast } from "@webpack/common";
 import { useAccountAppearance } from "../plugin/appearance";
 import { captureAccountSession, isCurrentAccountSession, type AccountSession } from "../plugin/accountSession";
 import settings from "../plugin/settings";
-import { PreviewFeatureBadge } from "./PreviewFeatureBadge";
 import { applyHomePreferences, readHomePreferences, editHomePreference, type HomePreferences } from "./logic";
 
 export function useHomePreferences() {
@@ -23,7 +22,7 @@ export function QuestHomeIntegrationSetting() {
     const { value, ready, session } = useHomePreferences();
     return <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
         <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
-            <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}><strong>Quest Home Integration</strong><PreviewFeatureBadge /></span>
+            <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}><strong>Quest Home Integration</strong></span>
             <span style={{ color: "var(--text-muted)" }}>Use the enhanced Quest Home for this account. Turn off to restore Discord's native layout.</span>
         </span>
         <Switch checked={value.enabled} disabled={!ready} onChange={enabled => {

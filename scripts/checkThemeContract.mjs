@@ -525,7 +525,6 @@ function nativeHomeStyleFailures(source) {
         ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions svg",
         ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-action-ignore-glyph",
         ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions .quest-ui-card-open-icon",
-        ".quest-ui-home-preview-feature-badge",
         ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-secondary-action",
         ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-action-row",
         ".quest-ui-home-enhanced:not([data-questui-home-status=\"claimed\"]) .quest-ui-home-tile .quest-ui-home-native-primary-action",
@@ -781,7 +780,7 @@ function selfTestNativeHome() {
         throw new Error("self-test: computed tokens must not escape the owning theme");
     if (nativeHomeStyleFailures(".quest-ui-home-slot { color: red; } .theme-light .quest-ui-home-slot { color: blue; } .quest-ui-home-slot button:disabled { opacity: .5; }").length) throw Error("self-test: scoped native Home style rejected");
     if (nativeHomeStyleFailures('.quest-ui-home-header-island .quest-ui-home-header-item:hover .quest-ui-home-header-reveal { opacity: 1; } .quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-available) { display: none; }').length) throw Error("self-test: scoped native Home controls rejected");
-    for (const source of ['.quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-claimable) { display: none; }', ".quest-ui-home-slot button, body { color: red; }", ".quest-ui-home-slot + div { color: red; }", ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions + body { color: red; }", ".quest-ui-home-preview-feature-badge + div { color: red; }", "@import \"outside.css\";", ".quest-ui-home-slot button { background: url(test); }"]) {
+    for (const source of ['.quest-ui-home-enhanced[data-questui-home-status="available"] .quest-ui-home-tile:not(.quest-ui-home-tile-claimable) { display: none; }', ".quest-ui-home-slot button, body { color: red; }", ".quest-ui-home-slot + div { color: red; }", ".quest-ui-home-enhanced .quest-ui-home-tile .quest-ui-home-card-actions + body { color: red; }", ".quest-ui-home-header-island + div { color: red; }", "@import \"outside.css\";", ".quest-ui-home-slot button { background: url(test); }"]) {
         if (!nativeHomeStyleFailures(source).length) throw Error("self-test: native Home style escape accepted");
     }
 }

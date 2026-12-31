@@ -222,7 +222,7 @@ Ultra does not apply to Quest Home, and the Theme SDK cannot provide Ultra effec
 
 For developers, you can enable local-only performance measurements by setting `data-questui-performance="true"` on the document element. Nothing is sent anywhere.
 
-## 🏠 Quest Home Integration (Preview Feature)
+## 🏠 Quest Home Integration
 
 QuestUI can enhance Discord's own Quest Home page without replacing it. It wraps the native page, so Discord's cards, scrolling, search and actions keep working.
 
@@ -454,7 +454,7 @@ No. Clearing the inbox only affects that account's unread, read and clear state.
 <details>
 <summary><b>Can I create custom themes?</b></summary>
 <br>
-Yes, as a trusted local Vencord userplugin using the CSS-only Theme SDK v1. It does not download themes, run theme scripts, expose Quest or Orion state, or provide Ultra effects, Quest Home theming or BetterDiscord support. Custom CSS is not a security sandbox: it can hide or imitate controls and request network URLs, so only install themes you have reviewed. See the <a href="docs/THEME_SDK.md">Theme SDK guide</a> for registration, constraints and lifecycle.
+Yes, through the supported CSS-only Theme SDK v1 for trusted local Vencord userplugins. It does not download themes, run theme scripts, expose Quest or Orion state, or provide Ultra effects, Quest Home theming or BetterDiscord support. Custom CSS is not a security sandbox: it can hide or imitate controls and request network URLs, so only install themes you have reviewed. See the <a href="docs/THEME_SDK.md">Theme SDK guide</a> for registration, constraints and lifecycle.
 </details>
 
 <details>

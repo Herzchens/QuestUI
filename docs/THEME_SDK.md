@@ -1,6 +1,6 @@
 # QuestUI Theme SDK (API v1)
 
-The v1 SDK is for **trusted, locally installed Vencord userplugins**. It accepts CSS-only theme packages. It does not download themes, execute theme scripts, expose Discord/Orion state or accept existing Vencord managed-style names. Built-in themes retain their complete independent CSS.
+The supported v1 SDK is for **trusted, locally installed Vencord userplugins**. It accepts CSS-only theme packages. It does not download themes, execute theme scripts, expose Discord/Orion state or accept existing Vencord managed-style names. Built-in themes retain their complete independent CSS.
 
 ## Register a theme
 
