@@ -618,11 +618,11 @@ jobs:
           pnpm exec tsx src/userplugins/QuestUI/tests/platform/filterPreferenceParity.test.ts
           node src/userplugins/QuestUI/tests/platform/toastContract.test.mjs
 
-      - name: Test BetterDiscord PTB adapter
+      - name: Test BetterDiscord desktop adapter
         working-directory: vencord
         run: pnpm exec tsx src/userplugins/QuestUI/tests/platform/betterDiscord.test.ts
 
-      - name: Build BetterDiscord PTB package
+      - name: Build BetterDiscord desktop package
         working-directory: vencord
         run: node src/userplugins/QuestUI/scripts/buildBetterDiscord.mjs dist/QuestUI.plugin.js
 
@@ -746,6 +746,12 @@ jobs:
           - variant: official-v4.12.0
             repository: nyxxbit/discord-quest-completer
             ref: 264351f12276f6b37beed17ee6ec56715ad50c5d
+          - variant: official-v4.11.8
+            repository: nyxxbit/discord-quest-completer
+            ref: fa5ff8ee0edef52a07708597537d472fa637e60d
+          - variant: official-v4.10.7
+            repository: nyxxbit/discord-quest-completer
+            ref: a7ae4d1a41d345cf1844e10cbf2ba3c7c8182c9f
     steps:
       - name: Checkout QuestUI
         uses: actions/checkout@v7
@@ -824,12 +830,14 @@ jobs:
               exit 1
             fi
           done
-          for marker in subscribeEvents getSchedulerSnapshot subscribeSchedulerState; do
-            if ! grep -Fq "$marker" "$surface"; then
-              echo "Missing Orion optional v1.3 companion capability marker: $marker" >&2
-              exit 1
-            fi
-          done
+          if [[ "${{ matrix.variant }}" != 'official-v4.10.7' ]]; then
+            for marker in subscribeEvents getSchedulerSnapshot subscribeSchedulerState setExcludedQuests; do
+              if ! grep -Fq "$marker" "$surface"; then
+                echo "Missing Orion companion capability marker: $marker" >&2
+                exit 1
+              fi
+            done
+          fi
 
       - name: Verify pinned Orion exclusion contract
         if: matrix.variant == 'official-v4.12.0'
