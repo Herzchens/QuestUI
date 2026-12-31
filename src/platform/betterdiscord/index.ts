@@ -33,6 +33,10 @@ type ReactAPI = typeof import("react");
 type BetterDiscordAPI = BetterDiscordReadHost & { React: ReactAPI;
     ReactDOM?: { createRoot(el: HTMLElement): { render(node: import("react").ReactNode): void; unmount(): void; }; };
     Data?: { load(plugin: string, key: string): unknown; save(plugin: string, key: string, value: unknown): void; }; };
+function supportedDiscordHost(): boolean {
+    const hostname = globalThis.location?.hostname;
+    return hostname === "discord.com" || hostname === "ptb.discord.com" || hostname === "canary.discord.com";
+}
 function host(): BetterDiscordAPI {
     const api = (globalThis as typeof globalThis & { BdApi?: BetterDiscordAPI; }).BdApi;
     if (!api?.React?.createElement || !api.React.useSyncExternalStore || typeof api.Webpack?.getStore !== "function") {
@@ -96,7 +100,7 @@ export default class QuestUIPreview {
     private releaseHome?: () => void;
     private releaseCounters?: () => void;
     start() {
-        if (globalThis.location?.hostname !== "ptb.discord.com" || this.active) return;
+        if (!supportedDiscordHost() || this.active) return;
         const api = host();
         this.active = true;
         try { this.startActive(api); }
@@ -122,7 +126,7 @@ export default class QuestUIPreview {
         bindReload(this.session.refresh);
         this.session.start();
         this.releaseHome = startHome(this.session);
-        if (this.launcher || globalThis.location?.hostname !== "ptb.discord.com" || !api.ReactDOM?.createRoot) return;
+        if (this.launcher || !supportedDiscordHost() || !api.ReactDOM?.createRoot) return;
         const HeaderButton = nativeComponent(".HEADER_BAR_BADGE_BOTTOM,", 'position:"bottom"');
         const QuestIcon = nativeComponent('"M7.5 21.7a8.95');
         const renderers: ((priority: Priority, detailed: boolean) => void)[] = [];

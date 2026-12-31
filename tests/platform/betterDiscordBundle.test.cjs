@@ -21,7 +21,7 @@ test("load the exact desktop artifact as CommonJS", () => {
     assert.equal(typeof new Plugin().getSettingsPanel, "function");
 });
 
-test("Stable, Canary and lookalike hosts never query stores or write settings", () => {
+test("Non-Discord and lookalike hosts never query stores or write settings", () => {
     let calls = 0;
     const unexpected = () => { calls++; throw Error("inactive host"); };
     globalThis.BdApi = {
@@ -30,7 +30,7 @@ test("Stable, Canary and lookalike hosts never query stores or write settings", 
         Data: { load: unexpected, save: unexpected }
     };
     try {
-        for (const hostname of ["discord.com", "canary.discord.com", "ptb.discord.com.invalid", ""]) {
+        for (const hostname of ["discord.com.invalid", "ptb.discord.com.invalid", "canary.discord.com.invalid", "example.com", ""]) {
             globalThis.location = { hostname };
             // Bind the inactive host before evaluating the exact distributed file.
             const plugin = new (loadFresh())();
@@ -46,26 +46,28 @@ test("Stable, Canary and lookalike hosts never query stores or write settings", 
     }
 });
 
-test("missing PTB host APIs fail clearly and stop remains safe", () => {
-    globalThis.location = { hostname: "ptb.discord.com" };
-    try {
-        const React = { createElement() {}, useSyncExternalStore() {} };
-        const Webpack = { getStore() { throw Error("must not read stores before host validation"); } };
-        const ReactDOM = { createRoot() { throw Error("must not mount before host validation"); } };
-        for (const [api, expected] of [
-            [undefined, /BetterDiscord React and Webpack APIs/],
-            [{}, /BetterDiscord React and Webpack APIs/],
-            [{ React, ReactDOM }, /BetterDiscord React and Webpack APIs/],
-            [{ Webpack, ReactDOM }, /BetterDiscord React and Webpack APIs/],
-            [{ React, Webpack }, /BetterDiscord ReactDOM API/]
-        ]) {
-            globalThis.BdApi = api;
-            const plugin = new (loadFresh())();
-            assert.throws(() => plugin.start(), expected);
-            plugin.stop();
+for (const hostname of ["discord.com", "ptb.discord.com", "canary.discord.com"]) {
+    test(`missing host APIs on ${hostname} fail clearly and stop remains safe`, () => {
+        globalThis.location = { hostname };
+        try {
+            const React = { createElement() {}, useSyncExternalStore() {} };
+            const Webpack = { getStore() { throw Error("must not read stores before host validation"); } };
+            const ReactDOM = { createRoot() { throw Error("must not mount before host validation"); } };
+            for (const [api, expected] of [
+                [undefined, /BetterDiscord React and Webpack APIs/],
+                [{}, /BetterDiscord React and Webpack APIs/],
+                [{ React, ReactDOM }, /BetterDiscord React and Webpack APIs/],
+                [{ Webpack, ReactDOM }, /BetterDiscord React and Webpack APIs/],
+                [{ React, Webpack }, /BetterDiscord ReactDOM API/]
+            ]) {
+                globalThis.BdApi = api;
+                const plugin = new (loadFresh())();
+                assert.throws(() => plugin.start(), expected);
+                plugin.stop();
+            }
+        } finally {
+            delete globalThis.location;
+            delete globalThis.BdApi;
         }
-    } finally {
-        delete globalThis.location;
-        delete globalThis.BdApi;
-    }
-});
+    });
+}

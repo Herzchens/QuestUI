@@ -1,11 +1,11 @@
 /* Exercise the distributed file against a simulated BdApi in real Chromium.
- * Desktop store discovery and BetterDiscord's settings modal still need PTB. */
+ * Desktop store discovery and BetterDiscord's settings modal still need live validation. */
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
 const { buildSync } = require("esbuild");
 const puppeteer = require("puppeteer-core");
 
-async function test() {
+async function test(hostname, smokeOnly = false) {
     const bundle = buildSync({
         stdin: {
             contents: 'window.BdApi={React:require("react"),ReactDOM:{...require("react-dom"),...require("react-dom/client")}};window.mount=require("react-dom/client").createRoot(document.querySelector("main"));window.module={exports:{}};',
@@ -28,7 +28,7 @@ async function test() {
         await page.setViewport({ width: 1600, height: 1040 });
         await page.setRequestInterception(true);
         page.on("request", req => req.isNavigationRequest() ? req.respond({ contentType: "text/html", body: '<body style="width:540px;background:#202028;color:white;font:14px Arial"><header style="position:fixed;right:100px;top:0"><div class="toolbar_test"></div></header><section class="panels_test" style="position:fixed;left:150px;bottom:10px"><button aria-label="User Settings"></button></section><main></main>' }) : req.abort());
-        await page.goto("https://ptb.discord.com/quest-home");
+        await page.goto(`https://${hostname}/quest-home`);
         await page.addScriptTag({ content: bundle.outputFiles[0].text });
         await page.addScriptTag({ path: resolve(process.argv[2]) });
         await page.evaluate(() => {
@@ -92,6 +92,18 @@ async function test() {
             mount.render(plugin.getSettingsPanel());
         });
         await page.waitForSelector("main #top");
+        if (smokeOnly) {
+            await page.waitForSelector("header [data-host-button]");
+            await page.click("header [data-host-button]");
+            await page.waitForSelector("dialog article");
+            // The host owns the settings React root, not the plugin.
+            await page.evaluate(() => { mount.unmount(); plugin.stop(); });
+            await page.waitForFunction(() => !document.querySelector("canvas,dialog,article,[data-questui-launcher]") && listeners.size === 0);
+            await page.waitForFunction(() => [...document.querySelectorAll("style")].every(el => questuiStyleBaseline.includes(el)) && document.querySelectorAll("style").length === questuiStyleBaseline.length);
+            assert.deepEqual(errors, []);
+            console.log(`BetterDiscord packaged ${hostname}: launcher, Dashboard and teardown PASS`);
+            return;
+        }
         assert.equal(await page.$eval("main #previews", el => el.checked), false, "malformed legacy preferences must not opt in to prereleases");
         assert.equal(await page.$eval("main #detailedStatus", el => el.checked), false);
         assert.equal(await page.$$eval("main [role=switch]", nodes => nodes.length), 12);
@@ -430,4 +442,9 @@ async function test() {
         await browser.close();
     }
 }
-test().catch(error => { console.error(error); process.exitCode = 1; });
+async function main() {
+    await test("ptb.discord.com");
+    await test("discord.com", true);
+    await test("canary.discord.com", true);
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
