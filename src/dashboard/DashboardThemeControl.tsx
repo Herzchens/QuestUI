@@ -4,7 +4,6 @@ import { useAccountAppearance } from "../plugin/appearance";
 import type { AppearanceSnapshot } from "../plugin/appearanceLogic";
 import { chooseAccountTheme, useDashboardThemeId, useDashboardThemeOptions } from "../themes/runtime";
 import { DashboardChoiceMenu } from "./DashboardChoiceMenu";
-import { withSeasonalThemePreviews } from "../themes/seasonalPreviews";
 
 // Phosphor Icons Palette Bold (MIT; see THIRD_PARTY_NOTICES.md).
 function PaletteIcon() {
@@ -49,7 +48,7 @@ function ThemeControl({ appearance }: { appearance: AppearanceSnapshot; }) {
                     dashboardSurface
                     title="Dashboard theme"
                     ariaLabel="Choose Dashboard theme"
-                    options={withSeasonalThemePreviews(options)}
+                    options={options}
                     selectedValue={activeId}
                     onSelect={select}
                 />

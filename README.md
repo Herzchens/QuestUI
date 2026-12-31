@@ -12,7 +12,7 @@ A live Quest Dashboard for Vencord and BetterDiscord.
 
 <!-- Release badge color by stage: alpha = ED4245 (red), beta = FEE75C (yellow), stable = 3B82F6 (blue). Change color= in the Release badge when the stage changes. -->
 
-[Integrate](#-integrate-with-questui) · [Features](#-features) · [Themes](#-themes-and-graphics) · [Quest Home](#-quest-home-integration-preview-feature) · [Orion](#-orion-integration) · [Install](#-installation) · [Troubleshooting](#-troubleshooting) · [FAQ](#-faq) · [Issues](https://github.com/Herzchens/QuestUI/issues)
+[Integrate](#-integrate-with-questui) · [Features](#-features) · [Themes](#-themes-and-graphics) · [Quest Home](#-quest-home-integration) · [Orion](#-orion-integration) · [Install](#-installation) · [Troubleshooting](#-troubleshooting) · [FAQ](#-faq) · [Issues](https://github.com/Herzchens/QuestUI/issues)
 
 </div>
 
@@ -250,7 +250,7 @@ Presets only change layout. They never start, accept or claim anything, and they
 
 **Current limitations**
 
-- Only the **Default** Quest Home theme is available. The theme picker also shows previews of the six other Dashboard themes and a Fireworks placeholder, but they are display only and cannot be selected.
+- Only the **Default** Quest Home theme is available. The theme picker also shows previews of the six other built-in Dashboard themes, but they are display only and cannot be selected.
 - The Claimed tab stays Discord's native one.
 - Quest Home relies on patches into Discord's current page code, so a Discord update can break it until QuestUI is updated.
 

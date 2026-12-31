@@ -10,10 +10,9 @@ const homeThemes = [
     { id: "sakura", label: "Sakura", available: false },
     { id: "terminal", label: "Terminal", available: false },
     { id: "origami", label: "Origami", available: false },
-    { id: "christmas", label: "Christmas", available: false },
-    { id: "fireworks", label: "Fireworks", available: false }
+    { id: "christmas", label: "Christmas", available: false }
 ] as const;
-// One offline raster atlas; crop the relevant cell without loading eight images.
+// One offline raster atlas; crop the relevant cell without loading separate images.
 function HomeThemePreview({ index }: { index: number; }) {
     if (index === 0) return <div className="quest-ui-home-theme-default-art"><PresetGlyph kind="native" /></div>;
     return <img className="quest-ui-home-theme-art" src={HOME_THEME_PREVIEW_ATLAS} alt="" aria-hidden="true" draggable={false} style={{ left: -(index % 4) * 100 + "%", top: -Math.floor(index / 4) * 100 + "%" }} />;

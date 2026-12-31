@@ -1,10 +1,9 @@
 # Third-party notices
 
-## Phosphor Icons - Palette Bold and Flask Bold
+## Phosphor Icons - Palette Bold
 
 Sources:
 - https://github.com/phosphor-icons/core/blob/main/assets/bold/palette-bold.svg
-- https://github.com/phosphor-icons/core/blob/main/assets/bold/flask-bold.svg
 
 MIT License
 

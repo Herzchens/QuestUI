@@ -167,7 +167,7 @@ named(ui,"Quest Home Settings").onClick();ui=render();
 const themeGroup=all(ui,n=>n.props["aria-label"]==="Quest Home Theme Picker")[0];
 assert.ok(themeGroup);
 const themeCards=all(themeGroup,n=>n.type==="button");
-assert.equal(themeCards.length,8);
+assert.equal(themeCards.length,7);
 assert.ok(named(ui,"Previous theme").onClick);
 assert.ok(named(ui,"Next theme").onClick);
 const cardsAccordion=all(ui,n=>n.type==="details").find(n=>all(n,x=>x.type==="summary").some(x=>all(x,y=>y.type==="span").some(y=>y.props.children==="Quest Cards")));
@@ -177,7 +177,7 @@ assert.equal(all(cardsAccordion,n=>n.type==="input"&&n.props.role==="switch").le
 assert.equal(themeCards[0].props["aria-label"],"Default");
 assert.equal(themeCards[0].props["aria-pressed"],true);
 assert.equal(themeCards[0].props.disabled,false);
-assert.deepEqual(themeCards.slice(1).map(n=>n.props["aria-label"]),["Liquid Glass","Obsidian","Sakura","Terminal","Origami","Christmas","Fireworks"].map(name=>name+" - Coming Soon"));
+assert.deepEqual(themeCards.slice(1).map(n=>n.props["aria-label"]),["Liquid Glass","Obsidian","Sakura","Terminal","Origami","Christmas"].map(name=>name+" - Coming Soon"));
 assert.ok(themeCards.slice(1).every(n=>n.props.disabled&&n.props["aria-pressed"]===false));
 assert.equal(writes,0);
 assert.deepEqual(all(ui,n=>n.type==="summary").map(n=>all(n,x=>x.type==="span")[0].props.children),["Layout & Visibility","Discord Promotions","Quest Cards","Behavior & Preferences"]);

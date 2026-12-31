@@ -1,5 +1,4 @@
 import * as rootClasses from "../../src/themes/rootClasses";
-import { withSeasonalThemePreviews } from "../../src/themes/seasonalPreviews";
 import { createThemeSDK } from "../../src/themes/sdk";
 import { scopeDashboardThemeCSS } from "../../src/themes/scope";
 import { createThemeRendering } from "../../src/themes/rendering";
@@ -707,20 +706,3 @@ import * as appearanceTS from "typescript";
     console.log("Account theme runtime: migration, isolation, SDK restore, reentrant switch and teardown PASS");
 }
 
-{
-    const catalogue = controller.getCatalogue();
-    const active = controller.getActiveThemeId();
-    const previews = withSeasonalThemePreviews(catalogue);
-    assert.deepEqual(previews.slice(0, catalogue.length), catalogue);
-    assert.deepEqual(previews.slice(-2), [
-        { value: "christmas", label: "Christmas", disabled: true },
-        { value: "fireworks", label: "Fireworks", disabled: true }
-    ]);
-    assert.equal(controller.getCatalogue(), catalogue);
-    assert.equal(controller.getActiveThemeId(), active);
-    assert.ok(!catalogue.some(option => option.value === "christmas" || option.value === "fireworks"));
-    const future = [...catalogue, { value: "christmas", label: "Christmas" }];
-    assert.equal(withSeasonalThemePreviews(future).filter(option => option.value === "christmas").length, 1);
-    assert.deepEqual(withSeasonalThemePreviews(future).find(option => option.value === "christmas"), future.at(-1));
-    console.log("Seasonal theme previews: display only, no registry mutation or duplicate entries PASS");
-}
