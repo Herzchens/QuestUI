@@ -40,9 +40,9 @@ function supportedDiscordHost(): boolean {
 function host(): BetterDiscordAPI {
     const api = (globalThis as typeof globalThis & { BdApi?: BetterDiscordAPI; }).BdApi;
     if (!api?.React?.createElement || !api.React.useSyncExternalStore || typeof api.Webpack?.getStore !== "function") {
-        throw new Error("QuestUI Preview requires the BetterDiscord React and Webpack APIs.");
+        throw new Error("QuestUI requires the BetterDiscord React and Webpack APIs.");
     }
-    if (typeof api.ReactDOM?.createRoot !== "function") throw new Error("QuestUI Preview requires the BetterDiscord ReactDOM API.");
+    if (typeof api.ReactDOM?.createRoot !== "function") throw new Error("QuestUI requires the BetterDiscord ReactDOM API.");
     return api;
 }
 export default class QuestUIPreview {

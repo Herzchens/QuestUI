@@ -95,8 +95,14 @@ export function readBetterDiscordQuests(host: BetterDiscordReadHost, now = Date.
         if (raw.length > 10000) return unavailable("Quest catalogue exceeds preview capacity.");
         const quests = normalizeCatalogue(host, raw, products, now);
         const balance = balanceOf(host);
+        // Use the same native eligibility classifier as the Vencord build.
+        // Missing modules still use the shared perk/fractional-Nitro fallback.
+        const { receivesBoost, source } = resolveQuestOrbMultiplier(user, current => {
+            const classify = host.Webpack.getByStrings?.("canUseMoreQuestOrbs", "XBOX_GAME_PASS",
+                "isFractionalPremiumWithNoStandardSub", { searchExports: true });
+            return typeof classify === "function" ? classify(current) : undefined;
+        });
         if (readPreviewAccountId(host) !== owner) return unavailable("Discord account changed. Refresh again.");
-        const { receivesBoost, source } = resolveQuestOrbMultiplier(user);
         return { kind: "ready", balance, quests, receivesBoost, source };
     } catch {
         return unavailable("Discord Quest catalogue could not be read. Open Quest Home and retry.");

@@ -74,7 +74,7 @@ const result = await build({
             api.onResolve({ filter: /^(@webpack|\.\.\/plugin\/stores)$/ }, a =>
                 a.resolveDir === resolve(root, "src/orbs") ? { path: host } : undefined);
             api.onResolve({ filter: /^~git-hash$/ }, () => ({ path: "hash", namespace: "hash" }));
-            api.onLoad({ filter: /.*/, namespace: "hash" }, () => ({ contents: 'export default "PTB"' }));
+            api.onLoad({ filter: /.*/, namespace: "hash" }, () => ({ contents: 'export default "BetterDiscord"' }));
             api.onResolve({ filter: /.*/ }, a => {
                 if (a.resolveDir !== resolve(root, "src/eventLog")) return;
                 const adapter = new Map([
@@ -115,7 +115,7 @@ const result = await build({
             });
         }
     }],
-    banner: { js: "/**\n * @name QuestUI\n * @author Herzchens\n * @description Quest Dashboard for Discord PTB (experimental).\n * @version " + packageVersion + "\n * @source https://github.com/Herzchens/QuestUI\n */" },
+    banner: { js: "/**\n * @name QuestUI\n * @author Herzchens\n * @description Quest Dashboard for Discord desktop (BetterDiscord).\n * @version " + packageVersion + "\n * @source https://github.com/Herzchens/QuestUI\n */" },
     footer: { js: "module.exports = module.exports.default;" },
     logLevel: "info",
     legalComments: "inline"

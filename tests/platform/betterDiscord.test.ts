@@ -94,6 +94,30 @@ for (const [user, expected] of [
 assert.equal(resolveQuestOrbMultiplier({ premiumType: 2 }, () => "INELIGIBLE").receivesBoost, false);
 assert.equal(resolveQuestOrbMultiplier({}, () => "XBOX_GAME_PASS").receivesBoost, true);
 
+// The native classifier must take precedence over fallback premium/perk fields.
+for (const [eligibility, user, expected] of [
+    ["INELIGIBLE", { premiumType: 2 }, false],
+    ["NITRO", { premiumType: 0 }, true],
+    ["XBOX_GAME_PASS", { premiumType: 0 }, true],
+    [undefined, { premiumType: 2 }, true]
+] as const) {
+    const currentUser = { id: "A", ...user };
+    const preview = readBetterDiscordQuests({ Webpack: {
+        getStore(name) {
+            if (name === "UserStore") return { getCurrentUser: () => currentUser };
+            if (name === "QuestsStore") return { quests: [fixture] };
+        },
+        getByStrings(...keys) {
+            if (keys[0] !== "canUseMoreQuestOrbs") return undefined;
+            assert.deepEqual(keys.slice(0, 3), ["canUseMoreQuestOrbs", "XBOX_GAME_PASS", "isFractionalPremiumWithNoStandardSub"]);
+            return (actual: unknown) => { assert.equal(actual, currentUser); return eligibility; };
+        }
+    } });
+    assert.equal(preview.kind, "ready");
+    assert.equal(preview.receivesBoost, expected);
+    if (eligibility === "XBOX_GAME_PASS") assert.equal(preview.source, "xbox_game_pass");
+}
+
 {
     account = "A";
     const changes = new Set<() => void>();

@@ -1,7 +1,7 @@
 import { createSnapshotSource, type SnapshotTimer } from "../../quests/snapshotSource";
 import { questStore, readBetterDiscordQuests, readPreviewAccountId, type BetterDiscordReadHost, type PreviewSnapshot } from "./readHost";
 
-export const OFF: PreviewSnapshot = { kind: "unavailable", reason: "Enable QuestUI Preview to view Quests.", quests: [] };
+export const OFF: PreviewSnapshot = { kind: "unavailable", reason: "Enable QuestUI to view Quests.", quests: [] };
 const SWITCHED: PreviewSnapshot = { kind: "unavailable", reason: "Account changed. Open native Quest Home and press Refresh after it loads.", quests: [] };
 const FAILED: PreviewSnapshot = { kind: "unavailable", reason: "BetterDiscord Quest API is unavailable.", quests: [] };
 type UserStore = { addChangeListener?(listener: () => void): void; removeChangeListener?(listener: () => void): void; };
