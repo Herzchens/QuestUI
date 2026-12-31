@@ -83,6 +83,12 @@ const real403TaskFailure = {
 assert.equal(isActionableProblemEvent(real403NetworkFailure), false);
 assert.equal(isActionableProblemEvent(real403TaskFailure), true);
 assert.equal(isActionableProblemEvent({ ...real403NetworkFailure, severity: "error" }), false);
+assert.equal(isActionableProblemEvent({
+    source: "orion", eventCode: "system.enrollment_blocked", severity: "warning", detail: null
+}), false);
+assert.equal(isActionableProblemEvent({
+    source: "orion", eventCode: "system.enrollment_blocked", severity: "error", detail: null
+}), true);
 
 const keyA = problemNotificationKey({
     source: "orion",

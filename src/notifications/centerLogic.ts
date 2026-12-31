@@ -248,6 +248,9 @@ function severityCenterPresentation(event: EventLogEvent, code: string): CenterP
         const warning = event.severity === "warning";
         return { type: "batchStopped", title: warning ? "Claim All needs attention" : "Claim All stopped", description: eventDescription(event), kind: "problem", tone: warning ? "warning" : "error" };
     }
+    if (event.source === "orion" && (code === "SYSTEM_ENROLLMENT_BLOCKED" || code === "ORION_ENROLLMENT_BLOCKED")) {
+        return { type: "blocked", title: "Quest enrollment blocked", description: eventDescription(event), kind: "problem", tone: event.severity === "error" ? "error" : "warning" };
+    }
     if (code === "ORION_QUEST_BLOCKED" || code === "QUEST_BLOCKED") {
         return { type: "blocked", title: "Quest blocked", description: eventDescription(event), kind: "problem", tone: event.severity === "error" ? "error" : "warning" };
     }

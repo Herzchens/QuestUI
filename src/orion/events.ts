@@ -74,6 +74,7 @@ const STRUCTURED_TO_CONSOLE_CODES: Readonly<Record<string, readonly string[]>> =
     "cycle.started": ["ORION_CYCLE_STARTED"],
     "cycle.processing": ["ORION_CYCLE_PROCESSING"],
     "system.account_changed": ["ORION_ACCOUNT_CHANGED"],
+    "system.enrollment_blocked": ["ORION_ENROLLMENT_BLOCKED"],
     "system.quest_access_suspended": ["ORION_QUEST_ACCESS_SUSPENDED"],
     "patcher.presence_restored": ["ORION_PATCHER_RESTORED"],
     "patcher.presence_restore_failed": ["ORION_PATCHER_WARNING"]

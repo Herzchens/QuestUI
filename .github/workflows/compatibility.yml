@@ -743,9 +743,9 @@ jobs:
           - variant: upstream-main
             repository: nyxxbit/discord-quest-completer
             ref: main
-          - variant: exclusion-api-preview
-            repository: Herzchens/discord-quest-completer
-            ref: 55e83a1fe6459d0aa6a913df4e231576053b63a2
+          - variant: official-v4.12.0
+            repository: nyxxbit/discord-quest-completer
+            ref: 264351f12276f6b37beed17ee6ec56715ad50c5d
     steps:
       - name: Checkout QuestUI
         uses: actions/checkout@v7
@@ -832,7 +832,7 @@ jobs:
           done
 
       - name: Verify pinned Orion exclusion contract
-        if: matrix.variant == 'exclusion-api-preview'
+        if: matrix.variant == 'official-v4.12.0'
         working-directory: vencord
         run: |
           pnpm exec tsx --test src/userplugins/discord-quest-completer/tests/questExclusions.test.ts src/userplugins/discord-quest-completer/tests/questExclusionIntegration.test.ts

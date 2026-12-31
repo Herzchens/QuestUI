@@ -258,14 +258,15 @@ Presets only change layout. They never start, accept or claim anything, and they
 
 QuestUI detects [OrionQuests](https://github.com/nyxxbit/discord-quest-completer) automatically when a compatible build is installed next to it. No pairing step is needed. You can switch the integration off in QuestUI's plugin settings if you prefer standalone UI mode.
 
-**Supported versions:** OrionQuests **v4.10.7 or newer** is required for the core controls. **v4.11.0 or newer** adds structured events and scheduler tags, and is recommended. QuestUI's CI builds against upstream `main`.
+**Supported versions:** OrionQuests **v4.10.7 or newer** is required for the core controls. **v4.11.0 or newer** adds structured events and scheduler tags. **v4.11.8 or newer** supports native Quest exclusion, and **v4.12.0** adds shared game sessions. QuestUI's CI builds against upstream `main` and a pinned official release.
 
 | Capability | OrionQuests |
 | --- | --- |
 | Global Start / Pause / Resume / Stop, per-Quest Pause / Resume | v4.10.7+ |
 | Per-Quest state tags (STARTED, WAITING, PAUSED, STOPPED) | v4.10.7+ from control state, real scheduler tags need v4.11.0+ |
 | Structured Event Log entries and scheduler metadata | v4.11.0+ |
-| Native Quest exclusion for Ignore | Not released. See below |
+| Native Quest exclusion for Ignore | v4.11.8+ |
+| Shared game-session scheduler metadata | v4.12.0+ |
 
 QuestUI does not keep its own copy of Orion's state, and it never starts Quests itself. Starting and stopping is delegated to Orion, and QuestUI never changes Orion's settings or enables and disables the plugin.
 
@@ -276,9 +277,9 @@ QuestUI does not keep its own copy of Orion's state, and it never starts Quests 
 
 When you Ignore a Quest, QuestUI saves your choice first and then tells Orion.
 
-- **Today (reactive fallback):** QuestUI watches for ignored Quests that become active in Orion and tries to pause them through the companion controls. An ignored Quest can run briefly before QuestUI catches it, and the pause can fail if the controls are unavailable. A saved Ignore is never undone because a pause failed.
-- **Native exclusion (proposed):** [nyxxbit/discord-quest-completer#111](https://github.com/nyxxbit/discord-quest-completer/pull/111) proposes an account-scoped `setExcludedQuests(accountId, questIds)` API in Orion. That pull request is still open and **not merged or released**, so no released Orion version has it yet.
-- **Automatic detection:** QuestUI looks for a `setExcludedQuests` function on Orion and uses it only when it returns `true` synchronously. It re-sends the full list regularly while connected. When it works, QuestUI stops using the pause fallback. No new QuestUI release should be needed for the API as currently proposed, but if the merged version differs, QuestUI keeps using the fallback until it is updated. QuestUI's CI checks this contract against a preview build of the proposal.
+- **Legacy reactive fallback:** QuestUI watches for ignored Quests that become active in Orion and tries to pause them through the companion controls. An ignored Quest can run briefly before QuestUI catches it, and the pause can fail if the controls are unavailable. A saved Ignore is never undone because a pause failed.
+- **Native exclusion:** Orion v4.11.8 introduced the account-scoped `setExcludedQuests(accountId, questIds)` API in [#111](https://github.com/nyxxbit/discord-quest-completer/pull/111).
+- **Automatic detection:** QuestUI looks for a `setExcludedQuests` function on Orion and uses it only when it returns `true` synchronously. It re-sends the full list regularly while connected. When it works, QuestUI stops using the pause fallback. Older or incompatible companion surfaces keep the legacy fallback. CI checks the native contract against a pinned official release.
 
 ## 📦 Installation
 

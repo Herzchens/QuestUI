@@ -114,6 +114,20 @@ assert.equal(notificationCenterPresentation(event({
     detail: { terminal: false, retryable: true }
 })), null);
 
+
+for (const eventCode of ["system.enrollment_blocked", "ORION_ENROLLMENT_BLOCKED"]) {
+    for (const severity of ["warning", "error"] as const) {
+        const item = notificationCenterPresentation(event({
+            source: "orion", category: "runtime", eventCode, severity, quest: null,
+            summary: "Discord is not letting this account accept new quests.",
+            detail: { message: "New enrollments are blocked; accepted quests keep running." }
+        }));
+        assert.equal(item?.type, "blocked");
+        assert.equal(item?.title, "Quest enrollment blocked");
+        assert.equal(item?.tone, severity);
+    }
+}
+
 let state = ensureNotificationCenterAccount(null, "acct-a", 150);
 let account = notificationCenterAccountState(state, "acct-a");
 assert.ok(account);

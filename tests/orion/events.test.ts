@@ -193,4 +193,31 @@ const stoppedWithCleanupFailure = classifyConsoleEvent("orion", "info", "[OrionQ
 assert.equal(stoppedWithCleanupFailure.eventCode, "ORION_ENGINE_STOPPED");
 assert.equal(stoppedWithCleanupFailure.severity, "warning");
 
+
+// Orion v4.11.8 changes enrollment blocks from a stopped run to a non-terminal warning.
+for (const { message, level, severity } of [
+    {
+        message: "Discord is not letting this account accept new quests until 12/31/2026, 2:00:00 PM. 2 quest(s) wait for that; the ones already accepted keep running.",
+        level: "warn", severity: "warning"
+    },
+    {
+        message: "Discord has blocked quest enrollment on this account until 12/31/2026, 2:00:00 PM. Stopping instead of retrying.",
+        level: "error", severity: "error"
+    }
+] as const) {
+    const rawConsole = `[OrionQuests] [System] ${message}`;
+    const fallback = classifyConsoleEvent("orion", level, rawConsole);
+    assert.equal(fallback.eventCode, "ORION_ENROLLMENT_BLOCKED");
+    assert.equal(fallback.severity, severity);
+    const structuredBlock = normalizeOrionCompanionEvent({
+        code: "system.enrollment_blocked", category: "system", level: severity,
+        message, timestamp: 6000
+    });
+    assert.ok(structuredBlock);
+    assert.equal(structuredBlock.severity, severity);
+    const actual = { id: 10, capturedAt: 5980, rawConsole, eventCode: fallback.eventCode, severity: fallback.severity, category: fallback.category };
+    const unrelated = { id: 11, capturedAt: 5999, rawConsole: "[OrionQuests] [System] Another warning", eventCode: "ORION_SYSTEM_EVENT", severity: fallback.severity, category: "runtime" as const };
+    assert.equal(findOrionConsoleShadowMatch(structuredBlock, [unrelated, actual])?.id, 10);
+}
+
 console.log("Orion structured Event Log logic tests passed.");

@@ -387,6 +387,16 @@ export function classifyConsoleEvent(source: EventLogSource, level: string, text
         }
 
         if (tag === "System") {
+            if (/Discord (?:has blocked quest enrollment on this account|is not letting this account accept new quests) until /i.test(sanitized)) {
+                return classified({
+                    severity: baseSeverity === "error" ? "error" : "warning",
+                    category: "runtime",
+                    eventCode: "ORION_ENROLLMENT_BLOCKED",
+                    summary,
+                    text: sanitized,
+                    status
+                });
+            }
             if (/account changed/i.test(sanitized)) {
                 return classified({
                     severity: "warning",
